@@ -29,15 +29,17 @@ export function Stage({ replay }) {
     <div className={styles.stage}>
       <div className={styles.arena}>
         <div className={styles.floor} aria-hidden="true" />
+        {/* The card and the banner are siblings, so their keys must never meet: a position
+            and a cast index can both be 0, and React would then leave old cards behind. */}
         <div className={styles.hero}>
           {activeMember && (
-            <div key={activeMember.position} className={styles.heroCard} style={{ '--slot': `var(--slot-${activeMember.position + 1})` }}>
+            <div key={`member-${activeMember.position}`} className={styles.heroCard} style={{ '--slot': `var(--slot-${activeMember.position + 1})` }}>
               <Portrait src={activeMember.portrait} name={activeMember.name} element={activeMember.element} size={76} ring={`var(--slot-${activeMember.position + 1})`} />
               <span className={styles.heroName}>{activeMember.name}</span>
             </div>
           )}
           {casting && (
-            <div key={casting.id} className={styles.castBanner} style={{ '--slot': `var(--slot-${casting.position + 1})` }}>
+            <div key={`cast-${casting.id}`} className={styles.castBanner} style={{ '--slot': `var(--slot-${casting.position + 1})` }}>
               <Icon name={casting.input === 'switch' ? 'swap' : casting.action} size={14} />
               {casting.name}
             </div>

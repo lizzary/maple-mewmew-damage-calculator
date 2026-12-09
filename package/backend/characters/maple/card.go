@@ -32,7 +32,7 @@ func hit(ctx combat.Context, name string, ratio float64) {
 	}
 }
 
-// 两种元素加成共享层数和刷新时间。星赐视为已解锁。
+// 天赋技「喵呜斗志」的两种元素加成共享层数和刷新时间。
 func (c *card) grantPassive(ctx combat.Context) {
 	if ctx.Now() >= c.passiveUntil {
 		c.passiveStacks = 0

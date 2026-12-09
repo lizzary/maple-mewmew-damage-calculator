@@ -72,11 +72,12 @@ export function LibraryPanel() {
     if (busy) return;
     setBusy(entry.id);
     playback.arm();
-    const undo = await libraryActions.restore(kind, entry.id).catch(() => null);
+    const { undo, failure } = await libraryActions.restore(kind, entry.id).catch(() => ({ failure: 'gone' }));
     setBusy(null);
-    if (!undo) {
+    if (failure) {
       playback.disarm();
-      toast(t('library.restoreFailed'), { tone: 'bad' });
+      // A team that no longer loads is reported by the app, as at start-up.
+      if (failure === 'gone') toast(t('library.restoreFailed'), { tone: 'bad' });
       return;
     }
     hideLibrary();

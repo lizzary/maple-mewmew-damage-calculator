@@ -152,6 +152,11 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		}
 		s.actors = append(s.actors, a)
 		a.resolveMissing()
+		rank := d.Ascensions[b.Ascension]
+		a.stats.HP += rank.HP
+		a.stats.Attack += rank.Attack
+		a.stats.Defense += rank.Defense
+		a.stats.Overlimit += rank.Overlimit
 		if b.Spirit != nil {
 			warnings := spirit.ApplyPanel(&a.stats, registry.Spirits[b.Spirit.ID], b.Spirit.EffectiveLevel())
 			s.result.Warnings = append(s.result.Warnings, warnings...)

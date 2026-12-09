@@ -107,7 +107,10 @@ export function SlotCard({ value, slot: index, member, catalog, active, error, l
               <RoleIcon role={character.role} size={14} />
               {roleLabel(character.role)}
             </span>
-            <span className={styles.level}>{t('common.lv', { n: member.level })}</span>
+            <span className={styles.level}>
+              {member.ascension > 0 && <span className={styles.rank}>{t('editor.rankValue', { n: member.ascension })}</span>}
+              {t('common.lv', { n: member.level })}
+            </span>
           </div>
         </div>
       </div>

@@ -23,6 +23,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		})
 		return
 	case "kibo":
+		ctx.AddMarks("wind", 1)
 	default:
 		return
 	}

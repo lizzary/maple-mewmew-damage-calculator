@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { t } from '../../i18n/index.js';
-import { STAT_FIELDS, isMissing } from '../../data/catalog.js';
+import { RANK_FIELDS, STAT_FIELDS, isMissing, skillLevelAt } from '../../data/catalog.js';
 import { characterSkillLabel, elementLabel, roleLabel, skillGroup, statLabel } from '../../data/labels.js';
 import { number, trim } from '../../data/format.js';
 import { LevelRuler } from '../kit/LevelRuler.jsx';
@@ -10,7 +10,7 @@ import { Portrait } from '../kit/Portrait.jsx';
 import { Chip } from '../kit/Bits.jsx';
 import { ElementIcon, RoleIcon } from '../icons/ElementIcon.jsx';
 import { StatGrid } from '../calculator/team/editorParts.jsx';
-import { statRows, statText } from '../calculator/team/values.js';
+import { rankIncrement, statRows, statText } from '../calculator/team/values.js';
 import { DetailHeader, Section, Spark, ValueTable } from './parts.jsx';
 import styles from './Detail.module.css';
 
@@ -27,6 +27,16 @@ export function CharacterDetail({ character }) {
     const out = Object.fromEntries(GROUPS.map((g) => [g, []]));
     for (const key of Object.keys(character.skills)) out[skillGroup(character.id, key)].push(key);
     return GROUPS.filter((g) => out[g].length).map((g) => ({ group: g, keys: out[g] }));
+  }, [character]);
+
+  // One column per skill group a rank sets: light and heavy share one level, entry and exit another.
+  const rankGroups = useMemo(() => {
+    const first = new Map();
+    for (const key of character.skillKeys) {
+      const group = skillGroup(character.id, key);
+      if (!first.has(group)) first.set(group, key);
+    }
+    return [...first].map(([group, key]) => ({ group, key }));
   }, [character]);
 
   const groupTitle = (group) => {
@@ -72,6 +82,26 @@ export function CharacterDetail({ character }) {
             }))}
           />
         )}
+      </Section>
+
+      <Section title={t('codex.ranks')}>
+        <ValueTable
+          columns={[
+            { key: 'rank', label: t('editor.rank') },
+            { key: 'stars', label: t('editor.starGifts') },
+            ...RANK_FIELDS.map((field) => ({ key: field, label: statLabel(field) })),
+            ...rankGroups.map(({ group }) => ({ key: group, label: t(`glossary.skillGroup.${group}`) })),
+          ]}
+          rows={character.ascensions.map((a) => ({
+            key: a.rank,
+            cells: {
+              rank: a.rank,
+              stars: a.stars,
+              ...Object.fromEntries(RANK_FIELDS.map((field) => [field, rankIncrement(field, a[field])])),
+              ...Object.fromEntries(rankGroups.map(({ group, key }) => [group, `Lv.${skillLevelAt(character, a.rank, key)}`])),
+            },
+          }))}
+        />
       </Section>
 
       <Section

@@ -28,8 +28,27 @@ var skills = map[string][]float64{
 	"entry":        {144, 158, 173, 187, 202, 216, 230, 245, 259, 274, 288, 302},
 }
 
+// CN_PC_3217420 hero 108001, numeric.ranks. Each row includes the five runes of
+// that rank and the promotion bonuses from completed earlier ranks.
+var ascensions = []combat.Ascension{
+	0:  combat.NewAscension(0, 0, 0, 0, 0, 1, 1, 1, 1),
+	1:  combat.NewAscension(5, 60, 20, 2, 0, 2, 1, 1, 2),
+	2:  combat.NewAscension(5, 200, 48, 8, 26, 3, 2, 1, 2),
+	3:  combat.NewAscension(5, 360, 68, 13, 58, 3, 3, 2, 3),
+	4:  combat.NewAscension(5, 580, 80, 18, 103, 4, 3, 3, 4),
+	5:  combat.NewAscension(5, 720, 92, 28, 155, 5, 4, 4, 4),
+	6:  combat.NewAscension(5, 920, 108, 35, 213, 5, 5, 5, 5),
+	7:  combat.NewAscension(5, 1040, 140, 43, 277, 7, 5, 7, 5),
+	8:  combat.NewAscension(5, 1220, 164, 52, 341, 9, 5, 7, 7),
+	9:  combat.NewAscension(5, 1460, 196, 67, 392, 9, 9, 7, 7),
+	10: combat.NewAscension(5, 1740, 240, 82, 411, 9, 9, 9, 11),
+	11: combat.NewAscension(5, 2040, 288, 96, 449, 11, 11, 9, 11),
+	12: combat.NewAscension(5, 2400, 352, 111, 462, 11, 11, 11, 11),
+}
+
 var Definition = combat.Character{
-	ID: "teilala", Name: "忒拉拉", Role: "猛攻", Element: "fire", Elements: []string{"fire", "wind"},
+	Ascensions: ascensions,
+	ID:         "teilala", Name: "忒拉拉", Role: "猛攻", Element: "fire", Elements: []string{"fire", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
@@ -40,5 +59,5 @@ var Definition = combat.Character{
 		"q":            {ToughnessRatio: .1296 * 9},
 		"entry":        {EnergyGain: .3499 * 9, ToughnessRatio: .783},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
 }

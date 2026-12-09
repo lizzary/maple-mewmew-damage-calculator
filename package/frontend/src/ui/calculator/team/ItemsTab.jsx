@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { t, tOr } from '../../../i18n/index.js';
 import { ARMOR_SLOTS, ELEMENTS, ITEM_RARITIES, WEAPON_SLOT } from '../../../data/catalog.js';
 import { elementBonusLabel, elementLabel, itemSlotLabel, rarityLabel, statLabel } from '../../../data/labels.js';
-import { itemElementBonus, itemMainStats, memberAffixes, setBonuses, weaponFits } from '../../../data/team.js';
+import { itemElementBonus, itemMainStats, memberAffixes, setBonuses, setsByWorn, weaponFits } from '../../../data/team.js';
 import { percent } from '../../../data/format.js';
 import { teamActions } from '../../../bridge/session.js';
 import { Segmented } from '../../kit/Segmented.jsx';
@@ -166,16 +166,18 @@ function ItemSlot({ slot, position, member, character, catalog, picking, onPick 
         (slot === WEAPON_SLOT ? (
           <WeaponPicker position={position} current={piece?.id} character={character} catalog={catalog} onDone={() => onPick(false)} />
         ) : (
-          <ItemPicker slot={slot} position={position} current={piece?.id} catalog={catalog} onDone={() => onPick(false)} />
+          <ItemPicker slot={slot} position={position} member={member} catalog={catalog} onDone={() => onPick(false)} />
         ))}
     </section>
   );
 }
 
-function ItemPicker({ slot, position, current, catalog, onDone }) {
+/** Pieces for an armour slot by set, the sets the member already wears first. */
+function ItemPicker({ slot, position, member, catalog, onDone }) {
+  const current = member.items[slot]?.id;
   return (
     <div className={styles.itemPicker}>
-      {catalog.sets.map((set) => {
+      {setsByWorn(member, catalog).map((set) => {
         const items = set.bySlot[slot];
         if (!items?.length) return null;
         return (

@@ -70,7 +70,8 @@ export function SpiritTab({ position, member, catalog }) {
 
 function SpiritPicker({ position, member, catalog, characterRole }) {
   const [rarity, setRarity] = useState(null);
-  const [role, setRole] = useState(null);
+  // Opens on the character's own role, the spirits whose passive works for them.
+  const [role, setRole] = useState(ROLES.includes(characterRole) ? characterRole : null);
   const [query, setQuery] = useState('');
   const list = catalog.spirits
     .filter((s) => (!rarity || s.rarity === rarity) && (role == null || (role === '' ? !s.role : s.role === role)) && (!query || s.name.includes(query.trim())))

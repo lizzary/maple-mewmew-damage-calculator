@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import { t } from '../../../i18n/index.js';
-import { ELEMENTS, ROLES } from '../../../data/catalog.js';
-import { elementLabel, roleLabel } from '../../../data/labels.js';
-import { skillSpread } from '../../../data/team.js';
+import { ELEMENTS, RANK_FIELDS, ROLES, ascensionAt } from '../../../data/catalog.js';
+import { elementLabel, roleLabel, statLabel } from '../../../data/labels.js';
+import { memberSkills } from '../../../data/team.js';
 import { teamActions } from '../../../bridge/session.js';
 import { LevelRuler } from '../../kit/LevelRuler.jsx';
-import { Stepper } from '../../kit/Stepper.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { SearchField } from '../../kit/Bits.jsx';
 import { ElementIcon, RoleIcon } from '../../icons/ElementIcon.jsx';
-import { Block, FilterChips, Locked } from './editorParts.jsx';
+import { Block, FilterChips, Locked, StatGrid } from './editorParts.jsx';
+import { rankIncrement } from './values.js';
 import styles from './CharacterTab.module.css';
 
 const SKILL_NAME = {
@@ -30,23 +30,16 @@ export function CharacterTab({ position, member, catalog, team }) {
           <Block title={t('editor.level')}>
             <LevelRuler values={character.levels} value={member.level} onChange={(level) => teamActions.setLevel(position, level)} label={t('editor.level')} format={(v) => `Lv.${v}`} accent={`var(--slot-${position + 1})`} />
           </Block>
-          <Block
-            title={t('editor.skills')}
-            aside={
-              <>
-                {character.configurable.length > 1 && <AllSkills position={position} member={member} character={character} />}
-                <Locked label={t('editor.tuning')} value="0" hint={t('editor.tuningLocked')} />
-              </>
-            }
-          >
+          <Rank position={position} member={member} character={character} />
+          <Block title={t('editor.skills')}>
             <div className={styles.skills}>
-              {character.configurable.map((key) => (
+              {memberSkills(member, character).map(({ key, level }) => (
                 <div key={key} className={styles.skill}>
                   <div className={styles.skillText}>
                     <span className={styles.skillKind}>{t(`glossary.skill.${key}`)}</span>
                     <span className={styles.skillName}>{SKILL_NAME[key]?.(character) ?? ''}</span>
                   </div>
-                  <Stepper value={member.skills[key] ?? 1} min={1} max={character.skills[key].length} onChange={(level) => teamActions.setSkill(position, key, level)} label={t(`glossary.skill.${key}`)} prefix="Lv." size="sm" />
+                  <SkillLevel level={level} />
                 </div>
               ))}
             </div>
@@ -60,14 +53,40 @@ export function CharacterTab({ position, member, catalog, team }) {
   );
 }
 
-/** One stepper for every skill: shows their shared level, or a dash while they differ. */
-function AllSkills({ position, member, character }) {
-  const { low, high, common } = skillSpread(member, character);
-  const top = Math.max(...character.configurable.map((key) => character.skills[key].length));
+/** The rank (临阶) ruler, with the base stats the rank adds. */
+function Rank({ position, member, character }) {
+  const entry = ascensionAt(character, member.ascension);
   return (
-    <span className={styles.all}>
-      <span className={styles.allLabel}>{t('editor.allSkills')}</span>
-      <Stepper value={common} spread={[low, high]} min={1} max={top} onChange={(level) => teamActions.setAllSkills(position, level)} label={t('editor.allSkillsLabel')} prefix="Lv." size="sm" />
+    <Block title={t('editor.rank')} aside={<Locked label={t('editor.tuning')} value="0" hint={t('editor.tuningLocked')} />}>
+      <LevelRuler values={character.ranks} value={member.ascension} onChange={(rank) => teamActions.setAscension(position, rank)} label={t('editor.rank')} format={(v) => t('editor.rankValue', { n: v })} accent="var(--bell)" />
+      <StatGrid rows={RANK_FIELDS.map((field) => ({ key: field, label: statLabel(field), value: rankIncrement(field, entry[field]) }))} columns={4} />
+    </Block>
+  );
+}
+
+/**
+ * Which way a value last moved, 'up' or 'down'; null until it first changes, so
+ * opening the editor plays nothing.
+ */
+function useMoved(value) {
+  const [seen, setSeen] = useState(value);
+  const [moved, setMoved] = useState(null);
+  if (value !== seen) {
+    setSeen(value);
+    setMoved(value > seen ? 'up' : 'down');
+  }
+  return moved;
+}
+
+/** A skill level the rank sets: read only, and it rises or settles as the rank moves it. */
+function SkillLevel({ level }) {
+  const moved = useMoved(level);
+  return (
+    <span className={styles.level}>
+      <span className={styles.levelPrefix}>Lv.</span>
+      <span key={level} className={`${styles.levelValue} ${moved ? styles[moved] : ''}`}>
+        {level}
+      </span>
     </span>
   );
 }

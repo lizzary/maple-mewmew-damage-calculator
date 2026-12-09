@@ -6,7 +6,7 @@ import { makeInput } from './sequence.js';
 const member = (id, spirit, kibo) => ({
   id,
   level: 90,
-  skills: {},
+  ascension: 0,
   spirit: { id: spirit, level: 90 },
   kibo: { id: kibo, level: 90, sourceLevel: 6, skillLevel: null },
   items: { weapon: null, upper: null, lower: null, earring: null, ring: null },

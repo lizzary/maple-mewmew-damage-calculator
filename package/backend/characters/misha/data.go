@@ -29,11 +29,31 @@ var skills = map[string][]float64{
 	"qHeal":  {6, 6.6, 7.2, 7.8, 8.4, 9, 9.6, 10.2, 10.8, 11.4, 12, 12.6},
 	"exit":   {2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.2},
 }
+
+// CN_PC_3217420 hero 107002, numeric.ranks. Each row includes the five runes of
+// that rank and the promotion bonuses from completed earlier ranks.
+var ascensions = []combat.Ascension{
+	0:  combat.NewAscension(0, 0, 0, 0, 0, 1, 1, 1, 1),
+	1:  combat.NewAscension(5, 20, 16, 5, 0, 2, 1, 1, 2),
+	2:  combat.NewAscension(5, 180, 56, 11, 0, 3, 2, 1, 2),
+	3:  combat.NewAscension(5, 380, 92, 15, 0, 3, 3, 2, 3),
+	4:  combat.NewAscension(5, 580, 124, 23, 0, 4, 3, 3, 4),
+	5:  combat.NewAscension(5, 780, 160, 32, 0, 5, 4, 4, 4),
+	6:  combat.NewAscension(5, 1040, 204, 38, 0, 5, 5, 5, 5),
+	7:  combat.NewAscension(5, 1220, 260, 47, 0, 5, 5, 7, 7),
+	8:  combat.NewAscension(5, 1440, 320, 55, 0, 7, 7, 7, 7),
+	9:  combat.NewAscension(5, 1720, 376, 70, 0, 7, 9, 7, 9),
+	10: combat.NewAscension(5, 2020, 424, 86, 0, 9, 9, 9, 11),
+	11: combat.NewAscension(5, 2340, 484, 102, 0, 11, 11, 9, 11),
+	12: combat.NewAscension(5, 2700, 540, 121, 0, 11, 11, 11, 11),
+}
+
 var Definition = combat.Character{
-	ID: "misha", Name: "米砂", Role: "赋予", Element: "wood", Elements: []string{"wood", "wind"},
+	Ascensions: ascensions,
+	ID:         "misha", Name: "米砂", Role: "赋予", Element: "wood", Elements: []string{"wood", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "heavy": {EnergyGain: 3.22, ToughnessRatio: .7994}, "e": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "q": {ToughnessRatio: 1.8}, "exit": {},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
 }

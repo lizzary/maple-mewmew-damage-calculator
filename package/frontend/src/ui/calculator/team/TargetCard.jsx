@@ -1,6 +1,6 @@
 import { t } from '../../../i18n/index.js';
 import { number } from '../../../data/format.js';
-import { TARGET_LEVELS } from '../../../data/team.js';
+import { HP_MODES, TARGET_LEVELS, TOUGHNESS_MODES } from '../../../data/team.js';
 import { teamActions } from '../../../bridge/session.js';
 import { PixelDummy } from '../../mascot/PixelDummy.jsx';
 import { LevelRuler } from '../../kit/LevelRuler.jsx';
@@ -10,6 +10,7 @@ import styles from './TargetCard.module.css';
 
 // Labelled ticks; the level itself snaps to TARGET_LEVELS (1, 10, 20 … 100).
 const ANCHORS = [1, 20, 40, 60, 80, 100];
+const modeOptions = (modes) => modes.map((mode) => ({ value: mode, label: t(`target.${mode}`), title: t(`target.${mode}Hint`) }));
 
 export function TargetCard({ target, catalog, wide = false }) {
   const row = catalog.target[target.level - 1];
@@ -56,10 +57,7 @@ export function TargetCard({ target, catalog, wide = false }) {
           value={target.hpMode}
           onChange={(hpMode) => teamActions.setTarget({ hpMode })}
           ariaLabel={t('target.hpMode')}
-          options={[
-            { value: 'finite', label: t('target.finite'), title: t('target.finiteHint') },
-            { value: 'infinite', label: t('target.infinite'), title: t('target.infiniteHint') },
-          ]}
+          options={modeOptions(HP_MODES)}
         />
         <span className={styles.modeLabel}>{t('target.toughnessMode')}</span>
         <Segmented
@@ -67,11 +65,7 @@ export function TargetCard({ target, catalog, wide = false }) {
           value={target.toughnessMode}
           onChange={(toughnessMode) => teamActions.setTarget({ toughnessMode })}
           ariaLabel={t('target.toughnessMode')}
-          options={[
-            { value: 'finite', label: t('target.finite'), title: t('target.finiteHint') },
-            { value: 'infinite', label: t('target.infinite'), title: t('target.infiniteHint') },
-            { value: 'broken', label: t('target.broken'), title: t('target.brokenHint') },
-          ]}
+          options={modeOptions(TOUGHNESS_MODES)}
         />
       </div>
     </section>

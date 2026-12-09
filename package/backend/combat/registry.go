@@ -68,19 +68,8 @@ func (r Registry) Load(b Build) (Card, []Attachment, error) {
 	if b.Tuning != 0 {
 		return nil, nil, fmt.Errorf("%s 仅支持定弦 0", b.ID)
 	}
-	for key, level := range b.Skills {
-		switch key {
-		case "light", "heavy", "e", "q", "entry", "exit", "passive":
-		default:
-			return nil, nil, fmt.Errorf("未知技能 %q", key)
-		}
-		tiers := len(def.Skills[key])
-		if tiers == 0 {
-			return nil, nil, fmt.Errorf("%s 没有可配置的 %s 技能", b.ID, key)
-		}
-		if level < 1 || level > tiers {
-			return nil, nil, fmt.Errorf("技能 %s 等级应为 1 至 %d", key, tiers)
-		}
+	if b.Ascension < 0 || b.Ascension >= len(def.Ascensions) {
+		return nil, nil, fmt.Errorf("%s 临阶应为 0 至 %d", def.Name, len(def.Ascensions)-1)
 	}
 	var attachments []Attachment
 	load := func(table map[string]Gear, g GearBuild) error {

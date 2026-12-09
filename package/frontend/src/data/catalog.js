@@ -10,7 +10,10 @@ export const WEAPON_SLOT = 'weapon';
 export const ARMOR_SLOTS = ['upper', 'lower', 'earring', 'ring'];
 export const ITEM_SLOTS = [WEAPON_SLOT, ...ARMOR_SLOTS];
 export const ITEM_RARITIES = ['金色', '紫色'];
-export const CONFIGURABLE_SKILLS = ['light', 'heavy', 'e', 'q', 'entry', 'exit', 'passive'];
+/** Skills whose level a character's rank (临阶) sets; derived attacks follow their skill. */
+export const SKILL_KEYS = ['light', 'heavy', 'e', 'q', 'entry', 'exit'];
+/** Base stats a rank adds to, as increments over the same level at rank 0. */
+export const RANK_FIELDS = ['hp', 'attack', 'defense', 'overlimit'];
 export const STAT_FIELDS = ['hp', 'attack', 'defense', 'overlimit', 'critRate', 'critDamage'];
 export const SPIRIT_FIELDS = ['hp', 'hpBonus', 'attack', 'attackBonus', 'defense', 'defenseBonus', 'overlimit', 'breakPower', 'critRate', 'critDamage'];
 export const ITEM_FIELDS = ['attackFlat', 'attackBonus', 'hp', 'hpBonus', 'attack', 'defense', 'defenseBonus', 'overlimit', 'overlimitCritRate', 'breakPower', 'critRate', 'critDamage', 'healingBonus', 'cooldownReduction', 'energyRecharge'];
@@ -52,6 +55,20 @@ function byItemOrder(a, b) {
   );
 }
 
+/**
+ * A character's ranks (临阶), indexed by rank from 0. Every rank above 0 has all five
+ * of its star gifts (星赐) active. A backend without ranks leaves only rank 0: nothing
+ * added and every skill at level 1.
+ */
+function ascensionsOf(list) {
+  return (list?.length ? list : [{}]).map((a, rank) => ({
+    rank,
+    stars: a.stars ?? 0,
+    ...Object.fromEntries(RANK_FIELDS.map((field) => [field, a[field] ?? 0])),
+    skillLevels: a.skillLevels ?? {},
+  }));
+}
+
 /** Strip the per-hit suffix from the first light attack: "星喵舞步·轻击1" -> "星喵舞步". */
 export function familyName(actionName) {
   if (!actionName) return '';
@@ -62,6 +79,7 @@ export function buildCatalog(raw) {
   const characters = Object.values(raw.characters)
     .map((c) => {
       const actions = raw.actions?.[c.id] ?? {};
+      const ascensions = ascensionsOf(c.ascensions);
       return {
         id: c.id,
         name: c.name,
@@ -71,11 +89,14 @@ export function buildCatalog(raw) {
         breakPower: c.breakPower,
         levels: tiersOf(c.levels),
         panels: numericKeys(c.levels),
+        ascensions,
+        ranks: ascensions.map((a) => a.rank),
         skills: c.skills ?? {},
         resources: c.resources ?? {},
         actions,
         normalAttack: familyName(actions.light),
-        configurable: CONFIGURABLE_SKILLS.filter((key) => c.skills?.[key]?.length),
+        // The skills this character has, each at the level its rank sets.
+        skillKeys: SKILL_KEYS.filter((key) => c.skills?.[key]?.length),
         portrait: characterPortrait(c.id),
       };
     })
@@ -172,6 +193,16 @@ export function buildCatalog(raw) {
 
 /** Whether a value is the backend's "no data yet" marker. */
 export const isMissing = (value) => value === MISSING;
+
+/** A character's rank entry: its star gifts, the stats it adds and the skill levels it sets. */
+export function ascensionAt(character, rank) {
+  return character.ascensions[rank] ?? character.ascensions[0];
+}
+
+/** The level a character's rank sets a skill to. */
+export function skillLevelAt(character, rank, key) {
+  return ascensionAt(character, rank).skillLevels[key] ?? 1;
+}
 
 /** Kibo skill level for a source stage (0 = initial) unless overridden. */
 export function kiboSkillLevel(kibo, sourceLevel, override) {

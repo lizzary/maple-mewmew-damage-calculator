@@ -20,8 +20,27 @@ func base(hp, attack, defense, overlimit float64) combat.Stats {
 	return combat.Stats{HP: hp, Attack: attack, Defense: defense, CritRate: 0.05, CritDamage: 1.5, Overlimit: overlimit}
 }
 
+// CN_PC_3217420 hero 101010, numeric.ranks. Each row includes the five runes of
+// that rank and the promotion bonuses from completed earlier ranks.
+var ascensions = []combat.Ascension{
+	0:  combat.NewAscension(0, 0, 0, 0, 0, 1, 1, 1, 1),
+	1:  combat.NewAscension(5, 60, 20, 2, 0, 2, 1, 1, 2),
+	2:  combat.NewAscension(5, 200, 48, 8, 26, 3, 2, 1, 2),
+	3:  combat.NewAscension(5, 340, 68, 14, 58, 3, 3, 2, 3),
+	4:  combat.NewAscension(5, 560, 80, 19, 103, 4, 3, 3, 4),
+	5:  combat.NewAscension(5, 700, 92, 29, 155, 5, 4, 4, 4),
+	6:  combat.NewAscension(5, 900, 108, 36, 213, 5, 5, 5, 5),
+	7:  combat.NewAscension(5, 1020, 140, 44, 277, 7, 5, 7, 5),
+	8:  combat.NewAscension(5, 1200, 164, 53, 341, 9, 5, 7, 7),
+	9:  combat.NewAscension(5, 1440, 196, 68, 392, 9, 9, 7, 7),
+	10: combat.NewAscension(5, 1720, 240, 83, 411, 9, 9, 9, 11),
+	11: combat.NewAscension(5, 2020, 288, 97, 449, 11, 11, 9, 11),
+	12: combat.NewAscension(5, 2380, 352, 112, 462, 11, 11, 11, 11),
+}
+
 var Definition = combat.Character{
-	ID: "xiaoyu", Name: "涂山小玉", Role: "猛攻", Element: "wind", Elements: []string{"wind", "light"},
+	Ascensions: ascensions,
+	ID:         "xiaoyu", Name: "涂山小玉", Role: "猛攻", Element: "wind", Elements: []string{"wind", "light"},
 	Levels: map[int]combat.Stats{
 		1: base(254, 54, 3, 13.992), 10: base(436, 94, 12, 34.98), 20: base(643, 138, 22, 58.3), 30: base(902, 192, 33, 81.62),
 		40: base(1163, 247, 43, 116.6), 50: base(1574, 335, 62, 163.24), 60: base(1986, 422, 82, 209.88),
@@ -36,7 +55,7 @@ var Definition = combat.Character{
 		"e":     {EnergyGain: 2.88, ToughnessRatio: 0.716},
 		"q":     {EnergyGain: 0, ToughnessRatio: 2.2908},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
 }
 
 const (

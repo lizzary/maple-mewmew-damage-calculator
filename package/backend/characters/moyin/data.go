@@ -31,8 +31,27 @@ var skills = map[string][]float64{
 	"entryFollow": {126, 139, 151, 164, 176, 189, 202, 214, 227, 239, 252, 265},
 }
 
+// CN_PC_3217420 hero 109001, numeric.ranks. Each row includes the five runes of
+// that rank and the promotion bonuses from completed earlier ranks.
+var ascensions = []combat.Ascension{
+	0:  combat.NewAscension(0, 0, 0, 0, 0, 1, 1, 1, 1),
+	1:  combat.NewAscension(5, 60, 20, 2, 0, 2, 1, 1, 2),
+	2:  combat.NewAscension(5, 200, 48, 8, 26, 3, 2, 1, 2),
+	3:  combat.NewAscension(5, 340, 68, 14, 58, 3, 3, 2, 3),
+	4:  combat.NewAscension(5, 560, 80, 19, 103, 4, 3, 3, 4),
+	5:  combat.NewAscension(5, 700, 92, 29, 155, 5, 4, 4, 4),
+	6:  combat.NewAscension(5, 900, 108, 36, 213, 5, 5, 5, 5),
+	7:  combat.NewAscension(5, 1020, 140, 44, 277, 7, 5, 7, 5),
+	8:  combat.NewAscension(5, 1200, 164, 53, 341, 9, 5, 7, 7),
+	9:  combat.NewAscension(5, 1440, 196, 68, 392, 9, 9, 7, 7),
+	10: combat.NewAscension(5, 1720, 240, 83, 411, 9, 9, 9, 11),
+	11: combat.NewAscension(5, 2020, 288, 97, 449, 11, 11, 9, 11),
+	12: combat.NewAscension(5, 2380, 352, 112, 462, 11, 11, 11, 11),
+}
+
 var Definition = combat.Character{
-	ID: "moyin", Name: "末音", Role: "猛攻", Element: "thunder", Elements: []string{"thunder", "wind"},
+	Ascensions: ascensions,
+	ID:         "moyin", Name: "末音", Role: "猛攻", Element: "thunder", Elements: []string{"thunder", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light1": {EnergyGain: 0.54, ToughnessRatio: 0.1332},
@@ -46,5 +65,5 @@ var Definition = combat.Character{
 		"q":      {EnergyGain: 0, ToughnessRatio: 1.9572},
 		"entry":  {EnergyGain: 3.5996, ToughnessRatio: 0.9},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: b.Skills} },
+	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
 }

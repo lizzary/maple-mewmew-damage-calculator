@@ -1,5 +1,5 @@
 // Team builds: three fixed positions, a target, and pure update helpers.
-import { ITEM_SLOTS, combinedAffixes, qualityFactor } from './catalog.js';
+import { ITEM_SLOTS, combinedAffixes, qualityFactor, skillLevelAt } from './catalog.js';
 
 const noItems = () => Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, null]));
 
@@ -10,6 +10,9 @@ export const DEFAULT_QUALITY = '传奇';
 /** Levels the training dummy can be set to, the same tiers characters use. */
 export const TARGET_LEVELS = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 export const DEFAULT_TARGET_LEVEL = 90;
+/** How the dummy's health and toughness behave. */
+export const HP_MODES = ['finite', 'infinite'];
+export const TOUGHNESS_MODES = ['finite', 'infinite', 'broken'];
 
 /** The nearest allowed dummy level; halfway values round up (85 -> 90). */
 export function snapTargetLevel(level) {
@@ -34,7 +37,7 @@ export function newMember(character) {
   return {
     id: character.id,
     level: preferredLevel(character.levels),
-    skills: {},
+    ascension: 0,
     spirit: null,
     kibo: null,
     items: noItems(),
@@ -97,31 +100,14 @@ export function updateMember(team, position, update) {
   });
 }
 
-export function setSkillLevel(member, key, level) {
-  const skills = { ...member.skills };
-  if (level <= 1) delete skills[key];
-  else skills[key] = level;
-  return { ...member, skills };
+/** The member at another rank (临阶, kept within the character's ranks), which sets their skill levels and adds to their base stats. */
+export function setAscension(member, character, rank) {
+  return { ...member, ascension: Math.max(0, Math.min(character.ascensions.length - 1, Math.round(rank))) };
 }
 
-/** Every configurable skill at `level`, each capped at its own top tier. */
-export function setAllSkillLevels(member, character, level) {
-  return character.configurable.reduce((m, key) => setSkillLevel(m, key, Math.max(1, Math.min(level, character.skills[key].length))), member);
-}
-
-/**
- * The skill levels of a member at a glance: the lowest and highest, and the level
- * they share, or null when they differ. A skill held at its top tier counts as
- * sharing any higher level, since setting them all there would leave it as it is.
- */
-export function skillSpread(member, character) {
-  const keys = character.configurable;
-  const levels = keys.map((key) => member.skills[key] ?? 1);
-  if (!levels.length) return { low: 1, high: 1, common: 1 };
-  const low = Math.min(...levels);
-  const high = Math.max(...levels);
-  const common = keys.every((key, i) => levels[i] === Math.min(high, character.skills[key].length)) ? high : null;
-  return { low, high, common };
+/** Every skill the character has, at the level the member's rank sets. */
+export function memberSkills(member, character) {
+  return character.skillKeys.map((key) => ({ key, level: skillLevelAt(character, member.ascension, key) }));
 }
 
 export function setItem(member, slot, item) {
@@ -219,31 +205,72 @@ export function spiritPassiveActive(member, catalog) {
   return !spirit.role || spirit.role === character.role;
 }
 
-/** Remove references the catalog no longer knows (after a backend update). */
-export function sanitizeTeam(team, catalog) {
-  const clean = emptyTeam();
-  clean.target = { ...clean.target, ...team?.target };
-  clean.target.level = snapTargetLevel(clean.target.level);
-  team?.slots?.forEach((member, position) => {
-    const character = member && catalog.character[member.id];
-    if (!character || position > 2) return;
-    const level = character.levels.includes(member.level) ? member.level : preferredLevel(character.levels);
-    const skills = Object.fromEntries(
-      Object.entries(member.skills ?? {}).filter(([key, value]) => character.skills[key]?.length >= value && value > 1),
-    );
-    const spirit = member.spirit && catalog.spirit[member.spirit.id] ? member.spirit : null;
-    const kibo = member.kibo && catalog.kiboById[member.kibo.id] ? member.kibo : null;
-    const items = Object.fromEntries(
-      ITEM_SLOTS.map((slot) => {
-        const piece = member.items?.[slot];
-        const item = piece && catalog.item[piece.id];
-        if (!item || item.slot !== slot) return [slot, null];
-        const known = !catalog.qualities.length || catalog.qualities.some((q) => q.name === piece.quality);
-        const quality = known && piece.quality ? piece.quality : DEFAULT_QUALITY;
-        return [slot, tuneItem({ ...piece, quality }, item, {})];
-      }),
-    );
-    clean.slots[position] = { id: character.id, level, skills, spirit, kibo, items };
-  });
-  return clean;
+/**
+ * Every set, the ones the member already wears first (most pieces first), so the
+ * pieces that complete them are at hand. The rest keep the catalog's order.
+ */
+export function setsByWorn(member, catalog) {
+  const worn = new Map(setBonuses(member, catalog).map((set) => [set.name, set.count]));
+  return [...catalog.sets].sort((a, b) => (worn.get(b.name) ?? 0) - (worn.get(a.name) ?? 0));
+}
+
+// ---------------------------------------------------------------- loading a saved team
+
+/** Stops loading unless `ok`: the saved team holds something the editor could not make now. */
+function need(ok) {
+  if (!ok) throw new Error('expired team');
+}
+
+const whole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
+
+/**
+ * The one way a team saved in this browser comes back, whether the working team or a
+ * run from the history: exactly as it was saved, or null when anything in it no longer
+ * fits the calculator, such as a team saved by an older version or one naming a card
+ * the catalog has dropped. Nothing is repaired or filled in.
+ */
+export function loadTeam(saved, catalog) {
+  try {
+    need(Array.isArray(saved.slots) && saved.slots.length === POSITIONS.length);
+    const { level, hpMode, toughnessMode } = saved.target;
+    need(TARGET_LEVELS.includes(level) && HP_MODES.includes(hpMode) && TOUGHNESS_MODES.includes(toughnessMode));
+    const slots = saved.slots.map((member) => (member === null ? null : loadMember(member, catalog)));
+    const ids = slots.filter(Boolean).map((member) => member.id);
+    need(new Set(ids).size === ids.length);
+    return { slots, target: { level, hpMode, toughnessMode } };
+  } catch {
+    return null;
+  }
+}
+
+function loadMember(member, catalog) {
+  const character = catalog.character[member.id];
+  need(character?.levels.includes(member.level) && whole(member.ascension, 0, character.ascensions.length - 1));
+  return {
+    id: member.id,
+    level: member.level,
+    ascension: member.ascension,
+    spirit: member.spirit === null ? null : loadSpirit(member.spirit, catalog),
+    kibo: member.kibo === null ? null : loadKibo(member.kibo, catalog),
+    items: Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, member.items[slot] === null ? null : loadPiece(member.items[slot], slot, catalog)])),
+  };
+}
+
+function loadSpirit(spirit, catalog) {
+  need(catalog.spirit[spirit.id]?.levels.includes(spirit.level));
+  return { id: spirit.id, level: spirit.level };
+}
+
+function loadKibo(kibo, catalog) {
+  const card = catalog.kiboById[kibo.id];
+  const sources = card?.skillLevelBySource ?? [];
+  need(card?.levels.includes(kibo.level) && whole(kibo.sourceLevel, 0, sources.length - 1) && (kibo.skillLevel === null || whole(kibo.skillLevel, 1, Math.max(...sources))));
+  return { id: kibo.id, level: kibo.level, sourceLevel: kibo.sourceLevel, skillLevel: kibo.skillLevel };
+}
+
+function loadPiece(piece, slot, catalog) {
+  const item = catalog.item[piece.id];
+  const qualities = catalog.qualities.length ? catalog.qualities.map((q) => q.name) : [DEFAULT_QUALITY];
+  need(item?.slot === slot && qualities.includes(piece.quality) && whole(piece.stars, 0, item.maxStars));
+  return { id: piece.id, quality: piece.quality, stars: piece.stars };
 }

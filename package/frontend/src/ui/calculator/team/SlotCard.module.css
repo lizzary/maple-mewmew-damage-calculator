@@ -247,9 +247,17 @@
 
 .level {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--ink-1);
   font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rank {
+  color: var(--ink-2);
 }
 
 .loadout {

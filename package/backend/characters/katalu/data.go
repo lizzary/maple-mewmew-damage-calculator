@@ -33,8 +33,27 @@ var skills = map[string][]float64{
 	"light3":        {35, 38.5, 42, 45.5, 49, 52.5, 56, 59.5, 63, 66.5, 70, 73.5},
 }
 
+// CN_PC_3217420 hero 108005, numeric.ranks. Each row includes the five runes of
+// that rank and the promotion bonuses from completed earlier ranks.
+var ascensions = []combat.Ascension{
+	0:  combat.NewAscension(0, 0, 0, 0, 0, 1, 1, 1, 1),
+	1:  combat.NewAscension(5, 20, 16, 5, 0, 2, 1, 1, 2),
+	2:  combat.NewAscension(5, 180, 56, 11, 0, 3, 2, 1, 2),
+	3:  combat.NewAscension(5, 380, 92, 15, 0, 3, 3, 2, 3),
+	4:  combat.NewAscension(5, 580, 124, 23, 0, 4, 3, 3, 4),
+	5:  combat.NewAscension(5, 780, 160, 32, 0, 5, 4, 4, 4),
+	6:  combat.NewAscension(5, 1040, 204, 38, 0, 5, 5, 5, 5),
+	7:  combat.NewAscension(5, 1220, 260, 47, 0, 5, 5, 7, 7),
+	8:  combat.NewAscension(5, 1440, 320, 55, 0, 7, 7, 7, 7),
+	9:  combat.NewAscension(5, 1720, 376, 70, 0, 7, 9, 7, 9),
+	10: combat.NewAscension(5, 2020, 424, 86, 0, 9, 9, 9, 11),
+	11: combat.NewAscension(5, 2340, 484, 102, 0, 11, 11, 9, 11),
+	12: combat.NewAscension(5, 2700, 540, 121, 0, 11, 11, 11, 11),
+}
+
 var Definition = combat.Character{
-	ID: "katalu", Name: "卡塔露", Role: "赋予", Element: "earth", Elements: []string{"earth", "fire"},
+	Ascensions: ascensions,
+	ID:         "katalu", Name: "卡塔露", Role: "赋予", Element: "earth", Elements: []string{"earth", "fire"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light1": {EnergyGain: 1.0598, ToughnessRatio: .2666},
@@ -45,5 +64,5 @@ var Definition = combat.Character{
 		"q":      {ToughnessRatio: 2.1},
 		"exit":   {EnergyGain: 2.01, ToughnessRatio: .4998},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
 }

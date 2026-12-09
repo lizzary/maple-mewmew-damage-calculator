@@ -26,6 +26,8 @@ export const session = createStore({
   composer: { status: 'idle', model: null, error: null },
   run: idleRun(0),
   prefs: { autoRun: false, noticeSeen: false },
+  // Saved teams that would not load; the interface says the configuration has expired.
+  loadFailures: 0,
 });
 
 /**
@@ -69,10 +71,16 @@ export async function start() {
     const model = buildCatalog(await api.catalog());
     patch({ catalog: { status: 'ready', model, error: null } });
     if (saved?.team) {
-      const team = Team.sanitizeTeam(saved.team, model);
-      const sequence = Seq.fromSaved(saved.sequence);
-      patch({ team, sequence: { ...sequence, caret: Math.min(saved.caret ?? sequence.items.length, sequence.items.length) } });
-      changed({ persist: false });
+      const team = loadSavedTeam(saved.team, model);
+      if (team) {
+        const sequence = Seq.fromSaved(saved.sequence);
+        patch({ team, sequence: { ...sequence, caret: Math.min(saved.caret ?? sequence.items.length, sequence.items.length) } });
+        changed({ persist: false });
+      } else {
+        // The editor starts empty, and saving it puts it in place of the expired team.
+        patch({ team: Team.emptyTeam(), sequence: Seq.emptySequence() });
+        changed();
+      }
     } else {
       patch({ team: sampleTeam(), sequence: sampleSequence() });
       changed();
@@ -84,6 +92,17 @@ export async function start() {
   } catch (error) {
     patch({ catalog: { status: 'error', model: null, error } });
   }
+}
+
+/**
+ * The one way the session takes back a team saved in this browser: the working team at
+ * start-up, or a run's team from the history and favorites. Null when it no longer loads,
+ * counted in `loadFailures`.
+ */
+function loadSavedTeam(saved, catalog) {
+  const team = Team.loadTeam(saved, catalog);
+  if (!team) session.set((s) => ({ ...s, loadFailures: s.loadFailures + 1 }));
+  return team;
 }
 
 function persist() {
@@ -225,12 +244,11 @@ export const teamActions = {
   remove: (position) => editTeam((team) => Team.removeMember(team, position)),
   update: (position, update) => editTeam((team) => Team.updateMember(team, position, update)),
   setLevel: (position, level) => editTeam((team) => Team.updateMember(team, position, { level })),
-  setSkill: (position, key, level) => editTeam((team) => Team.updateMember(team, position, (m) => Team.setSkillLevel(m, key, level))),
-  /** All of a member's configurable skills at one level (each capped at its top tier). */
-  setAllSkills: (position, level) =>
+  /** A member's rank (临阶, 0 to 12): it sets their skill levels and adds to their base stats. */
+  setAscension: (position, rank) =>
     editTeam((team) => {
       const character = session.get().catalog.model?.character[team.slots[position]?.id];
-      return character ? Team.updateMember(team, position, (m) => Team.setAllSkillLevels(m, character, level)) : team;
+      return character ? Team.updateMember(team, position, (m) => Team.setAscension(m, character, rank)) : team;
     }),
   setSpirit: (position, spiritId) =>
     editTeam((team) => {
@@ -337,42 +355,45 @@ export const prefActions = {
 
 /**
  * Bring back a saved run: its team, its rotation and its result, without asking the
- * server again. Resolves to a function that returns to what was there before, or
- * null when the entry or its result is gone.
+ * server again. Resolves to {undo}, a function that returns to what was there before,
+ * or to {failure}: 'gone' when the entry or its result is no longer saved, 'expired'
+ * when its team no longer loads.
  */
 async function restore(kind, id) {
   const catalog = session.get().catalog.model;
   const loaded = catalog && (await Library.loadEntry(kind, id));
-  if (!loaded) return null;
+  if (!loaded) return { failure: 'gone' };
   const { entry, result } = loaded;
+  const team = loadSavedTeam(entry.team, catalog);
+  if (!team) return { failure: 'expired' };
   const sequence = Seq.fromSaved(entry.sequence);
-  // The result's slots follow the team it was computed for, before any catalog clean-up.
-  const request = buildRequest(entry.team, sequence);
+  const request = buildRequest(team, sequence);
   const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap });
-  const key = requestKey(request.body);
   const before = session.get();
   runController?.abort();
   session.set((s) => ({
     ...s,
-    team: Team.sanitizeTeam(entry.team, catalog),
+    team,
     sequence,
     history: { past: [], future: [] },
     run: {
       status: 'ready',
       replay,
       error: null,
-      key,
+      key: requestKey(request.body),
       id: s.run.id + 1,
-      snapshot: { team: entry.team, sequence: entry.sequence, hash: entry.hash, summary: entry.summary, result },
+      snapshot: { team, sequence: entry.sequence, hash: entry.hash, summary: entry.summary, result },
       origin: { kind, id, savedAt: entry.savedAt, name: entry.name ?? null },
     },
   }));
   changed();
-  return () => {
-    runController?.abort();
-    const run = before.run.status === 'running' ? { ...before.run, status: before.run.replay ? 'ready' : 'idle' } : before.run;
-    session.set((s) => ({ ...s, team: before.team, sequence: before.sequence, history: before.history, run: { ...run, id: s.run.id + 1 } }));
-    changed();
+  return {
+    undo: () => {
+      runController?.abort();
+      const run = before.run.status === 'running' ? { ...before.run, status: before.run.replay ? 'ready' : 'idle' } : before.run;
+      session.set((s) => ({ ...s, team: before.team, sequence: before.sequence, history: before.history, run: { ...run, id: s.run.id + 1 } }));
+      changed();
+    },
   };
 }
 

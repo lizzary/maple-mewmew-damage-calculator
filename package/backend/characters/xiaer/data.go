@@ -26,8 +26,27 @@ var skills = map[string][]float64{
 	"entry": {260, 286, 312, 338, 364, 390, 416, 442, 468, 494, 520, 546},
 }
 
+// CN_PC_3217420 hero 109002, numeric.ranks. Each row includes the five runes of
+// that rank and the promotion bonuses from completed earlier ranks.
+var ascensions = []combat.Ascension{
+	0:  combat.NewAscension(0, 0, 0, 0, 0, 1, 1, 1, 1),
+	1:  combat.NewAscension(5, 60, 20, 2, 0, 2, 1, 1, 2),
+	2:  combat.NewAscension(5, 200, 64, 8, 0, 3, 2, 1, 2),
+	3:  combat.NewAscension(5, 380, 100, 13, 0, 3, 3, 2, 3),
+	4:  combat.NewAscension(5, 560, 140, 20, 0, 4, 3, 3, 4),
+	5:  combat.NewAscension(5, 720, 184, 29, 0, 5, 4, 4, 4),
+	6:  combat.NewAscension(5, 940, 236, 35, 0, 5, 5, 5, 5),
+	7:  combat.NewAscension(5, 1080, 296, 45, 0, 7, 5, 7, 5),
+	8:  combat.NewAscension(5, 1300, 356, 53, 0, 9, 5, 7, 7),
+	9:  combat.NewAscension(5, 1540, 416, 69, 0, 9, 9, 7, 7),
+	10: combat.NewAscension(5, 1840, 464, 85, 0, 11, 9, 9, 9),
+	11: combat.NewAscension(5, 2120, 532, 101, 0, 11, 11, 9, 11),
+	12: combat.NewAscension(5, 2480, 600, 117, 0, 11, 11, 11, 11),
+}
+
 var Definition = combat.Character{
-	ID: "xiaer", Name: "夏儿", Role: "爆发", Element: "water", Elements: []string{"water", "light"},
+	Ascensions: ascensions,
+	ID:         "xiaer", Name: "夏儿", Role: "爆发", Element: "water", Elements: []string{"water", "light"},
 	Levels: levels, Skills: skills, BreakPower: 560,
 	Resources: map[string]combat.Resource{
 		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
@@ -37,5 +56,5 @@ var Definition = combat.Character{
 		"q":     {EnergyGain: 0, ToughnessRatio: 1.8997},
 		"entry": {EnergyGain: 5.16, ToughnessRatio: 1.2828},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: b.Skills} },
+	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
 }

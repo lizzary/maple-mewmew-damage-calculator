@@ -44,19 +44,43 @@ type Character struct {
 	Element    string               `json:"element"`
 	Elements   []string             `json:"elements"`
 	Levels     map[int]Stats        `json:"levels"`
+	Ascensions []Ascension          `json:"ascensions"` // indexed by rank, including the unascended build
 	Skills     map[string][]float64 `json:"skills"`
 	Resources  map[string]Resource  `json:"resources"`
 	BreakPower float64              `json:"breakPower"`
 	New        func(Build) Card     `json:"-"`
 }
+
+// Ascension holds cumulative additions to base stats and the resulting skill
+// levels. Stars counts the active nodes of this rank.
+type Ascension struct {
+	Stars       int            `json:"stars"`
+	HP          float64        `json:"hp"`
+	Attack      float64        `json:"attack"`
+	Defense     float64        `json:"defense"`
+	Overlimit   float64        `json:"overlimit"`
+	SkillLevels map[string]int `json:"skillLevels"`
+}
+
+// NewAscension maps the game's four skill groups to the calculator's actions.
+func NewAscension(stars int, hp, attack, defense, overlimit float64, normal, e, q, swap int) Ascension {
+	return Ascension{
+		Stars: stars, HP: hp, Attack: attack, Defense: defense, Overlimit: overlimit,
+		SkillLevels: map[string]int{
+			"light": normal, "heavy": normal, "e": e, "q": q, "entry": swap, "exit": swap,
+		},
+	}
+}
+
 type Build struct {
-	ID     string         `json:"id"`
-	Level  int            `json:"level"`
-	Tuning int            `json:"tuning"`
-	Skills map[string]int `json:"skills,omitempty"` // light, heavy, e, q, entry, exit, passive
-	Kibo   *GearBuild     `json:"kibo,omitempty"`
-	Spirit *GearBuild     `json:"spirit,omitempty"`
-	Items  []GearBuild    `json:"items,omitempty"`
+	ID           string         `json:"id"`
+	Level        int            `json:"level"`
+	Tuning       int            `json:"tuning"`
+	Ascension    int            `json:"ascension,omitempty"`
+	LegacySkills map[string]int `json:"skills,omitempty"` // accepted only to load older teams; ignored
+	Kibo         *GearBuild     `json:"kibo,omitempty"`
+	Spirit       *GearBuild     `json:"spirit,omitempty"`
+	Items        []GearBuild    `json:"items,omitempty"`
 }
 type GearBuild struct {
 	Quality     string `json:"quality,omitempty"` // equipment craftsmanship; omitted defaults to 传奇

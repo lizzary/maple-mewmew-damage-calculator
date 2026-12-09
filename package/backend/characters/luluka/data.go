@@ -31,11 +31,31 @@ var skills = map[string][]float64{
 	"icicle":      {40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84},
 	"exit":        {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},
 }
+
+// CN_PC_3217420 hero 108002, numeric.ranks. Each row includes the five runes of
+// that rank and the promotion bonuses from completed earlier ranks.
+var ascensions = []combat.Ascension{
+	0:  combat.NewAscension(0, 0, 0, 0, 0, 1, 1, 1, 1),
+	1:  combat.NewAscension(5, 20, 16, 5, 0, 2, 1, 1, 2),
+	2:  combat.NewAscension(5, 180, 56, 11, 0, 3, 2, 1, 2),
+	3:  combat.NewAscension(5, 380, 92, 15, 0, 3, 3, 2, 3),
+	4:  combat.NewAscension(5, 580, 124, 23, 0, 4, 3, 3, 4),
+	5:  combat.NewAscension(5, 780, 160, 32, 0, 5, 4, 4, 4),
+	6:  combat.NewAscension(5, 1040, 204, 38, 0, 5, 5, 5, 5),
+	7:  combat.NewAscension(5, 1220, 260, 47, 0, 5, 5, 7, 7),
+	8:  combat.NewAscension(5, 1440, 320, 55, 0, 7, 7, 7, 7),
+	9:  combat.NewAscension(5, 1720, 376, 70, 0, 7, 9, 7, 9),
+	10: combat.NewAscension(5, 2020, 424, 86, 0, 9, 9, 9, 11),
+	11: combat.NewAscension(5, 2340, 484, 102, 0, 11, 11, 9, 11),
+	12: combat.NewAscension(5, 2700, 540, 121, 0, 11, 11, 11, 11),
+}
+
 var Definition = combat.Character{
-	ID: "luluka", Name: "璐璐卡", Role: "赋予", Element: "water", Elements: []string{"water", "ice"},
+	Ascensions: ascensions,
+	ID:         "luluka", Name: "璐璐卡", Role: "赋予", Element: "water", Elements: []string{"water", "ice"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "heavy": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "e": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "q": {ToughnessRatio: 1.9416}, "exit": {},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
 }

@@ -32,8 +32,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 3})
 		}}, nil
 	case combat.Heavy:
-		// 输入没有蓄力档位，按蓄满三段合并命中；加速蓄力沿用项目统一的重击时长。
-		return combat.Plan{Name: "涟漪之舞·三段蓄力", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		// 单次输入按三秒蓄满三段，结束时合并命中。
+		return combat.Plan{Name: "涟漪之舞·三段蓄力", DurationMS: 3000, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "涟漪之舞·三段蓄力", Ratio: c.ratio("heavy", action)})
 			ctx.AddMarks("water", 1)

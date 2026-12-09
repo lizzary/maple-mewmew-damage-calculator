@@ -37,8 +37,27 @@ var skills = map[string][]float64{
 	"entryGround": {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
 }
 
+// CN_PC_3217420 hero 107001, numeric.ranks. Each row includes the five runes of
+// that rank and the promotion bonuses from completed earlier ranks.
+var ascensions = []combat.Ascension{
+	0:  combat.NewAscension(0, 0, 0, 0, 0, 1, 1, 1, 1),
+	1:  combat.NewAscension(5, 60, 20, 2, 0, 2, 1, 1, 2),
+	2:  combat.NewAscension(5, 200, 48, 8, 26, 3, 2, 1, 2),
+	3:  combat.NewAscension(5, 340, 68, 14, 58, 3, 3, 2, 3),
+	4:  combat.NewAscension(5, 560, 80, 19, 103, 4, 3, 3, 4),
+	5:  combat.NewAscension(5, 700, 92, 29, 155, 5, 4, 4, 4),
+	6:  combat.NewAscension(5, 900, 108, 36, 213, 5, 5, 5, 5),
+	7:  combat.NewAscension(5, 1020, 140, 44, 277, 7, 5, 7, 5),
+	8:  combat.NewAscension(5, 1200, 164, 53, 341, 9, 5, 7, 7),
+	9:  combat.NewAscension(5, 1440, 196, 68, 392, 9, 9, 7, 7),
+	10: combat.NewAscension(5, 1720, 240, 83, 411, 9, 9, 9, 11),
+	11: combat.NewAscension(5, 2020, 288, 97, 449, 11, 11, 9, 11),
+	12: combat.NewAscension(5, 2380, 352, 112, 462, 11, 11, 11, 11),
+}
+
 var Definition = combat.Character{
-	ID: "xifuliya", Name: "西芙莉雅", Role: "猛攻", Element: "wind", Elements: []string{"wind", "wood"},
+	Ascensions: ascensions,
+	ID:         "xifuliya", Name: "西芙莉雅", Role: "猛攻", Element: "wind", Elements: []string{"wind", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light1":    {EnergyGain: .67, ToughnessRatio: .1666},
@@ -51,5 +70,5 @@ var Definition = combat.Character{
 		"q":         {ToughnessRatio: .8496},
 		"entry":     {EnergyGain: .3499 * 2, ToughnessRatio: .0883 * 2},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
 }

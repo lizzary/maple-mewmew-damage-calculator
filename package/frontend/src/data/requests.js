@@ -7,7 +7,8 @@ import { DEFAULT_QUALITY, filledPositions } from './team.js';
 
 export function memberBuild(member) {
   const build = { id: member.id, level: member.level };
-  if (Object.keys(member.skills ?? {}).length) build.skills = { ...member.skills };
+  // Rank 0 is the backend's default and is left out, like the other defaults below.
+  if (member.ascension) build.ascension = member.ascension;
   if (member.spirit) build.spirit = { id: member.spirit.id, level: member.spirit.level };
   if (member.kibo) {
     build.kibo = { id: member.kibo.id, level: member.kibo.level };

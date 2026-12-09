@@ -9,7 +9,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 8px 8px 12px;
+  padding: 8px 14px 8px 12px;
   border-radius: var(--r-3);
   background: var(--paper-1);
   border: 1px solid var(--line-1);
@@ -25,15 +25,44 @@
   font-size: var(--fs-13);
 }
 
-.all {
+/* A skill level is read, not set: the rank decides it. */
+.level {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
+  gap: 2px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 
-.allLabel {
-  font-size: var(--fs-13);
-  color: var(--ink-2);
+.levelPrefix {
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.levelValue {
+  display: inline-block;
+  font-size: var(--fs-18);
+  line-height: 1.2;
+  color: var(--ink-1);
+}
+
+.up {
+  animation: levelUp 0.52s var(--ease-out) both;
+}
+
+.down {
+  animation: levelDown 0.36s var(--ease-out) both;
+}
+
+@keyframes levelUp {
+  0% { opacity: 0; transform: translateY(7px) scale(0.8); color: var(--maple-500); }
+  45% { opacity: 1; transform: translateY(-2px) scale(1.14); color: var(--maple-600); }
+  100% { opacity: 1; transform: none; color: var(--ink-1); }
+}
+
+@keyframes levelDown {
+  0% { opacity: 0; transform: translateY(-6px); color: var(--ink-3); }
+  100% { opacity: 1; transform: none; color: var(--ink-1); }
 }
 
 .skillName {

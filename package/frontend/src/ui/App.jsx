@@ -1,11 +1,12 @@
-import { lazy, Suspense } from 'react';
-import { useCatalog, usePrefs, start, prefActions } from '../bridge/session.js';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { t } from '../i18n/index.js';
+import { useCatalog, useLoadFailures, usePrefs, start, prefActions } from '../bridge/session.js';
 import { useRoute } from '../bridge/router.js';
 import { useLanguage } from '../bridge/ui.js';
 import { Header } from './shell/Header.jsx';
 import { NoticeDialog } from './shell/NoticeDialog.jsx';
 import { LoadState } from './shell/LoadState.jsx';
-import { Toaster } from './kit/Toast.jsx';
+import { Toaster, toast } from './kit/Toast.jsx';
 import { CalculatorPage } from './calculator/CalculatorPage.jsx';
 import { LibraryPanel } from './library/LibraryPanel.jsx';
 import styles from './App.module.css';
@@ -17,6 +18,14 @@ export function App() {
   const catalog = useCatalog();
   const prefs = usePrefs();
   const { page } = useRoute();
+  const loadFailures = useLoadFailures();
+  const reported = useRef(0);
+
+  // A saved team that would not load, the last one at start-up or a run from the history.
+  useEffect(() => {
+    if (loadFailures > reported.current) toast(t('team.expired'), { tone: 'warn', duration: 6000 });
+    reported.current = loadFailures;
+  }, [loadFailures]);
 
   return (
     <div className={styles.app} key={lang}>

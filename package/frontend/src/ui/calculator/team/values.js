@@ -10,6 +10,11 @@ export function statText(field, value) {
   return number(value, Number.isInteger(value) ? 0 : 1);
 }
 
+/** What a rank adds to a base stat: "+900", or "0" when it adds nothing. */
+export function rankIncrement(field, value) {
+  return value > 0 ? `+${statText(field, value)}` : statText(field, value);
+}
+
 export function statRows(panel, fields, { skipZero = true } = {}) {
   return fields
     .filter((field) => panel && field in panel && !(skipZero && panel[field] === 0))

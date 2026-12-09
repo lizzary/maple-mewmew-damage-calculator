@@ -21,3 +21,5 @@ export const useStale = () => useSession((s) => isStale(s));
 export const useCanUndo = () => useSession((s) => s.history.past.length > 0);
 export const useCanRedo = () => useSession((s) => s.history.future.length > 0);
 export const useInvalidInputs = () => useSession((s) => currentRequest(s).invalid);
+/** How many saved teams have failed to load since the page opened. */
+export const useLoadFailures = () => useSession((s) => s.loadFailures);
