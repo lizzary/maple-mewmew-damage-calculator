@@ -1,0 +1,220 @@
+// Normalises GET /api/catalog into indexed, sorted collections for the interface.
+import { characterPortrait, itemPortrait, kiboPortrait, spiritPortrait } from './assets.js';
+
+export const MISSING = -1;
+export const ELEMENTS = ['light', 'wood', 'wind', 'fire', 'water', 'ice', 'earth', 'thunder', 'dark', 'none'];
+export const MARK_ELEMENTS = ELEMENTS.filter((e) => e !== 'none');
+export const ROLES = ['猛攻', '爆发', '破坏', '增幅', '赋予'];
+/** Every character wears one weapon and one piece in each armour slot. */
+export const WEAPON_SLOT = 'weapon';
+export const ARMOR_SLOTS = ['upper', 'lower', 'earring', 'ring'];
+export const ITEM_SLOTS = [WEAPON_SLOT, ...ARMOR_SLOTS];
+export const ITEM_RARITIES = ['金色', '紫色'];
+export const CONFIGURABLE_SKILLS = ['light', 'heavy', 'e', 'q', 'entry', 'exit', 'passive'];
+export const STAT_FIELDS = ['hp', 'attack', 'defense', 'overlimit', 'critRate', 'critDamage'];
+export const SPIRIT_FIELDS = ['hp', 'hpBonus', 'attack', 'attackBonus', 'defense', 'defenseBonus', 'overlimit', 'breakPower', 'critRate', 'critDamage'];
+export const ITEM_FIELDS = ['attackFlat', 'attackBonus', 'hp', 'hpBonus', 'attack', 'defense', 'defenseBonus', 'overlimit', 'overlimitCritRate', 'breakPower', 'critRate', 'critDamage', 'healingBonus', 'cooldownReduction', 'energyRecharge'];
+/** Fields stored as fractions and shown as percentages. */
+export const FRACTION_FIELDS = new Set(['hpBonus', 'attackBonus', 'defenseBonus', 'critRate', 'critDamage', 'overlimitCritRate', 'healingBonus', 'cooldownReduction', 'energyRecharge']);
+/**
+ * Affixes whose combined level unlocks an extra effect on top of the curve value
+ * (items/public/affixes.go): 累势 and 超限强度 react to hits, 生息 grants a
+ * low-health shield that a passive dummy never triggers.
+ */
+export const AFFIX_THRESHOLDS = { 累势: 10, 超限强度: 10, 生息: 10 };
+
+const collator = new Intl.Collator('zh-CN');
+const byElementThenName = (a, b) =>
+  ELEMENTS.indexOf(a.element) - ELEMENTS.indexOf(b.element) || collator.compare(a.name, b.name);
+const tiersOf = (table) => Object.keys(table ?? {}).map(Number).sort((a, b) => a - b);
+const numericKeys = (table) => Object.fromEntries(Object.entries(table ?? {}).map(([k, v]) => [Number(k), v]));
+const stars = (rarity) => Number.parseInt(rarity, 10) || 0;
+
+/**
+ * The stat an item is chosen for: purple weapons pair a fixed +268 ATK with a
+ * second stat, which tells them apart; everything else has a single main stat.
+ */
+function primaryStat(main) {
+  const fields = ITEM_FIELDS.filter((field) => main[field]);
+  return fields.find((field) => field !== 'attackFlat') ?? fields[0] ?? null;
+}
+
+// Weapon first, then the armour slots. Weapons: gold before purple, grouped by
+// their main stat, then by element; armour keeps the game's id order.
+function byItemOrder(a, b) {
+  const slot = ITEM_SLOTS.indexOf(a.slot) - ITEM_SLOTS.indexOf(b.slot);
+  if (slot || !a.weapon) return slot || a.id.localeCompare(b.id);
+  return (
+    ITEM_RARITIES.indexOf(a.rarity) - ITEM_RARITIES.indexOf(b.rarity) ||
+    ITEM_FIELDS.indexOf(a.primary) - ITEM_FIELDS.indexOf(b.primary) ||
+    ELEMENTS.indexOf(a.element ?? 'none') - ELEMENTS.indexOf(b.element ?? 'none') ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+/** Strip the per-hit suffix from the first light attack: "星喵舞步·轻击1" -> "星喵舞步". */
+export function familyName(actionName) {
+  if (!actionName) return '';
+  return actionName.split('·')[0].replace(/(普攻)?第?\d+段?$/, '') || actionName;
+}
+
+export function buildCatalog(raw) {
+  const characters = Object.values(raw.characters)
+    .map((c) => {
+      const actions = raw.actions?.[c.id] ?? {};
+      return {
+        id: c.id,
+        name: c.name,
+        role: c.role,
+        element: c.element,
+        elements: c.elements ?? [c.element],
+        breakPower: c.breakPower,
+        levels: tiersOf(c.levels),
+        panels: numericKeys(c.levels),
+        skills: c.skills ?? {},
+        resources: c.resources ?? {},
+        actions,
+        normalAttack: familyName(actions.light),
+        configurable: CONFIGURABLE_SKILLS.filter((key) => c.skills?.[key]?.length),
+        portrait: characterPortrait(c.id),
+      };
+    })
+    .sort(byElementThenName);
+
+  const spirits = Object.values(raw.spirits)
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      rarity: s.rarity,
+      role: s.role ?? '',
+      levels: tiersOf(s.levels),
+      panels: numericKeys(s.levels),
+      skills: s.skills ?? {},
+      portrait: spiritPortrait(s.id),
+    }))
+    .sort((a, b) => (a.rarity === b.rarity ? 0 : a.rarity === '金色' ? -1 : 1) || (ROLES.indexOf(a.role) + 1 || 9) - (ROLES.indexOf(b.role) + 1 || 9) || collator.compare(a.name, b.name));
+
+  const kibo = Object.values(raw.kibo)
+    .map((k) => ({
+      id: k.id,
+      name: k.name,
+      rarity: k.rarity,
+      stars: stars(k.rarity),
+      activeSkill: k.activeSkill,
+      // Each member's kibo starts this cooldown when its skill is cast; null from a backend without one.
+      cooldown: k.cooldownMs ?? null,
+      traits: k.traits ?? [],
+      levels: k.levelTiers ?? [],
+      skillLevelBySource: k.skillLevelBySource ?? [1, 1, 1, 2, 3, 4, 5],
+      skills: k.skills ?? {},
+      portrait: kiboPortrait(k.id),
+    }))
+    .sort((a, b) => b.stars - a.stars || collator.compare(a.name, b.name));
+
+  const items = Object.values(raw.items)
+    .map((i) => {
+      // Each card carries only its fully reinforced panel: +15 gold, +12 purple.
+      const level = tiersOf(i.levels).at(-1) ?? 15;
+      const main = i.levels?.[level] ?? {};
+      const rarity = i.rarity || ITEM_RARITIES[0];
+      return {
+        id: i.id,
+        name: i.name,
+        set: i.set || null,
+        slot: i.slot,
+        weapon: i.slot === WEAPON_SLOT,
+        rarity,
+        element: i.itemElement || null,
+        elementBonus: i.itemElementBonus ?? 0,
+        affixes: i.itemAffixes ?? {},
+        maxStars: i.maxStars || 6,
+        level,
+        main,
+        primary: primaryStat(main),
+        portrait: itemPortrait(i.id),
+      };
+    })
+    .sort(byItemOrder);
+
+  const weapons = items.filter((item) => item.weapon);
+  const sets = [];
+  const setIndex = {};
+  for (const item of items) {
+    if (!item.set) continue;
+    if (!setIndex[item.set]) {
+      setIndex[item.set] = { name: item.set, items: [], bySlot: Object.fromEntries(ARMOR_SLOTS.map((slot) => [slot, []])) };
+      sets.push(setIndex[item.set]);
+    }
+    setIndex[item.set].items.push(item);
+    setIndex[item.set].bySlot[item.slot]?.push(item);
+  }
+  sets.sort((a, b) => Number(a.items[0].id) - Number(b.items[0].id));
+
+  const index = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
+  return {
+    characters,
+    spirits,
+    kibo,
+    items,
+    weapons,
+    sets,
+    character: index(characters),
+    spirit: index(spirits),
+    kiboById: index(kibo),
+    item: index(items),
+    set: setIndex,
+    target: raw.target ?? [],
+    qualities: raw.qualities ?? [],
+    affixCurves: raw.affixes ?? {},
+    missing: raw.missing ?? MISSING,
+  };
+}
+
+/** Whether a value is the backend's "no data yet" marker. */
+export const isMissing = (value) => value === MISSING;
+
+/** Kibo skill level for a source stage (0 = initial) unless overridden. */
+export function kiboSkillLevel(kibo, sourceLevel, override) {
+  if (override) return override;
+  return kibo?.skillLevelBySource?.[sourceLevel ?? 0] ?? 1;
+}
+
+/** Value at a tier in a per-level array; single-value arrays are constant. */
+export function tierValue(values, level) {
+  if (!values?.length) return undefined;
+  return values.length === 1 ? values[0] : values[Math.min(values.length, Math.max(1, level)) - 1];
+}
+
+/** An item's affix level at a star count, clamped to the stars it can reach. */
+export function affixLevelAt(item, name, stars) {
+  return item.affixes[name]?.[Math.min(stars ?? 0, item.maxStars)] ?? 0;
+}
+
+/**
+ * Combined affix levels for a set of equipped pieces: same-name levels add up
+ * across the weapon and the armour, as the backend does. `threshold` is the
+ * combined level that unlocks an extra effect, if the affix has one.
+ */
+export function combinedAffixes(pieces, catalog) {
+  const levels = {};
+  for (const piece of pieces) {
+    const item = catalog.item[piece.id];
+    if (!item) continue;
+    for (const name of Object.keys(item.affixes)) {
+      const level = affixLevelAt(item, name, piece.stars);
+      if (level > 0) levels[name] = (levels[name] ?? 0) + level;
+    }
+  }
+  return Object.entries(levels)
+    .map(([name, level]) => {
+      const curve = catalog.affixCurves[name] ?? [];
+      const value = curve[Math.min(level, curve.length) - 1] ?? [0, 0];
+      const threshold = AFFIX_THRESHOLDS[name] ?? null;
+      return { name, level, capped: level > curve.length, value, threshold, unlocked: threshold != null && level >= threshold };
+    })
+    .sort((a, b) => collator.compare(a.name, b.name));
+}
+
+export function qualityFactor(catalog, quality) {
+  return catalog.qualities.find((q) => q.name === quality)?.factor ?? 1;
+}

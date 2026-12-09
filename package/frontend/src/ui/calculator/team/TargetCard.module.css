@@ -1,0 +1,100 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-radius: var(--r-3);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5), transparent 40%),
+    var(--paper-2);
+  border: 1px solid var(--line-1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.titleBlock {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.title {
+  font-size: var(--fs-15);
+}
+
+.level {
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.stats dt {
+  font-size: var(--fs-11);
+  color: var(--ink-3);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inf {
+  color: var(--sky-600);
+}
+
+.broken {
+  color: var(--bad);
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.modeLabel {
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+}
+
+.modes > div {
+  justify-self: start;
+}
+
+.wide {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.9fr) minmax(220px, 1.2fr) auto;
+  grid-template-areas:
+    'head ruler modes'
+    'stats ruler modes';
+  align-items: center;
+  gap: 6px 24px;
+}
+
+.wide .head { grid-area: head; }
+.wide .stats { grid-area: stats; }
+.wide .ruler { grid-area: ruler; }
+.wide .modes { grid-area: modes; }

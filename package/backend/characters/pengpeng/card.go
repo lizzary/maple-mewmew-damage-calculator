@@ -1,0 +1,112 @@
+package pengpeng
+
+import (
+	"fmt"
+	"maple/combat"
+)
+
+type card struct {
+	levels                map[string]int
+	stage, flurry, stacks int
+	empowered             bool
+}
+
+func (c *card) ratio(key string, a combat.Action) float64 {
+	return skills[key][max(1, c.levels[string(a)])-1] / 100
+}
+
+func (c *card) light() combat.Plan {
+	if c.stage == 0 || c.flurry == 6 {
+		return combat.Plan{Name: "芃式截拳·轻击一二段", ResourceKey: "light12", DurationMS: 500, Apply: func(ctx combat.Context) {
+			c.stage, c.flurry = 2, 0
+			ctx.Hit(combat.Hit{Name: "芃式截拳·轻击1", Ratio: c.ratio("light1", combat.Light)})
+			ctx.Hit(combat.Hit{Name: "芃式截拳·轻击2", Ratio: c.ratio("light2", combat.Light)})
+		}}
+	}
+	if c.stage == 2 {
+		return combat.Plan{Name: "芃式截拳·轻击3", ResourceKey: "light3", DurationMS: 500, Apply: func(ctx combat.Context) {
+			c.stage = 3
+			ctx.Hit(combat.Hit{Name: "芃式截拳·轻击3", Ratio: c.ratio("light3", combat.Light)})
+		}}
+	}
+	// 第四段的 6 轮原生攻击各占一次轻击输入。至第六轮完整打完，期间随时可接派生重击。
+	round := c.flurry + 1
+	name, key := fmt.Sprintf("芃式截拳·轻击4·第%d轮", round), fmt.Sprintf("flurry%d", round)
+	return combat.Plan{Name: name, ResourceKey: key, DurationMS: 500, Apply: func(ctx combat.Context) {
+		c.stage, c.flurry = 4, round
+		ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, combat.Light)})
+		if !ctx.HasBuff("pengpeng.flurry") {
+			c.stacks = 0
+		}
+		// 每次进入第四段只触发一次「连珠拳」，连按属于同一次第四段。
+		if round == 1 {
+			c.stacks = min(3, c.stacks+1)
+			ctx.Buff(combat.Buff{Key: "pengpeng.flurry", Name: "连珠拳！", Target: "team", DurationMS: 24000, HeavyDamage: .06 * float64(c.stacks)})
+		}
+	}}
+}
+
+func elementalBuff(ctx combat.Context, key, name string, bonus float64) {
+	for _, element := range []string{"fire", "earth"} {
+		ctx.Buff(combat.Buff{Key: "pengpeng." + key + "." + element, Name: name, Target: "team", Element: element, Damage: bonus, DurationMS: 24000})
+	}
+}
+
+func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
+	switch a {
+	case combat.Light:
+		return c.light(), nil
+	case combat.Heavy:
+		follow := c.stage == 4
+		key, name := "heavy", "芃式截拳·重击"
+		if follow {
+			key, name = "heavyFollow", "芃式截拳·派生重击"
+		}
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
+			c.stage, c.flurry = 0, 0
+			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
+			if follow {
+				c.empowered = true
+				ctx.RestoreTeamEnergy("", 2)
+			}
+			combat.SetRemainingSkillCooldown(ctx, max(0, ctx.Cooldown("e")-1000))
+		}}, nil
+	case combat.E:
+		if ms := ctx.Cooldown("e"); ms > 0 {
+			return combat.Plan{}, fmt.Errorf("蛟龙戏珠冷却还剩 %d ms", ms)
+		}
+		return combat.Plan{Name: "蛟龙戏珠", DurationMS: 1000, Apply: func(ctx combat.Context) {
+			c.stage, c.flurry = 0, 0
+			ctx.Hit(combat.Hit{Name: "蛟龙戏珠", Ratio: c.ratio("e", a)})
+			if c.empowered {
+				ctx.AddMarks("earth", 2)
+				elementalBuff(ctx, "dragon", "蛟龙戏珠·强化", .10)
+				c.empowered = false
+			} else {
+				ctx.AddMarks("earth", 1)
+			}
+			ctx.SetCooldown("e", 20000)
+		}}, nil
+	case combat.Q:
+		return combat.Plan{Name: "猛虎扑食", DurationMS: 1000, Apply: func(ctx combat.Context) {
+			c.stage, c.flurry = 0, 0
+			ctx.Hit(combat.Hit{Name: "猛虎扑食", Ratio: c.ratio("q", a)})
+			ctx.AddMarks("earth", 3)
+			elementalBuff(ctx, "tiger", "猛虎扑食", .20)
+		}}, nil
+	case combat.Exit:
+		if ctx.Cooldown("exit") > 0 {
+			return combat.Plan{Apply: func(combat.Context) { c.stage, c.flurry = 0, 0 }}, nil
+		}
+		return combat.Plan{Name: "来打我啊！", Apply: func(ctx combat.Context) {
+			c.stage, c.flurry = 0, 0
+			ctx.Hit(combat.Hit{Name: "来打我啊！", Ratio: c.ratio("exit", a)})
+			ctx.AddMarks("earth", 1)
+			ctx.SetCooldown("exit", 24000)
+		}}, nil
+	case combat.Entry, combat.Kibo:
+		return combat.Plan{}, nil
+	default:
+		return combat.Plan{}, fmt.Errorf("芃芃不支持动作 %q", a)
+	}
+}

@@ -1,0 +1,124 @@
+// Package spirits registers the 灵子 cards available to team builds.
+package spirits
+
+import (
+	"maple/combat"
+	"maple/spirits/accumulation"
+	"maple/spirits/arrowedge"
+	"maple/spirits/bluesky"
+	"maple/spirits/bustling"
+	"maple/spirits/calmseas"
+	"maple/spirits/catchsparkle"
+	"maple/spirits/chargetime"
+	"maple/spirits/climbingcub"
+	"maple/spirits/companionship"
+	"maple/spirits/deepclean"
+	"maple/spirits/desserttime"
+	"maple/spirits/dreamvows"
+	"maple/spirits/dulutraining"
+	"maple/spirits/edible"
+	"maple/spirits/farmingtime"
+	"maple/spirits/flighttrial"
+	"maple/spirits/flowerdance"
+	"maple/spirits/forestdance"
+	"maple/spirits/futurestar"
+	"maple/spirits/herbharvest"
+	"maple/spirits/homecoming"
+	"maple/spirits/huntingstance"
+	"maple/spirits/impatience"
+	"maple/spirits/juicestone"
+	"maple/spirits/kitchensecret"
+	"maple/spirits/kungfu"
+	"maple/spirits/livinglance"
+	"maple/spirits/maidholiday"
+	"maple/spirits/mealsoon"
+	"maple/spirits/moonritual"
+	"maple/spirits/morefirepower"
+	"maple/spirits/newlife"
+	"maple/spirits/nightmemory"
+	"maple/spirits/nightowl"
+	"maple/spirits/observation"
+	"maple/spirits/onslaught"
+	"maple/spirits/origami"
+	"maple/spirits/painless"
+	"maple/spirits/prankprelude"
+	"maple/spirits/sleeptight"
+	"maple/spirits/spiritcall"
+	"maple/spirits/springletter"
+	"maple/spirits/starlitmemory"
+	"maple/spirits/starseed"
+	"maple/spirits/starwill"
+	"maple/spirits/thrift"
+	"maple/spirits/tidalwave"
+	"maple/spirits/training"
+	"maple/spirits/tugofwar"
+	"maple/spirits/whogoesthere"
+	"maple/spirits/wildflight"
+	"maple/spirits/windwish"
+	"maple/spirits/wovenwarmth"
+	"maple/spirits/wreckingking"
+)
+
+func Catalog() map[string]combat.Gear {
+	definitions := []combat.Gear{
+		accumulation.Definition,
+		arrowedge.Definition,
+		bluesky.Definition,
+		bustling.Definition,
+		calmseas.Definition,
+		catchsparkle.Definition,
+		chargetime.Definition,
+		climbingcub.Definition,
+		companionship.Definition,
+		deepclean.Definition,
+		desserttime.Definition,
+		dreamvows.Definition,
+		dulutraining.Definition,
+		edible.Definition,
+		farmingtime.Definition,
+		flighttrial.Definition,
+		flowerdance.Definition,
+		forestdance.Definition,
+		futurestar.Definition,
+		herbharvest.Definition,
+		homecoming.Definition,
+		huntingstance.Definition,
+		impatience.Definition,
+		juicestone.Definition,
+		kitchensecret.Definition,
+		kungfu.Definition,
+		livinglance.Definition,
+		maidholiday.Definition,
+		mealsoon.Definition,
+		moonritual.Definition,
+		morefirepower.Definition,
+		newlife.Definition,
+		nightmemory.Definition,
+		nightowl.Definition,
+		observation.Definition,
+		onslaught.Definition,
+		origami.Definition,
+		painless.Definition,
+		prankprelude.Definition,
+		sleeptight.Definition,
+		spiritcall.Definition,
+		springletter.Definition,
+		starlitmemory.Definition,
+		starseed.Definition,
+		starwill.Definition,
+		thrift.Definition,
+		tidalwave.Definition,
+		training.Definition,
+		tugofwar.Definition,
+		whogoesthere.Definition,
+		wildflight.Definition,
+		windwish.Definition,
+		wovenwarmth.Definition,
+		wreckingking.Definition,
+	}
+	catalog := make(map[string]combat.Gear, len(definitions))
+	for _, def := range definitions {
+		catalog[def.ID] = def
+	}
+	return catalog
+}

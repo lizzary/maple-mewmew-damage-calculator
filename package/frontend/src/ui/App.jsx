@@ -1,0 +1,40 @@
+import { lazy, Suspense } from 'react';
+import { useCatalog, usePrefs, start, prefActions } from '../bridge/session.js';
+import { useRoute } from '../bridge/router.js';
+import { useLanguage } from '../bridge/ui.js';
+import { Header } from './shell/Header.jsx';
+import { NoticeDialog } from './shell/NoticeDialog.jsx';
+import { LoadState } from './shell/LoadState.jsx';
+import { Toaster } from './kit/Toast.jsx';
+import { CalculatorPage } from './calculator/CalculatorPage.jsx';
+import { LibraryPanel } from './library/LibraryPanel.jsx';
+import styles from './App.module.css';
+
+const CodexPage = lazy(() => import('./codex/CodexPage.jsx'));
+
+export function App() {
+  const lang = useLanguage();
+  const catalog = useCatalog();
+  const prefs = usePrefs();
+  const { page } = useRoute();
+
+  return (
+    <div className={styles.app} key={lang}>
+      <Header />
+      <div className={styles.content}>
+        {catalog.status !== 'ready' ? (
+          <LoadState status={catalog.status} error={catalog.error} onRetry={start} />
+        ) : page === 'codex' ? (
+          <Suspense fallback={<LoadState status="loading" />}>
+            <CodexPage />
+          </Suspense>
+        ) : (
+          <CalculatorPage />
+        )}
+      </div>
+      <NoticeDialog open={catalog.status === 'ready' && !prefs.noticeSeen} onClose={prefActions.markNoticeSeen} />
+      {catalog.status === 'ready' && <LibraryPanel />}
+      <Toaster />
+    </div>
+  );
+}

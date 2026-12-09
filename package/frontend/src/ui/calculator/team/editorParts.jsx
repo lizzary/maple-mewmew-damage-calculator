@@ -1,0 +1,75 @@
+// Pieces shared by the loadout editor tabs.
+import { Icon } from '../../icons/Icon.jsx';
+import { useIsMobile } from '../../../bridge/ui.js';
+import styles from './editorParts.module.css';
+
+export function Block({ title, aside, children, className = '' }) {
+  return (
+    <section className={`${styles.block} ${className}`}>
+      {(title || aside) && (
+        <header className={styles.blockHead}>
+          {title && <h3>{title}</h3>}
+          {aside && <div className={styles.aside}>{aside}</div>}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** A row of toggle chips; `value` null means "all". */
+export function FilterChips({ options, value, onChange, allLabel, iconOnly = false }) {
+  return (
+    <div className={styles.chips} role="group">
+      {allLabel && (
+        <button type="button" className={`${styles.chip} ${value == null ? styles.chipOn : ''}`} onClick={() => onChange(null)}>
+          {allLabel}
+        </button>
+      )}
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          title={option.title ?? (iconOnly ? option.label : undefined)}
+          aria-label={iconOnly ? option.label : undefined}
+          aria-pressed={value === option.value}
+          className={`${styles.chip} ${iconOnly && option.icon ? styles.iconChip : ''} ${value === option.value ? styles.chipOn : ''}`}
+          onClick={() => onChange(value === option.value ? null : option.value)}
+        >
+          {option.icon}
+          {!(iconOnly && option.icon) && option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Label / value pairs laid out as a compact sheet. */
+export function StatGrid({ rows, columns: wanted = 3 }) {
+  const columns = useIsMobile() ? Math.min(wanted, 2) : wanted;
+  const remainder = rows.length % columns;
+  return (
+    <dl className={styles.statGrid} style={{ '--columns': columns }}>
+      {rows.map((row, i) => (
+        <div key={row.key} className={styles.stat} style={remainder && i === rows.length - 1 ? { gridColumn: `span ${columns - remainder + 1}` } : undefined}>
+          <dt>{row.label}</dt>
+          <dd className={row.missing ? styles.missing : ''}>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Locked({ label, value, hint }) {
+  return (
+    <span className={styles.locked} title={hint}>
+      <Icon name="lock" size={14} />
+      {label}
+      <strong>{value}</strong>
+    </span>
+  );
+}
+
+export function EmptyNote({ children }) {
+  return <p className={styles.empty}>{children}</p>;
+}

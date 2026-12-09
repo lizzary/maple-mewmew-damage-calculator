@@ -1,0 +1,55 @@
+package xifuliya
+
+import "maple/combat"
+
+const windBreathKey = "xifuliya.breath"
+
+// 一级原生单箭 15/15/22%，三段按 1/2/3 箭闭合总倍率 111%。
+var lightArrows = [...]int{1, 2, 3}
+var lightPortions = [...]float64{15, 30, 66}
+
+// 西芙莉雅，公测 3217420 的基础成长面板与角色 107001 各级技能描述。
+var levels = map[int]combat.Stats{
+	1:   {HP: 240, Attack: 50, Defense: 2, Overlimit: 12.672, CritRate: 0.05, CritDamage: 1.5},
+	10:  {HP: 412, Attack: 87, Defense: 11, Overlimit: 31.68, CritRate: 0.05, CritDamage: 1.5},
+	20:  {HP: 607, Attack: 128, Defense: 21, Overlimit: 52.8, CritRate: 0.05, CritDamage: 1.5},
+	30:  {HP: 852, Attack: 179, Defense: 30, Overlimit: 73.92, CritRate: 0.05, CritDamage: 1.5},
+	40:  {HP: 1098, Attack: 230, Defense: 40, Overlimit: 105.6, CritRate: 0.05, CritDamage: 1.5},
+	50:  {HP: 1487, Attack: 311, Defense: 57, Overlimit: 147.84, CritRate: 0.05, CritDamage: 1.5},
+	60:  {HP: 1876, Attack: 393, Defense: 76, Overlimit: 190.08, CritRate: 0.05, CritDamage: 1.5},
+	70:  {HP: 2268, Attack: 475, Defense: 95, Overlimit: 232.32, CritRate: 0.05, CritDamage: 1.5},
+	80:  {HP: 2707, Attack: 566, Defense: 114, Overlimit: 295.68, CritRate: 0.05, CritDamage: 1.5},
+	90:  {HP: 3150, Attack: 658, Defense: 133, Overlimit: 359.04, CritRate: 0.05, CritDamage: 1.5},
+	100: {HP: 3544, Attack: 740, Defense: 153, Overlimit: 422.4, CritRate: 0.05, CritDamage: 1.5},
+}
+
+var skills = map[string][]float64{
+	"light":       {111, 122, 133, 144, 155, 167, 178, 189, 200, 211, 222, 233},
+	"lumiLight":   {12, 13.2, 14.4, 15.6, 16.8, 18, 19.2, 20.4, 21.6, 22.8, 24, 25.2},
+	"heavy":       {48, 52.8, 57.6, 62.4, 67.2, 72, 76.8, 81.6, 86.4, 91.2, 96, 100.8},
+	"bloom":       {80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168},
+	"lumiHeavy":   {25, 28, 30, 33, 35, 38, 40, 43, 45, 48, 50, 53},
+	"e":           {80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168},
+	"eWind":       {75, 83, 90, 98, 105, 113, 120, 128, 135, 143, 150, 158},
+	"lumiE":       {120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252},
+	"q":           {200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420},
+	"entry":       {15, 16.5, 18, 19.5, 21, 22.5, 24, 25.5, 27, 28.5, 30, 31.5},
+	"entryGround": {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
+}
+
+var Definition = combat.Character{
+	ID: "xifuliya", Name: "西芙莉雅", Role: "猛攻", Element: "wind", Elements: []string{"wind", "wood"},
+	Levels: levels, Skills: skills, BreakPower: 375,
+	Resources: map[string]combat.Resource{
+		"light1":    {EnergyGain: .67, ToughnessRatio: .1666},
+		"light2":    {EnergyGain: .3799 * 2, ToughnessRatio: .0958 * 2},
+		"light3":    {EnergyGain: .67 * 3, ToughnessRatio: .1666 * 3},
+		"lumiLight": {ToughnessRatio: .1833 * 3},
+		"heavy":     {EnergyGain: .6299 * 2, ToughnessRatio: .1583*2 + .10*5},
+		"bloom":     {EnergyGain: .6299, ToughnessRatio: .1583},
+		"e":         {EnergyGain: .43 * 9, ToughnessRatio: .1083*9 + .10*5},
+		"q":         {ToughnessRatio: .8496},
+		"entry":     {EnergyGain: .3499 * 2, ToughnessRatio: .0883 * 2},
+	},
+	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+}

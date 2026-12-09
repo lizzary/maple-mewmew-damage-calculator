@@ -1,0 +1,52 @@
+package lanxiangzi
+
+import "maple/combat"
+
+// 公测客户端 3217420 的基础等级面板，未叠加临阶。百分比技能表按游戏等级从 1 开始。
+var levels = map[int]combat.Stats{
+	1:   {HP: 254, Attack: 57, Defense: 3, Overlimit: 8.652, CritRate: 0.05, CritDamage: 1.5},
+	10:  {HP: 437, Attack: 97, Defense: 12, Overlimit: 21.63, CritRate: 0.05, CritDamage: 1.5},
+	20:  {HP: 643, Attack: 142, Defense: 23, Overlimit: 36.05, CritRate: 0.05, CritDamage: 1.5},
+	30:  {HP: 903, Attack: 199, Defense: 33, Overlimit: 50.47, CritRate: 0.05, CritDamage: 1.5},
+	40:  {HP: 1163, Attack: 255, Defense: 43, Overlimit: 72.1, CritRate: 0.05, CritDamage: 1.5},
+	50:  {HP: 1575, Attack: 346, Defense: 62, Overlimit: 100.94, CritRate: 0.05, CritDamage: 1.5},
+	60:  {HP: 1987, Attack: 436, Defense: 83, Overlimit: 129.78, CritRate: 0.05, CritDamage: 1.5},
+	70:  {HP: 2401, Attack: 527, Defense: 104, Overlimit: 158.62, CritRate: 0.05, CritDamage: 1.5},
+	80:  {HP: 2866, Attack: 628, Defense: 124, Overlimit: 201.88, CritRate: 0.05, CritDamage: 1.5},
+	90:  {HP: 3335, Attack: 730, Defense: 145, Overlimit: 245.14, CritRate: 0.05, CritDamage: 1.5},
+	100: {HP: 3752, Attack: 821, Defense: 166, Overlimit: 288.4, CritRate: 0.05, CritDamage: 1.5},
+}
+
+var skills = map[string][]float64{
+	"light":   {209, 230, 251, 272, 293, 314, 334, 355, 376, 397, 418, 439},
+	"heavy":   {60, 66, 72, 78, 84, 90, 96, 102, 108, 114, 120, 126},
+	"e":       {135, 149, 162, 176, 189, 203, 216, 230, 243, 257, 270, 284},
+	"coffin1": {18, 20, 22, 23, 25, 27, 29, 31, 32, 34, 36, 38},
+	"coffin2": {36, 40, 43, 47, 50, 54, 58, 61, 65, 68, 72, 76},
+	"coffin3": {81, 89, 97, 105, 113, 122, 130, 138, 146, 154, 162, 170},
+	"shock":   {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
+	"q":       {164, 180, 197, 213, 230, 246, 262, 279, 295, 312, 328, 344},
+	"qIce":    {150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315},
+	"exit":    {81, 89, 97, 105, 113, 122, 130, 138, 146, 154, 162, 170},
+	"light1":  {15, 16.5, 18, 19.5, 21, 22.5, 24, 25.5, 27, 28.5, 30, 31.5},
+	"light2":  {35, 38.5, 42, 45.5, 49, 52.5, 56, 59.5, 63, 66.5, 70, 73.5},
+	"light3":  {54, 59.4, 64.8, 70.2, 75.6, 81, 86.4, 91.8, 97.2, 102.6, 108, 113.4},
+	"light4":  {105, 115.5, 126, 136.5, 147, 157.5, 168, 178.5, 189, 199.5, 210, 220.5},
+}
+
+var Definition = combat.Character{
+	ID: "lanxiangzi", Name: "兰香子", Role: "增幅", Element: "ice", Elements: []string{"ice", "dark"},
+	Levels: levels, Skills: skills, BreakPower: 375,
+	Resources: map[string]combat.Resource{
+		"light1":  {EnergyGain: 0.5699, ToughnessRatio: 0.1416},
+		"light2":  {EnergyGain: 1.2597, ToughnessRatio: 0.3165},
+		"light3":  {EnergyGain: 1.35, ToughnessRatio: 0.333},
+		"light4":  {EnergyGain: 2.1196, ToughnessRatio: 0.5332},
+		"heavy":   {EnergyGain: 2.0293, ToughnessRatio: 0.4998},
+		"e":       {EnergyGain: 2, ToughnessRatio: 0.5},
+		"q":       {EnergyGain: 0, ToughnessRatio: 2.1502},
+		"qSummon": {EnergyGain: 0, ToughnessRatio: 4.4666},
+		"exit":    {EnergyGain: 3.97, ToughnessRatio: 0.9916},
+	},
+	New: func(b combat.Build) combat.Card { return &card{skillLevels: b.Skills} },
+}

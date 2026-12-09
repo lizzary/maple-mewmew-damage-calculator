@@ -1,0 +1,299 @@
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  animation: in var(--t-slow) var(--ease-out);
+}
+
+@keyframes in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.mechanics {
+  gap: 32px;
+}
+
+.elementChip {
+  gap: 5px;
+}
+
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.groupTitle {
+  font-size: var(--fs-13);
+  font-weight: 400;
+  color: var(--ink-2);
+  padding-left: 10px;
+  border-left: 2px solid var(--maple-300);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-3);
+  border: 1px solid var(--line-1);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 12px;
+  background: var(--paper-0);
+  font-size: var(--fs-13);
+}
+
+.row + .row {
+  border-top: 1px solid var(--line-1);
+}
+
+.row:hover {
+  background: var(--paper-1);
+}
+
+.rowLabel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-1);
+}
+
+.rowSub {
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.rowValue {
+  min-width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-1);
+}
+
+.tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tier {
+  padding: 3px 9px;
+  border-radius: var(--r-2);
+  background: var(--paper-2);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.curve {
+  border-radius: var(--r-3);
+  border: 1px solid var(--line-1);
+  overflow: hidden;
+}
+
+.curve summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--fs-13);
+  background: var(--paper-0);
+}
+
+.curve summary::-webkit-details-marker {
+  display: none;
+}
+
+.curve summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--ink-3);
+  border-bottom: 1.5px solid var(--ink-3);
+  transform: rotate(-45deg);
+  transition: transform var(--t-fast);
+  align-self: center;
+}
+
+.curve[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.curve > div {
+  border: 0;
+  border-top: 1px solid var(--line-1);
+  border-radius: 0;
+}
+
+.setBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--r-3);
+  background: linear-gradient(160deg, var(--maple-50), var(--paper-0) 70%);
+  border: 1px solid var(--maple-200);
+  font-size: var(--fs-13);
+  line-height: 1.6;
+}
+
+.piece {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--maple-100);
+  color: var(--maple-700);
+  font-size: var(--fs-12);
+}
+
+.pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pieceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--r-2);
+  background: var(--paper-1);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+  transition: background-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-base) var(--ease-spring);
+}
+
+button.pieceChip:hover {
+  background: var(--paper-0);
+  box-shadow: inset 0 0 0 1px var(--line-3), var(--shadow-1);
+  color: var(--ink-1);
+  transform: translateY(-1px);
+}
+
+.pieceCurrent {
+  background: var(--maple-50);
+  box-shadow: inset 0 0 0 1px var(--maple-300);
+  color: var(--maple-700);
+}
+
+.curveBonus {
+  padding: 10px 12px;
+  border-top: 1px solid var(--line-1);
+  background: var(--maple-50);
+  font-size: var(--fs-13);
+  line-height: 1.6;
+  color: var(--ink-1);
+}
+
+.wielders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wielder {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px 0 4px;
+  border-radius: var(--r-2);
+  background: var(--paper-1);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  font-size: var(--fs-13);
+  color: var(--ink-1);
+  transition: background-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-base) var(--ease-spring);
+}
+
+.wielder:hover {
+  background: var(--paper-0);
+  box-shadow: inset 0 0 0 1px var(--line-3), var(--shadow-1);
+  transform: translateY(-1px);
+}
+
+.targetHead {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.targetControls {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.markName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wrapText {
+  display: block;
+  white-space: normal;
+  text-align: left;
+  min-width: 200px;
+  line-height: 1.5;
+  color: var(--ink-1);
+}
+
+.formula {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  border-radius: var(--r-3);
+  overflow: hidden;
+  border: 1px solid var(--line-1);
+  background: var(--line-1);
+}
+
+.formula div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 16px;
+  padding: 10px 14px;
+  background: var(--paper-0);
+}
+
+.formula dt {
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+
+.formula dd {
+  margin: 0;
+  font-size: var(--fs-13);
+  color: var(--ink-1);
+  line-height: 1.6;
+}
+
+@media (max-width: 759px) {
+  .targetHead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .formula div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

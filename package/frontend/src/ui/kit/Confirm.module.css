@@ -1,0 +1,11 @@
+.message {
+  margin: 4px 0 20px;
+  font-size: var(--fs-15);
+  line-height: 1.7;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

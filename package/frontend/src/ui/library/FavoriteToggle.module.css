@@ -1,0 +1,64 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 7px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--line-2);
+  background: var(--paper-0);
+  box-shadow: var(--shadow-1);
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  white-space: nowrap;
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-fast) var(--ease-out);
+}
+
+.toggle:hover {
+  border-color: var(--maple-300);
+  color: var(--ink-1);
+}
+
+.toggle:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.compact {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.on {
+  border-color: var(--maple-200);
+  background: var(--maple-100);
+  box-shadow: none;
+  color: var(--maple-700);
+}
+
+.on:hover {
+  border-color: var(--maple-300);
+  color: var(--maple-700);
+}
+
+.ribbon {
+  display: grid;
+  transform-origin: 50% 20%;
+}
+
+.on .ribbon {
+  color: var(--maple-500);
+}
+
+/* The ribbon drops into place and settles with a small swing. */
+.pop {
+  animation: drop 0.62s var(--ease-out);
+}
+
+@keyframes drop {
+  0% { transform: translateY(-6px) scale(0.7); opacity: 0.4; }
+  35% { transform: translateY(1px) scale(1.18); opacity: 1; }
+  55% { transform: rotate(-9deg); }
+  75% { transform: rotate(5deg); }
+  100% { transform: none; }
+}

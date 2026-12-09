@@ -1,0 +1,66 @@
+.stack {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@media (max-width: 759px) {
+  .stack { bottom: calc(var(--mobile-nav-h) + 16px + env(safe-area-inset-bottom)); }
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: var(--r-3);
+  background: #4a3a2d;
+  color: #fbf3e6;
+  font-size: var(--fs-13);
+  box-shadow: 0 10px 28px -10px rgb(60 36 16 / 0.55);
+}
+
+/* An undo or a shortcut, set apart from the message by a hairline. */
+.action {
+  position: relative;
+  margin: -4px -6px -4px 6px;
+  padding: 4px 8px 4px 15px;
+  border-radius: var(--r-2);
+  color: var(--maple-200);
+  font-size: var(--fs-13);
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: color var(--t-fast), background-color var(--t-fast);
+}
+
+.action::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: 1px;
+  background: rgb(251 243 230 / 0.2);
+}
+
+.action:hover {
+  color: #fffaf2;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.action:focus-visible {
+  box-shadow: 0 0 0 2px var(--sky-300);
+}
+
+.good svg { color: #9fd6b2; }
+.warn svg { color: #f3c463; }
+.bad svg { color: #f3a29a; }
+.info svg { color: #c6d7f4; }

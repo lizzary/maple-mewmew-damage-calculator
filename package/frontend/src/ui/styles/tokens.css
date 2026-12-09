@@ -1,0 +1,173 @@
+/*
+ * Design tokens. Warm paper neutrals, the three brand ramps taken from 枫糖
+ * (maple syrup hair, sky-blue outfit, paw-pad berry) and the element hues.
+ * The 500 steps of maple / sky / berry are the team-slot identity colours;
+ * they pass the categorical checks (all pairs, CVD) on --paper-0.
+ */
+:root {
+  color-scheme: light;
+
+  /* Paper */
+  --paper-0: #fffcf7;
+  --paper-1: #fbf6ee;
+  --paper-2: #f5ede1;
+  --paper-3: #ede2d1;
+  --paper-4: #e2d4bf;
+
+  --line-1: #efe5d6;
+  --line-2: #e4d6c2;
+  --line-3: #d0bfa7;
+
+  --ink-1: #45372b;
+  --ink-2: #6e5e4f;
+  --ink-3: #998877;
+  --ink-4: #c3b4a1;
+  --ink-inverse: #fffcf7;
+
+  /* Maple syrup */
+  --maple-50: #fef6ec;
+  --maple-100: #fcebd5;
+  --maple-200: #f7d5ac;
+  --maple-300: #efb878;
+  --maple-400: #e39a4c;
+  --maple-500: #d27b2c;
+  --maple-600: #b4621d;
+  --maple-700: #8e4b17;
+
+  /* Sky (outfit) */
+  --sky-50: #f2f6fd;
+  --sky-100: #e3ecfa;
+  --sky-200: #c6d7f4;
+  --sky-300: #9fb8ea;
+  --sky-400: #7c98df;
+  --sky-500: #5a78d0;
+  --sky-600: #465fb3;
+  --sky-700: #374a8c;
+
+  /* Berry (paw pads) */
+  --berry-50: #fcf2f6;
+  --berry-100: #f8e2ec;
+  --berry-200: #f0c4d8;
+  --berry-300: #e29dbd;
+  --berry-400: #d27ba3;
+  --berry-500: #c05b8c;
+  --berry-600: #a04473;
+  --berry-700: #7d3459;
+
+  /* Accents from the character art */
+  --honey: #edc07c;
+  --bell: #d9a23a;
+  --cream: #fff6e8;
+
+  /* Status: always paired with an icon and a label */
+  --good: #3f8f5f;
+  --good-soft: #e6f2ea;
+  --warn: #c9871d;
+  --warn-soft: #fbf0dc;
+  --bad: #c9504b;
+  --bad-soft: #f9e5e3;
+
+  /* Team slots */
+  --slot-1: var(--maple-500);
+  --slot-1-soft: var(--maple-100);
+  --slot-1-ink: var(--maple-700);
+  --slot-2: var(--sky-500);
+  --slot-2-soft: var(--sky-100);
+  --slot-2-ink: var(--sky-700);
+  --slot-3: var(--berry-500);
+  --slot-3-soft: var(--berry-100);
+  --slot-3-ink: var(--berry-700);
+
+  /* Elements: base, ink (text and strokes), soft (tint) */
+  --el-light: #d9a21b;
+  --el-light-ink: #8a6307;
+  --el-light-soft: #fbf1d3;
+  --el-wood: #5e9e4a;
+  --el-wood-ink: #3c6c2d;
+  --el-wood-soft: #e7f2e1;
+  --el-wind: #3aa797;
+  --el-wind-ink: #1f6d62;
+  --el-wind-soft: #ddf2ee;
+  --el-fire: #e0623a;
+  --el-fire-ink: #a03c1c;
+  --el-fire-soft: #fbe5dc;
+  --el-water: #3d8ad4;
+  --el-water-ink: #24598f;
+  --el-water-soft: #e0edf9;
+  --el-ice: #4fb3d6;
+  --el-ice-ink: #22708c;
+  --el-ice-soft: #ddf1f8;
+  --el-earth: #a8783f;
+  --el-earth-ink: #6e4c22;
+  --el-earth-soft: #f2e8da;
+  --el-thunder: #8a66d3;
+  --el-thunder-ink: #5a3d9e;
+  --el-thunder-soft: #ede6f9;
+  --el-dark: #8e4f86;
+  --el-dark-ink: #643260;
+  --el-dark-soft: #f2e4f0;
+  --el-none: #9a8c7c;
+  --el-none-ink: #6e5e4f;
+  --el-none-soft: #f0ebe4;
+
+  /* Type */
+  --font-sans: 'Plus Jakarta Sans', 'Resource Han Rounded', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-30: 30px;
+  --fs-40: 40px;
+  --fs-56: 56px;
+  --lh-tight: 1.2;
+  --lh-normal: 1.55;
+
+  /* Space (4px grid) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* Corners are kept small on purpose */
+  --r-1: 3px;
+  --r-2: 5px;
+  --r-3: 8px;
+  --r-4: 12px;
+
+  /* Warm shadows */
+  --shadow-1: 0 1px 1px rgb(96 60 26 / 0.04), 0 1px 2px rgb(96 60 26 / 0.06);
+  --shadow-2: 0 1px 2px rgb(96 60 26 / 0.05), 0 6px 16px -6px rgb(96 60 26 / 0.14);
+  --shadow-3: 0 2px 6px rgb(96 60 26 / 0.06), 0 22px 48px -18px rgb(96 60 26 / 0.28);
+  --shadow-inset: inset 0 1px 2px rgb(96 60 26 / 0.08);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 120ms;
+  --t-base: 200ms;
+  --t-slow: 360ms;
+
+  --focus-ring: 0 0 0 2px var(--paper-0), 0 0 0 4px var(--sky-400);
+
+  --header-h: 60px;
+  --mobile-nav-h: 64px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-base: 0ms;
+    --t-slow: 0ms;
+  }
+}

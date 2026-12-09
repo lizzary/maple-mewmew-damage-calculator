@@ -1,0 +1,128 @@
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-4);
+  background: var(--paper-0);
+  border: 1px solid var(--line-1);
+  box-shadow: var(--shadow-1);
+}
+
+.head {
+  padding: 10px 14px 6px;
+}
+
+.title {
+  font-size: var(--fs-14);
+}
+
+.members {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 14px 14px;
+}
+
+.member {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+}
+
+.member + .member {
+  border-top: 1px solid var(--line-1);
+}
+
+.memberHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.memberName {
+  font-size: var(--fs-14);
+}
+
+.memberTotal {
+  margin-left: auto;
+  font-size: var(--fs-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.memberShare {
+  min-width: 46px;
+  text-align: right;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.skills {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.skill {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.1fr) minmax(60px, 1.4fr) auto 30px;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-12);
+}
+
+.skillName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-1);
+}
+
+.barCell {
+  display: block;
+  height: 14px;
+  padding: 2px 0;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--slot);
+  opacity: 0.85;
+  transition: width var(--t-slow) var(--ease-out);
+}
+
+.barCell:hover .bar {
+  opacity: 1;
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-1);
+  text-align: right;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.none {
+  font-size: var(--fs-12);
+  color: var(--ink-4);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.more:hover {
+  color: var(--ink-1);
+}

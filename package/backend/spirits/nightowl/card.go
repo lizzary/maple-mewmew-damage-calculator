@@ -1,0 +1,19 @@
+package nightowl
+
+import "maple/combat"
+
+type card struct{ stacks int }
+
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	switch sig.Kind {
+	case "markGain":
+		if ctx.Active() {
+			c.stacks = min(5, c.stacks+1)
+		}
+	case "cast":
+		if sig.Slot == ctx.Slot() && sig.Action == combat.Q && c.stacks > 0 {
+			ctx.Buff(combat.Buff{Key: "nightowl.intuition", Name: "夜栖鸮语·直觉", Target: "team", DurationMS: 24000, OverlimitCritRate: float64(c.stacks) * critPercentPerStack / 100})
+			c.stacks = 0
+		}
+	}
+}

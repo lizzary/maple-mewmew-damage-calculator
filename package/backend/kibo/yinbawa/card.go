@@ -1,0 +1,39 @@
+package yinbawa
+
+import "maple/combat"
+
+type card struct {
+	energyPerTick float64
+	performance   int
+}
+
+func newCard(skillLevel int) combat.Attachment {
+	return &card{energyPerTick: energyPercent[skillLevel-1]}
+}
+
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
+		return
+	}
+	ctx.AddMarks("wind", 1)
+	// 场上友方取施放瞬间的主控，本模型中即音霸蛙的携带者。
+	ctx.Buff(combat.Buff{
+		Key: "yinbawa.performer", Name: "音霸蛙·演奏家", Target: "self",
+		Attack: performerAttackPercent / 100.0, DurationMS: performerDurationMS,
+	})
+	// 同一只音霸蛙重新开始演奏时，以新节拍为准。
+	c.performance++
+	current := c.performance
+	for tick := 1; tick <= songTicks; tick++ {
+		ctx.After(tick*songIntervalMS, func(ctx combat.Context) {
+			if c.performance != current {
+				return
+			}
+			ctx.Heal(combat.Heal{Name: "风暴音域", Action: combat.Kibo, Amount: combat.Missing})
+			ctx.RestoreTeamEnergy("wind", c.energyPerTick)
+			if tick == songTicks {
+				ctx.Heal(combat.Heal{Name: "风暴音域·结束", Action: combat.Kibo, Amount: combat.Missing})
+			}
+		})
+	}
+}

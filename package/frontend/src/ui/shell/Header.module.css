@@ -1,0 +1,263 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: var(--header-h);
+  padding: 0 20px 0 14px;
+  background: rgb(251 246 238 / 0.82);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--t-base), box-shadow var(--t-base);
+}
+
+.scrolled {
+  border-bottom-color: var(--line-1);
+  box-shadow: 0 6px 18px -16px rgb(96 60 26 / 0.5);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wordmark {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: var(--fs-18);
+  letter-spacing: 0.04em;
+  color: var(--ink-1);
+}
+
+.tagline {
+  position: relative;
+  padding-left: 11px;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.tagline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1px;
+  background: var(--maple-400);
+}
+
+.nav {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 100%;
+}
+
+.navLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+  white-space: nowrap;
+  transition: color var(--t-fast);
+}
+
+.navLink:hover {
+  color: var(--ink-1);
+}
+
+.navActive {
+  color: var(--ink-1);
+}
+
+.navActive svg {
+  color: var(--maple-600);
+}
+
+.navIndicator {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--maple-500);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* Between the user's own runs and the app's links. */
+.divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--line-2);
+}
+
+.star {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  margin-left: 8px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--line-2);
+  background: var(--paper-0);
+  color: var(--ink-1);
+  font-size: var(--fs-13);
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--t-fast), transform var(--t-fast);
+}
+
+.star:hover {
+  border-color: var(--maple-300);
+}
+
+.star:active {
+  transform: translateY(1px);
+}
+
+.starDivider {
+  width: 1px;
+  height: 14px;
+  background: var(--line-2);
+}
+
+.starIcon {
+  display: grid;
+  color: var(--bell);
+  transition: transform var(--t-slow) var(--ease-spring);
+}
+
+.star:hover .starIcon {
+  transform: rotate(72deg) scale(1.15);
+}
+
+/* A dot on a header button: a new release, or an update in progress. */
+.dotted {
+  position: relative;
+  display: inline-grid;
+}
+
+.dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--maple-500);
+  box-shadow: 0 0 0 2px var(--paper-0);
+  pointer-events: none;
+  animation: beckon 2.4s var(--ease-out) infinite;
+}
+
+.dotWorking {
+  animation: none;
+  background: var(--sky-500);
+}
+
+@keyframes beckon {
+  0%, 60%, 100% { transform: none; }
+  70% { transform: scale(1.35); }
+  80% { transform: scale(0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}
+
+.updateReady {
+  color: var(--maple-600);
+}
+
+.menuDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--maple-500);
+  flex: none;
+}
+
+.menuTitle {
+  padding: 10px 10px 6px;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.langShort {
+  font-size: var(--fs-12);
+}
+
+.menuCount {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.menuRule {
+  height: 1px;
+  margin: 4px 10px;
+  background: var(--line-1);
+}
+
+.mobileMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+}
+
+/* Narrow desktops: the tagline gives way so the navigation and tools keep one line. */
+@media (min-width: 760px) and (max-width: 1023px) {
+  .tagline {
+    display: none;
+  }
+}
+
+@media (max-width: 759px) {
+  .header {
+    gap: 12px;
+    padding: 0 10px 0 8px;
+    height: 56px;
+  }
+
+  .tagline {
+    font-size: var(--fs-12);
+  }
+}
+
+@media (max-width: 380px) {
+  .tagline {
+    display: none;
+  }
+}

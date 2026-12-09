@@ -1,0 +1,403 @@
+// The working session: catalog, team, rotation, editor checks and the latest run.
+// This module is the data layer's public face; the interface reads its state and
+// calls the functions exported here, never the HTTP client directly.
+import { createStore } from './store.js';
+import { api } from './api.js';
+import { buildCatalog } from './catalog.js';
+import * as Team from './team.js';
+import * as Seq from './sequence.js';
+import { buildRequest, hashKey, requestKey } from './requests.js';
+import { composerModel, readableReason } from './composer.js';
+import { buildReplay } from './replay.js';
+import { sampleSequence, sampleTeam } from './presets.js';
+import { loadSaved, saveLater } from './persist.js';
+import { startUpdates } from './updates.js';
+import * as Library from './library.js';
+
+const UNDO_LIMIT = 200;
+const PROBE_DELAY = 80;
+const AUTORUN_DELAY = 420;
+
+export const session = createStore({
+  catalog: { status: 'loading', model: null, error: null },
+  team: Team.emptyTeam(),
+  sequence: Seq.emptySequence(),
+  history: { past: [], future: [] },
+  composer: { status: 'idle', model: null, error: null },
+  run: idleRun(0),
+  prefs: { autoRun: false, noticeSeen: false },
+});
+
+/**
+ * The result on screen. `snapshot` is what produced it ({team, sequence, hash, summary,
+ * result}), kept so it can be saved after the editor moves on; `origin` is set when
+ * the result was restored from the history or favorites rather than computed now.
+ */
+function idleRun(id) {
+  return { status: 'idle', replay: null, error: null, key: null, id, snapshot: null, origin: null };
+}
+
+const patch = (part) => session.set((s) => ({ ...s, ...part }));
+
+// ---------------------------------------------------------------- requests
+
+let lastRequest = { team: null, sequence: null, value: null };
+/** The request for the current team and rotation (memoised by identity). */
+export function currentRequest(state = session.get()) {
+  if (lastRequest.team !== state.team || lastRequest.sequence !== state.sequence) {
+    const value = buildRequest(state.team, state.sequence);
+    value.key = requestKey(value.body);
+    value.hash = hashKey(value.key);
+    lastRequest = { team: state.team, sequence: state.sequence, value };
+  }
+  return lastRequest.value;
+}
+
+/** Whether the shown result was computed from a different team or rotation. */
+export function isStale(state = session.get()) {
+  return Boolean(state.run.replay) && state.run.key !== currentRequest(state).key;
+}
+
+// ---------------------------------------------------------------- lifecycle
+
+export async function start() {
+  Library.startLibrary();
+  const saved = loadSaved();
+  if (saved?.prefs) patch({ prefs: { ...session.get().prefs, ...saved.prefs } });
+  patch({ catalog: { status: 'loading', model: null, error: null } });
+  try {
+    const model = buildCatalog(await api.catalog());
+    patch({ catalog: { status: 'ready', model, error: null } });
+    if (saved?.team) {
+      const team = Team.sanitizeTeam(saved.team, model);
+      const sequence = Seq.fromSaved(saved.sequence);
+      patch({ team, sequence: { ...sequence, caret: Math.min(saved.caret ?? sequence.items.length, sequence.items.length) } });
+      changed({ persist: false });
+    } else {
+      patch({ team: sampleTeam(), sequence: sampleSequence() });
+      changed();
+      // The sample shown on a first visit was not run by the user: keep it out of the history.
+      compute({ record: false });
+    }
+    // After the first requests, so the release lookup never delays the editor.
+    setTimeout(startUpdates, 1500);
+  } catch (error) {
+    patch({ catalog: { status: 'error', model: null, error } });
+  }
+}
+
+function persist() {
+  const { team, sequence, prefs } = session.get();
+  saveLater({ team, sequence: Seq.toSaved(sequence), caret: sequence.caret, prefs });
+}
+
+let autoTimer = null;
+function changed({ persist: save = true } = {}) {
+  if (save) persist();
+  scheduleProbe();
+  if (session.get().prefs.autoRun) {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => {
+      if (isStale() || !session.get().run.replay) compute();
+    }, AUTORUN_DELAY);
+  }
+}
+
+// ---------------------------------------------------------------- probe
+
+let probeTimer = null;
+let probeController = null;
+
+function scheduleProbe() {
+  clearTimeout(probeTimer);
+  probeTimer = setTimeout(probe, PROBE_DELAY);
+}
+
+async function probe() {
+  const state = session.get();
+  if (!state.catalog.model) return;
+  probeController?.abort();
+  if (Team.isTeamEmpty(state.team)) {
+    patch({ composer: { status: 'empty', model: null, error: null } });
+    return;
+  }
+  const request = currentRequest(state);
+  const { sequence } = state;
+  const invalid = new Set(request.invalid.map((x) => x.index));
+  let cursor = 0;
+  for (let i = 0; i < sequence.caret; i++) if (!invalid.has(i)) cursor++;
+  const controller = new AbortController();
+  probeController = controller;
+  session.set((s) => ({ ...s, composer: { ...s.composer, status: 'pending' } }));
+  try {
+    const result = await api.probe({ ...request.body, cursor }, controller.signal);
+    if (controller.signal.aborted) return;
+    patch({ composer: { status: 'ready', model: composerModel(result, request, sequence), error: null } });
+  } catch (error) {
+    if (error?.name === 'AbortError') return;
+    patch({ composer: { status: 'error', model: null, error: mapError(error, request) } });
+  }
+}
+
+// ---------------------------------------------------------------- compute
+
+let runController = null;
+
+/** Run the simulation for the current team and rotation; each finished run joins the history. */
+export async function compute({ record = true } = {}) {
+  const state = session.get();
+  const catalog = state.catalog.model;
+  if (!catalog || Team.isTeamEmpty(state.team)) return;
+  const request = currentRequest(state);
+  if (request.invalid.length) {
+    session.set((s) => ({ ...s, run: { ...s.run, status: 'error', error: { kind: 'invalidSlot', index: request.invalid[0].index, position: request.invalid[0].position } } }));
+    return;
+  }
+  runController?.abort();
+  const controller = new AbortController();
+  runController = controller;
+  session.set((s) => ({ ...s, run: { ...s.run, status: 'running', error: null } }));
+  try {
+    const result = await api.simulate(request.body, controller.signal);
+    if (controller.signal.aborted) return;
+    const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap });
+    const snapshot = { team: state.team, sequence: Seq.toSaved(state.sequence), hash: request.hash, summary: Library.summarize(state.team, request, result, catalog), result };
+    session.set((s) => ({ ...s, run: { status: 'ready', replay, error: null, key: request.key, id: s.run.id + 1, snapshot, origin: null } }));
+    if (record) Library.recordRun(snapshot).catch(() => {});
+  } catch (error) {
+    if (error?.name === 'AbortError') return;
+    session.set((s) => ({ ...s, run: { ...s.run, status: 'error', error: mapError(error, request) } }));
+  }
+}
+
+/** Server errors with the failing input or member translated to editor indices. */
+function mapError(error, request) {
+  const out = { kind: error?.offline ? 'offline' : 'server', message: readableReason(error?.reason ?? error?.message ?? String(error)) };
+  if (error?.step != null) {
+    out.kind = 'step';
+    out.index = request.indexMap[error.step] ?? error.step;
+  }
+  if (error?.slot != null) {
+    out.kind = 'member';
+    out.position = request.positions[error.slot - 1] ?? null;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- team
+
+function editTeam(update) {
+  const before = session.get().team;
+  const team = update(before);
+  if (team === before) return;
+  patch({ team });
+  changed();
+}
+
+/**
+ * Rearrange the members (`order[newPosition] = oldPosition`). Switch inputs follow
+ * their members, in the rotation and in its undo history alike.
+ */
+function reorder(order) {
+  const state = session.get();
+  const team = Team.reorderTeam(state.team, order);
+  if (team === state.team) return;
+  const to = Team.destinations(order);
+  const remap = (sequence) => Seq.remapPositions(sequence, to);
+  patch({ team, sequence: remap(state.sequence), history: { past: state.history.past.map(remap), future: state.history.future.map(remap) } });
+  changed();
+}
+
+export const teamActions = {
+  place: (position, characterId) => {
+    const state = session.get();
+    const character = state.catalog.model?.character[characterId];
+    if (!character) return;
+    const current = state.team.slots.findIndex((m) => m?.id === characterId);
+    // Picking a member who already has a position swaps the two, like dragging.
+    if (current >= 0 && current !== position) reorder(Team.swapOrder(current, position));
+    else editTeam((team) => Team.placeCharacter(team, position, character));
+  },
+  /** Rearrange all three positions at once: `order[newPosition] = oldPosition`. */
+  reorder,
+  /** Move one member to another position, shifting the ones in between. */
+  move: (from, to) => reorder(Team.moveOrder(from, to)),
+  remove: (position) => editTeam((team) => Team.removeMember(team, position)),
+  update: (position, update) => editTeam((team) => Team.updateMember(team, position, update)),
+  setLevel: (position, level) => editTeam((team) => Team.updateMember(team, position, { level })),
+  setSkill: (position, key, level) => editTeam((team) => Team.updateMember(team, position, (m) => Team.setSkillLevel(m, key, level))),
+  /** All of a member's configurable skills at one level (each capped at its top tier). */
+  setAllSkills: (position, level) =>
+    editTeam((team) => {
+      const character = session.get().catalog.model?.character[team.slots[position]?.id];
+      return character ? Team.updateMember(team, position, (m) => Team.setAllSkillLevels(m, character, level)) : team;
+    }),
+  setSpirit: (position, spiritId) =>
+    editTeam((team) => {
+      const spirit = spiritId && session.get().catalog.model?.spirit[spiritId];
+      return Team.updateMember(team, position, (m) => ({ ...m, spirit: spirit ? Team.newSpirit(spirit) : null }));
+    }),
+  updateSpirit: (position, values) => editTeam((team) => Team.updateMember(team, position, (m) => (m.spirit ? { ...m, spirit: { ...m.spirit, ...values } } : m))),
+  setKibo: (position, kiboId) =>
+    editTeam((team) => {
+      const kibo = kiboId && session.get().catalog.model?.kiboById[kiboId];
+      return Team.updateMember(team, position, (m) => ({ ...m, kibo: kibo ? Team.newKibo(kibo) : null }));
+    }),
+  updateKibo: (position, values) => editTeam((team) => Team.updateMember(team, position, (m) => (m.kibo ? { ...m, kibo: { ...m.kibo, ...values } } : m))),
+  setItem: (position, slot, itemId) =>
+    editTeam((team) => {
+      const item = itemId && session.get().catalog.model?.item[itemId];
+      return Team.updateMember(team, position, (m) => Team.setItem(m, slot, item ? Team.newItem(item, m.items[slot]) : null));
+    }),
+  updateItem: (position, slot, values) =>
+    editTeam((team) =>
+      Team.updateMember(team, position, (m) => {
+        const piece = m.items[slot];
+        return piece ? Team.setItem(m, slot, Team.tuneItem(piece, session.get().catalog.model?.item[piece.id], values)) : m;
+      }),
+    ),
+  setTarget: (values) => editTeam((team) => Team.setTarget(team, values)),
+  loadSample: () => {
+    patch({ team: sampleTeam(), sequence: sampleSequence(), history: { past: [], future: [] } });
+    changed();
+    compute();
+  },
+  clear: () => {
+    runController?.abort();
+    session.set((s) => ({
+      ...s,
+      team: Team.emptyTeam(),
+      sequence: Seq.emptySequence(),
+      history: { past: [], future: [] },
+      run: idleRun(s.run.id),
+    }));
+    changed();
+  },
+};
+
+// ---------------------------------------------------------------- rotation
+
+function editSequence(update) {
+  const state = session.get();
+  const sequence = update(state.sequence);
+  if (sequence === state.sequence) return;
+  patch({ sequence, history: { past: [...state.history.past, state.sequence].slice(-UNDO_LIMIT), future: [] } });
+  changed();
+}
+
+export const sequenceActions = {
+  /** Insert at the caret; false when the rotation already holds MAX_ACTIONS inputs. */
+  insert: (action, position) => {
+    if (Seq.isFull(session.get().sequence)) return false;
+    editSequence((seq) => Seq.insert(seq, Seq.makeInput(action, position)));
+    return true;
+  },
+  removeBefore: () => editSequence((seq) => (seq.caret > 0 ? Seq.removeAt(seq, seq.caret - 1) : seq)),
+  removeAfter: () => editSequence((seq) => Seq.removeAt(seq, seq.caret)),
+  removeAt: (index) => editSequence((seq) => Seq.removeAt(seq, index)),
+  move: (from, to) => editSequence((seq) => Seq.move(seq, from, to)),
+  clear: () => editSequence((seq) => (seq.items.length ? Seq.emptySequence() : seq)),
+  setCaret: (caret) => {
+    const sequence = session.get().sequence;
+    const next = Seq.moveCaret(sequence, caret);
+    if (next.caret === sequence.caret) return;
+    patch({ sequence: next });
+    persist();
+    scheduleProbe();
+  },
+  undo: () => {
+    const { history, sequence } = session.get();
+    if (!history.past.length) return;
+    patch({ sequence: history.past.at(-1), history: { past: history.past.slice(0, -1), future: [sequence, ...history.future] } });
+    changed();
+  },
+  redo: () => {
+    const { history, sequence } = session.get();
+    if (!history.future.length) return;
+    patch({ sequence: history.future[0], history: { past: [...history.past, sequence], future: history.future.slice(1) } });
+    changed();
+  },
+};
+
+// ---------------------------------------------------------------- preferences
+
+export const prefActions = {
+  setAutoRun: (autoRun) => {
+    session.set((s) => ({ ...s, prefs: { ...s.prefs, autoRun } }));
+    persist();
+    if (autoRun && (isStale() || !session.get().run.replay)) compute();
+  },
+  markNoticeSeen: () => {
+    session.set((s) => ({ ...s, prefs: { ...s.prefs, noticeSeen: true } }));
+    persist();
+  },
+};
+
+// ---------------------------------------------------------------- history and favorites
+
+/**
+ * Bring back a saved run: its team, its rotation and its result, without asking the
+ * server again. Resolves to a function that returns to what was there before, or
+ * null when the entry or its result is gone.
+ */
+async function restore(kind, id) {
+  const catalog = session.get().catalog.model;
+  const loaded = catalog && (await Library.loadEntry(kind, id));
+  if (!loaded) return null;
+  const { entry, result } = loaded;
+  const sequence = Seq.fromSaved(entry.sequence);
+  // The result's slots follow the team it was computed for, before any catalog clean-up.
+  const request = buildRequest(entry.team, sequence);
+  const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap });
+  const key = requestKey(request.body);
+  const before = session.get();
+  runController?.abort();
+  session.set((s) => ({
+    ...s,
+    team: Team.sanitizeTeam(entry.team, catalog),
+    sequence,
+    history: { past: [], future: [] },
+    run: {
+      status: 'ready',
+      replay,
+      error: null,
+      key,
+      id: s.run.id + 1,
+      snapshot: { team: entry.team, sequence: entry.sequence, hash: entry.hash, summary: entry.summary, result },
+      origin: { kind, id, savedAt: entry.savedAt, name: entry.name ?? null },
+    },
+  }));
+  changed();
+  return () => {
+    runController?.abort();
+    const run = before.run.status === 'running' ? { ...before.run, status: before.run.replay ? 'ready' : 'idle' } : before.run;
+    session.set((s) => ({ ...s, team: before.team, sequence: before.sequence, history: before.history, run: { ...run, id: s.run.id + 1 } }));
+    changed();
+  };
+}
+
+export const libraryActions = {
+  restore,
+  /** Remove one entry; resolves to an undo function, or null. */
+  remove: Library.removeEntry,
+  clearHistory: Library.clearHistory,
+  rename: Library.renameFavorite,
+  /** Keep the run on screen as a favorite (it stays saved after the editor changes). */
+  favoriteRun: () => {
+    const { snapshot } = session.get().run;
+    return snapshot ? Library.addFavorite(snapshot) : Promise.resolve(null);
+  },
+  /** Remove the run on screen from the favorites; resolves to an undo function, or null. */
+  unfavoriteRun: () => {
+    const { snapshot } = session.get().run;
+    return snapshot ? Library.removeFavoritesOf(snapshot.hash) : Promise.resolve(null);
+  },
+  /** Add a history entry to the favorites, or take it out; resolves to an undo function when it was removed. */
+  toggleFavorite: async (historyId) => {
+    const entry = Library.library.get().history.find((e) => e.id === historyId);
+    if (!entry) return null;
+    if (Library.favoriteFor(entry.hash)) return Library.removeFavoritesOf(entry.hash);
+    await Library.favoriteHistoryEntry(historyId);
+    return null;
+  },
+};

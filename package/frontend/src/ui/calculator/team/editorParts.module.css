@@ -1,0 +1,124 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.blockHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+}
+
+.blockHead h3 {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+}
+
+.aside {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  background: var(--paper-1);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  transition: background-color var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.chip:hover {
+  color: var(--ink-1);
+  box-shadow: inset 0 0 0 1px var(--line-3);
+}
+
+.iconChip {
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+.chipOn {
+  background: var(--maple-100);
+  color: var(--maple-700);
+  box-shadow: inset 0 0 0 1px var(--maple-300);
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border-radius: var(--r-3);
+  overflow: hidden;
+  background: var(--line-1);
+  border: 1px solid var(--line-1);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  background: var(--paper-0);
+}
+
+.stat dt {
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.stat dd {
+  margin: 0;
+  font-size: var(--fs-15);
+  font-variant-numeric: tabular-nums;
+}
+
+.missing {
+  color: var(--warn) !important;
+  font-size: var(--fs-13) !important;
+}
+
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+
+.locked strong {
+  font-weight: 400;
+  color: var(--ink-1);
+}
+
+.empty {
+  padding: 18px;
+  border-radius: var(--r-3);
+  border: 1.5px dashed var(--line-2);
+  color: var(--ink-3);
+  text-align: center;
+  font-size: var(--fs-13);
+}
+

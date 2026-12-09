@@ -1,0 +1,119 @@
+import { useMemo, useState } from 'react';
+import { t, tOr } from '../../../i18n/index.js';
+import { stateAt } from '../../../data/replay.js';
+import { number, percent } from '../../../data/format.js';
+import { panelLabel } from '../../../data/labels.js';
+import { Portrait } from '../../kit/Portrait.jsx';
+import { NumberText } from '../../kit/NumberText.jsx';
+import { Icon } from '../../icons/Icon.jsx';
+import { EffectChip } from './EffectChip.jsx';
+import { useCoarseTime, useFrameIndex } from './useReplayTime.js';
+import styles from './Inspector.module.css';
+
+const KEY_STATS = ['attack', 'critRate', 'critDamage', 'overlimit'];
+const MORE_STATS = ['defense', 'damageBonus', 'elementalBonus', 'overlimitCritRate', 'penetration', 'vulnerability', 'defenseReduction', 'energyRecharge', 'healingBonus', 'breakEfficiency', 'breakTaken', 'cooldownReduction', 'baseAttack'];
+const PERCENT = new Set(['critRate', 'critDamage', 'overlimitCritRate', 'damageBonus', 'elementalBonus', 'penetration', 'vulnerability', 'defenseReduction', 'energyRecharge', 'healingBonus', 'breakEfficiency', 'breakTaken', 'cooldownReduction']);
+
+const statValue = (field, value) => (PERCENT.has(field) ? percent(value, 1) : number(value));
+
+export function Inspector({ replay }) {
+  const frameIndex = useFrameIndex(replay);
+  const state = useMemo(() => stateAt(replay, 0, frameIndex), [replay, frameIndex]);
+  return (
+    <div className={styles.inspector}>
+      {state.members.map((m) => (
+        <MemberCard key={m.position} member={m} info={replay.memberAt[m.position]} active={state.active === m.position} replay={replay} />
+      ))}
+    </div>
+  );
+}
+
+function MemberCard({ member, info, active, replay }) {
+  const [open, setOpen] = useState(false);
+  const p = member.panel;
+  const slot = member.position + 1;
+  const total = replay.total || 1;
+  return (
+    <article className={`${styles.card} ${active ? styles.active : ''}`} style={{ '--slot': `var(--slot-${slot})`, '--slot-soft': `var(--slot-${slot}-soft)`, '--slot-ink': `var(--slot-${slot}-ink)` }}>
+      <header className={styles.head}>
+        <Portrait src={info.portrait} name={info.name} element={info.element} size={36} ring={active ? `var(--slot-${slot})` : undefined} />
+        <div className={styles.who}>
+          <span className={styles.name}>
+            {info.name}
+            {active && <span className={styles.onField}>{t('team.active')}</span>}
+          </span>
+          <span className={styles.dealt}>
+            <NumberText value={member.damage} format={(v) => number(v)} duration={260} />
+            <span className={styles.share}>{percent(member.damage / total, 1)}</span>
+          </span>
+        </div>
+      </header>
+      <div className={styles.meters}>
+        <Meter icon="energy" label={t('replay.energy')} value={member.energy / 100} text={number(member.energy, 1)} color="var(--maple-500)" />
+        <Meter icon="heart" label={t('replay.hp')} value={1} text={number(p.maxHp)} color="#e48a7a" extra={p.shield > 0 ? p.shield / p.maxHp : 0} extraText={p.shield > 0 ? `+${number(p.shield)}` : null} />
+      </div>
+      <dl className={styles.stats}>
+        {KEY_STATS.map((field) => (
+          <div key={field}>
+            <dt>{panelLabel(field)}</dt>
+            <dd>
+              <NumberText value={p[field]} format={(v) => statValue(field, v)} duration={260} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {open && (
+        <dl className={`${styles.stats} ${styles.more}`}>
+          {MORE_STATS.map((field) => (
+            <div key={field}>
+              <dt>{panelLabel(field)}</dt>
+              <dd>{statValue(field, p[field])}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <button type="button" className={styles.toggle} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {t('replay.allStats')}
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={14} />
+      </button>
+      <Cooldowns cooldowns={member.cooldowns} />
+      <div className={styles.effects}>
+        {member.effects.length ? member.effects.map((effect) => <EffectChip key={effect.id} effect={effect} replay={replay} />) : <span className={styles.none}>{t('replay.noBuffs')}</span>}
+      </div>
+    </article>
+  );
+}
+
+function Meter({ icon, label, value, text, color, extra = 0, extraText }) {
+  return (
+    <div className={styles.meter} title={label}>
+      <Icon name={icon} size={14} />
+      <span className={styles.meterTrack}>
+        <span className={styles.meterFill} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, background: color }} />
+        {extra > 0 && <span className={styles.meterExtra} style={{ width: `${Math.min(1, extra) * 100}%` }} />}
+      </span>
+      <span className={styles.meterText}>
+        {text}
+        {extraText && <span className={styles.shieldText}>{extraText}</span>}
+      </span>
+    </div>
+  );
+}
+
+function Cooldowns({ cooldowns }) {
+  const now = useCoarseTime(100);
+  const live = cooldowns.filter((c) => c.until > now);
+  if (!live.length) return null;
+  return (
+    <div className={styles.cooldowns}>
+      <Icon name="clock" size={13} />
+      {live.map((c) => (
+        <span key={c.key} className={styles.cooldown} style={{ '--fraction': (c.until - now) / c.total }}>
+          <span className={styles.cdDial} />
+          {tOr(`action.${c.key}`, t('replay.innerCooldown'))}
+          <span className={styles.cdTime}>{((c.until - now) / 1000).toFixed(1)}s</span>
+        </span>
+      ))}
+    </div>
+  );
+}

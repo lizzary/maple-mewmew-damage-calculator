@@ -1,0 +1,52 @@
+.root {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.root::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: color var(--t-fast);
+}
+
+.md .tab { height: 40px; font-size: var(--fs-14); }
+.sm .tab { height: 34px; font-size: var(--fs-13); }
+
+.tab:hover { color: var(--ink-1); }
+
+.selected { color: var(--ink-1); }
+
+.indicator {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--maple-500);
+}
+
+.badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: var(--fs-11);
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,52 @@
+package ainisi
+
+import "maple/combat"
+
+// 公测客户端 3217420，角色 112002。轻击逐段倍率由各段原生伤害与命中数合计。
+var levels = map[int]combat.Stats{
+	1:   {HP: 252, Attack: 43, Defense: 3, Overlimit: 7.2, CritRate: .05, CritDamage: 1.5},
+	10:  {HP: 434, Attack: 74, Defense: 12, Overlimit: 18, CritRate: .05, CritDamage: 1.5},
+	20:  {HP: 639, Attack: 109, Defense: 22, Overlimit: 30, CritRate: .05, CritDamage: 1.5},
+	30:  {HP: 897, Attack: 153, Defense: 32, Overlimit: 42, CritRate: .05, CritDamage: 1.5},
+	40:  {HP: 1156, Attack: 196, Defense: 42, Overlimit: 60, CritRate: .05, CritDamage: 1.5},
+	50:  {HP: 1565, Attack: 266, Defense: 60, Overlimit: 84, CritRate: .05, CritDamage: 1.5},
+	60:  {HP: 1974, Attack: 336, Defense: 80, Overlimit: 108, CritRate: .05, CritDamage: 1.5},
+	70:  {HP: 2387, Attack: 405, Defense: 100, Overlimit: 132, CritRate: .05, CritDamage: 1.5},
+	80:  {HP: 2849, Attack: 484, Defense: 120, Overlimit: 168, CritRate: .05, CritDamage: 1.5},
+	90:  {HP: 3315, Attack: 562, Defense: 140, Overlimit: 204, CritRate: .05, CritDamage: 1.5},
+	100: {HP: 3730, Attack: 632, Defense: 160, Overlimit: 240, CritRate: .05, CritDamage: 1.5},
+}
+
+var skills = map[string][]float64{
+	"light":      {139, 153, 167, 181, 195, 209, 222, 236, 250, 264, 278, 292},
+	"lightHeal":  {0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3},
+	"heavy":      {66, 73, 79, 86, 92, 99, 106, 112, 119, 125, 132, 139},
+	"heavy2":     {224, 246, 269, 291, 314, 336, 358, 381, 403, 426, 448, 470},
+	"heavyHeal":  {0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3},
+	"e":          {136, 150, 163, 177, 190, 204, 218, 231, 245, 258, 272, 286},
+	"eHeal":      {6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6},
+	"eAttack":    {8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8},
+	"q":          {280, 308, 336, 364, 392, 420, 448, 476, 504, 532, 560, 588},
+	"qHeal":      {2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2},
+	"heavyBonus": {15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15},
+	"exit":       {8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8},
+	"light1":     {10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21},
+	"light2":     {24, 26.4, 28.8, 31.2, 33.6, 36, 38.4, 40.8, 43.2, 45.6, 48, 50.4},
+	"light3":     {105, 115.5, 126, 136.5, 147, 157.5, 168, 178.5, 189, 199.5, 210, 220.5},
+}
+
+var Definition = combat.Character{
+	ID: "ainisi", Name: "艾妮丝", Role: "赋予", Element: "light", Elements: []string{"light", "earth"},
+	Levels: levels, Skills: skills, BreakPower: 375,
+	Resources: map[string]combat.Resource{
+		"light1": {EnergyGain: .36, ToughnessRatio: .0916},
+		"light2": {EnergyGain: .84, ToughnessRatio: .2082},
+		"light3": {EnergyGain: 3.3593, ToughnessRatio: .8414},
+		"heavy":  {EnergyGain: 2.16, ToughnessRatio: .5415},
+		"heavy2": {EnergyGain: 3.3586, ToughnessRatio: .833},
+		"e":      {EnergyGain: 1.85, ToughnessRatio: .458},
+		"q":      {ToughnessRatio: 1.4416},
+		"exit":   {},
+	},
+	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+}

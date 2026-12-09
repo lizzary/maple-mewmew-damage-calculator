@@ -1,0 +1,139 @@
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summary {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-right: 6px;
+  padding: 0 10px;
+  height: 26px;
+  border-radius: var(--r-2);
+  background: var(--paper-2);
+  line-height: 26px;
+}
+
+.total {
+  font-size: var(--fs-14);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-1);
+}
+
+.count {
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--t-base);
+}
+
+.countFull {
+  color: var(--warn);
+}
+
+.failure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--r-3);
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: var(--fs-13);
+  animation: rise var(--t-slow) var(--ease-out);
+}
+
+.failure span:nth-child(3) {
+  flex: 1;
+  color: var(--ink-1);
+}
+
+.failureStep {
+  white-space: nowrap;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.dock {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.dock > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.computeBox {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 168px;
+}
+
+.compute {
+  height: 64px;
+  font-size: var(--fs-16);
+  gap: 8px;
+}
+
+.attention {
+  animation: nudge 2.6s var(--ease-in-out) infinite;
+}
+
+@keyframes nudge {
+  0%, 82%, 100% { box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 1px 2px rgb(142 75 23 / 0.25), 0 4px 10px -4px rgb(142 75 23 / 0.45), 0 0 0 0 rgb(210 123 44 / 0.45); }
+  90% { box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 1px 2px rgb(142 75 23 / 0.25), 0 4px 10px -4px rgb(142 75 23 / 0.45), 0 0 0 8px rgb(210 123 44 / 0); }
+}
+
+.shortcuts {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px 6px;
+}
+
+.shortcutTitle {
+  padding: 6px 4px 8px;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 4px;
+  font-size: var(--fs-13);
+}
+
+.keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 1279px) {
+  .dock {
+    flex-direction: column;
+  }
+
+  .computeBox {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .compute {
+    flex: 1;
+    height: 52px;
+  }
+}

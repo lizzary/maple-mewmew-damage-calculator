@@ -1,0 +1,5 @@
+# local：托管 frontend/ 和 API；api：只提供 API，供独立部署的前端访问。
+mode = "local"
+
+# 省略 addr 时，local 监听 127.0.0.1:6543，api 监听 0.0.0.0:6543。
+# addr = "0.0.0.0:9000"

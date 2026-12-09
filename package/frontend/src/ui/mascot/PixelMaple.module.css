@@ -1,0 +1,146 @@
+/* One sprite pixel is 1/64 of the box: translate percentages below count whole pixels
+   (1.5625% = 1 px), so every move stays on the art's own grid. */
+.root {
+  position: relative;
+  display: block;
+  flex: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+.body {
+  position: absolute;
+  inset: 0;
+}
+
+.body img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Whole multiples of the sprite get hard pixel edges; other scales are drawn smooth. */
+.crisp img {
+  image-rendering: pixelated;
+}
+
+.eyes {
+  visibility: hidden;
+}
+
+.eyes.shown {
+  visibility: visible;
+}
+
+.interactive:hover .earL {
+  animation: twitch 0.36s steps(1) 1;
+}
+
+.interactive:hover .earR {
+  animation: twitch 0.36s steps(1) 0.18s 1;
+}
+
+@keyframes twitch {
+  0% { transform: translateY(-1.5625%); }
+  50% { transform: none; }
+}
+
+.idle .body {
+  animation: breathe 3.2s steps(1) infinite;
+}
+
+@keyframes breathe {
+  0%, 60% { transform: none; }
+  61%, 100% { transform: translateY(1.5625%); }
+}
+
+.working .body {
+  animation: hop 0.5s steps(1) infinite;
+}
+
+@keyframes hop {
+  0% { transform: none; }
+  50% { transform: translateY(-3.125%); }
+}
+
+.working .ahoge {
+  animation: wiggle 0.5s steps(2) infinite;
+}
+
+@keyframes wiggle {
+  0% { transform: translateX(-1.5625%); }
+  100% { transform: translateX(1.5625%); }
+}
+
+.bell {
+  transform-origin: var(--bell-x) var(--bell-y);
+}
+
+.poked .bell,
+.done .bell {
+  animation: jingle 0.6s var(--ease-out) 1;
+}
+
+@keyframes jingle {
+  0% { transform: rotate(0); }
+  20% { transform: rotate(16deg); }
+  45% { transform: rotate(-12deg); }
+  70% { transform: rotate(6deg); }
+  100% { transform: rotate(0); }
+}
+
+.poked .body {
+  animation: squish 0.4s steps(1) 1;
+}
+
+@keyframes squish {
+  0% { transform: translateY(1.5625%); }
+  40% { transform: translateY(-3.125%); }
+  70% { transform: none; }
+}
+
+/* Effects overflow the sprite on its own grid: the viewBox reaches 12 pixels past each edge. */
+.fx {
+  position: absolute;
+  left: -18.75%;
+  top: -18.75%;
+  width: 137.5%;
+  height: 137.5%;
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hearts {
+  animation: float 0.9s steps(6) forwards;
+}
+
+@keyframes float {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-10px); opacity: 0; }
+}
+
+.sparkles {
+  animation: twinkle 1.2s steps(1) 2 forwards;
+}
+
+@keyframes twinkle {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.sweat {
+  animation: drip 1.6s steps(4) infinite;
+}
+
+@keyframes drip {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(3px); opacity: 0.4; }
+}

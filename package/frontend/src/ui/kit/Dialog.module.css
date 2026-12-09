@@ -1,0 +1,124 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.sheetLayer {
+  grid-template-columns: minmax(0, 1fr);
+  place-items: end stretch;
+  padding: 0;
+}
+
+/* Side panels take the full height. The explicit row keeps a long panel at the
+   viewport's height (its body scrolls) instead of letting the row grow past it. */
+.sideLayer,
+.leftLayer {
+  grid-template-rows: minmax(0, 1fr);
+  padding: 12px;
+}
+
+.sideLayer {
+  place-items: stretch end;
+}
+
+.leftLayer {
+  place-items: stretch start;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(69 50 31 / 0.28);
+  backdrop-filter: blur(2px);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 48px);
+  background: var(--paper-0);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-3);
+  outline: none;
+}
+
+.center {
+  border-radius: var(--r-4);
+  max-width: 100%;
+}
+
+.side {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  border-radius: var(--r-4);
+}
+
+.sheet {
+  width: 100%;
+  max-height: 92dvh;
+  border-radius: var(--r-4) var(--r-4) 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.grabber {
+  width: 40px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 4px;
+  background: var(--paper-4);
+  flex: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 10px 22px;
+  flex: none;
+}
+
+.bare {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  padding: 12px;
+}
+
+.bare + .body {
+  padding-top: 26px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-18);
+}
+
+.close {
+  margin-left: auto;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 22px 22px;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--line-1);
+  flex: none;
+}

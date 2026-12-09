@@ -1,0 +1,87 @@
+// Readable names for backend keys, resolved through the locale glossary.
+import { t, tOr } from '../i18n/index.js';
+
+export const elementLabel = (element) => tOr(`glossary.element.${element}`, element ?? '');
+export const roleLabel = (role) => (role ? tOr(`glossary.role.${role}`, role) : t('editor.passiveAny'));
+export const itemSlotLabel = (slot) => tOr(`glossary.itemSlot.${slot}`, slot);
+export const rarityLabel = (rarity) => tOr(`glossary.rarity.${rarity}`, rarity ?? '');
+/** "光属性伤害"; weapons whose element is "none" boost element-less hits instead. */
+export const elementBonusLabel = (element) => (element === 'none' ? t('editor.noElementBonus') : t('editor.elementBonus', { element: elementLabel(element) }));
+export const statLabel = (field) => tOr(`glossary.stat.${field}`, field);
+export const panelLabel = (field) => tOr(`glossary.panel.${field}`, field);
+export const modifierLabel = (field) => tOr(`glossary.modifier.${field}`, field);
+export const actionLabel = (action) => tOr(`action.${action}`, action);
+export const sourceKindLabel = (kind) => tOr(`glossary.source.${kind}`, kind);
+export const targetLabel = (target) => tOr(`glossary.target.${target}`, target);
+
+const PATTERNS = [
+  [/^light(\d)$/, 'lightN'],
+  [/^heavy(\d)$/, 'heavyN'],
+  [/^flurry(\d)$/, 'flurryN'],
+  [/^chase(\d)$/, 'chaseN'],
+  [/^coffin(\d)$/, 'coffinN'],
+  [/^heavyEarth(\d)$/, 'heavyEarthN'],
+  [/^heavyLight(\d)$/, 'heavyLightN'],
+  [/^empowered(\d)$/, 'empoweredN'],
+];
+
+/** Label for one entry of a character's skill or resource table. */
+export function characterSkillLabel(characterId, key) {
+  const own = tOr(`glossary.characterSkill.${characterId}.${key}`, null);
+  if (own) return own;
+  const suffix = key.match(/^(.+?)(Break|Ignite)$/);
+  if (suffix) return `${characterSkillLabel(characterId, suffix[1])} · ${t(`glossary.skillSuffix.${suffix[2]}`)}`;
+  const base = tOr(`glossary.skill.${key}`, null);
+  if (base) return base;
+  for (const [pattern, name] of PATTERNS) {
+    const match = key.match(pattern);
+    if (match) return t(`glossary.skillPattern.${name}`, { n: match[1] });
+  }
+  return humanize(key);
+}
+
+// Which skill a table entry belongs to, for grouping in the codex.
+const GROUP_OVERRIDES = {
+  lanxiangzi: { coffin1: 'e', coffin2: 'e', coffin3: 'e', shock: 'e' },
+  abi: { vulnerability: 'q' },
+  luluka: { defense: 'normal', wisdomCrit: 'e', courageCrit: 'q', arrival: 'q', bite: 'q', tear: 'q', icicle: 'q' },
+  midi: { hunted: 'normal', orb: 'normal' },
+  katalu: { counterShield: 'normal', vulnerability: 'e', willShield: 'q' },
+  misha: { thorns: 'normal' },
+  xifuliya: { lumiLight: 'normal', lumiHeavy: 'normal', lumiE: 'e', bloom: 'other' },
+  xinglinzhe: { thrust: 'normal' },
+  hanyouyou: { fireworks: 'other' },
+  jisebeilu: { breakAttack: 'q' },
+  xiaer: { spear: 'normal' },
+  moyin: { follow: 'normal' },
+};
+
+export function skillGroup(characterId, key) {
+  const own = GROUP_OVERRIDES[characterId]?.[key];
+  if (own) return own;
+  if (/^(light|heavy|bonded|special|empowered|flurry|chase|derived|chargedHeavy)/.test(key)) return 'normal';
+  if (key === 'e' || /^e[A-Z0-9]/.test(key)) return 'e';
+  if (key === 'q' || /^q[A-Z]/.test(key)) return 'q';
+  if (/^(entry|exit)/.test(key)) return 'carry';
+  return 'other';
+}
+
+/** Label and unit for a spirit or kibo skill field. */
+export function gearSkillLabel(key) {
+  const label = tOr(`glossary.gearSkill.${key}`, null) ?? humanize(key);
+  return { label, unit: gearSkillUnit(key) };
+}
+
+export function gearSkillUnit(key) {
+  if (/Percent/.test(key) || key === 'attack' || key === 'earthDamagePerStack') return t('glossary.unit.percent');
+  if (/Seconds$/.test(key)) return t('glossary.unit.seconds');
+  if (/Stacks$/.test(key)) return t('glossary.unit.stacks');
+  if (/Marks$/.test(key)) return t('glossary.unit.marks');
+  if (key === 'energy') return t('glossary.unit.points');
+  if (key === 'hits' || key === 'dashCount') return t('glossary.unit.count');
+  return '';
+}
+
+function humanize(key) {
+  return key.replace(/([a-z])([A-Z0-9])/g, '$1 $2');
+}

@@ -1,0 +1,142 @@
+.dialog {
+  overflow: visible;
+}
+
+.peek {
+  position: absolute;
+  top: -46px;
+  left: 26px;
+  pointer-events: auto;
+}
+
+@media (max-width: 759px) {
+  .peek {
+    top: -40px;
+    left: 18px;
+  }
+}
+
+.title {
+  margin: 10px 0 14px;
+  font-size: var(--fs-20);
+  letter-spacing: 0.02em;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  counter-reset: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 6px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line-2);
+  color: var(--ink-1);
+  font-size: var(--fs-14);
+  line-height: 1.7;
+  animation: enter 0.42s var(--ease-out) both;
+  animation-delay: calc(80ms + var(--i) * 45ms);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.index {
+  padding-top: 3px;
+  font-size: var(--fs-12);
+  color: var(--maple-500);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.emphasis {
+  display: inline;
+  padding: 2px 6px;
+  margin: 0 2px;
+  border-radius: var(--r-1);
+  background: var(--berry-100);
+  color: var(--berry-700);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.emphasis svg {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+.repo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: var(--r-3);
+  background: var(--paper-1);
+  border: 1px solid var(--line-1);
+  color: var(--ink-1);
+  transition: border-color var(--t-fast), background-color var(--t-fast);
+}
+
+.repo:hover {
+  border-color: var(--maple-300);
+  background: var(--maple-50);
+}
+
+.repoLabel {
+  font-size: var(--fs-14);
+}
+
+.repoUrl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.license {
+  flex: 1;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+.license:hover {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.confirm {
+  flex: none;
+  min-width: 132px;
+}
+
+@media (max-width: 759px) {
+  .footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    text-align: center;
+  }
+}

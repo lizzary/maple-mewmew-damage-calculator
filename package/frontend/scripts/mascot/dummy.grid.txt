@@ -1,0 +1,35 @@
+# Pixel grid of the training dummy, 28 x 32. Same format as maple.grid.txt with 14-column halves.
+r00 ..............
+r01 ..........oooo
+r02 ........ooLLLL
+r03 .......oLLLSSS
+r04 ......oLLSSSSS
+r05 ......oLSSSSSS
+r06 .....oLSSSSSSS
+r07 .....oLSSSEESS
+r08 .....oSSSSEESS
+r09 .....oSSSBSSSS
+r10 .....osSSSSSSo
+r11 ......osSSSSSS
+r12 .......oosssss
+r13 .........oRRRR
+r14 .ooooooooooooo
+r15 oWWWWWWWWWWWWW
+r16 owwwwwwwwwwwww
+r17 .oooooooSSSSSS
+r18 ......oLSSSTTT
+r19 ......oLSSTTFF
+r20 ......oLSSTFTT
+r21 ......oSSSTFTT
+r22 ......oSSSTTFF
+r23 ......osSSSTTT
+r24 .......osSSSSS
+r25 .......osSSSSS
+r26 ........oosRRR
+r27 ..........oWWw
+r28 ..........oWWw
+r29 ..........oWWw
+r30 ......ooooooWw
+r31 .....oGGGGGGgg
+@ 22 16 tt
+@ 23 15 tt

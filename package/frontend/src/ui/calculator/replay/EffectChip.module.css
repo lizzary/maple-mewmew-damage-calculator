@@ -1,0 +1,105 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  max-width: 100%;
+  padding: 0 7px 0 3px;
+  border-radius: var(--r-2);
+  background: var(--paper-1);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  font-size: var(--fs-12);
+  color: var(--ink-1);
+  cursor: default;
+}
+
+.chip:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--slot) 18%, white);
+  color: color-mix(in srgb, var(--slot) 80%, black);
+  flex: none;
+}
+
+.enemy {
+  background: #fbefec;
+  box-shadow: inset 0 0 0 1px #f0d6d0;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timer {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  background: conic-gradient(var(--slot) calc(var(--fraction) * 360deg), rgb(69 55 43 / 0.12) 0);
+}
+
+.infinite {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--slot);
+  opacity: 0.6;
+}
+
+.compact {
+  height: 22px;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 200px;
+}
+
+.detailsHead strong {
+  font-weight: 500;
+  font-size: var(--fs-13);
+}
+
+.detailsRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.92;
+}
+
+.mods {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.mods li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.modValue {
+  font-variant-numeric: tabular-nums;
+  color: #ffd79a;
+}
+
+.detailsMeta {
+  opacity: 0.72;
+}

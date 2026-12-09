@@ -1,0 +1,107 @@
+.root {
+  --accent: var(--maple-500);
+  padding: 22px 12px 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.track {
+  position: relative;
+  height: 22px;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: var(--r-2);
+}
+
+.rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--paper-3);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width var(--t-fast) var(--ease-out);
+}
+
+.tick {
+  position: absolute;
+  top: 6px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--paper-4);
+  transition: background-color var(--t-fast);
+}
+
+.passed {
+  background: color-mix(in srgb, var(--accent) 55%, white);
+}
+
+.thumb {
+  position: absolute;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 5px;
+  background: var(--paper-0);
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 6px -1px rgb(96 60 26 / 0.3);
+  transition: left var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-spring);
+}
+
+.track:active .thumb {
+  transform: scale(1.12);
+}
+
+.track:focus-visible .thumb {
+  box-shadow: var(--focus-ring);
+}
+
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: var(--r-1);
+  background: var(--ink-1);
+  color: var(--paper-0);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.labels {
+  position: relative;
+  height: 20px;
+  margin-top: 2px;
+}
+
+.label {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: var(--fs-11);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  padding: 0 2px;
+  transition: color var(--t-fast);
+}
+
+.label:hover {
+  color: var(--ink-1);
+}
+
+.current {
+  color: var(--ink-1);
+}

@@ -1,0 +1,149 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.headerTitle {
+  font-size: var(--fs-24);
+  letter-spacing: 0.02em;
+}
+
+.headerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+}
+
+.sectionHead h3 {
+  font-size: var(--fs-15);
+  color: var(--ink-1);
+}
+
+.aside {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.note {
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border-radius: var(--r-3);
+  border: 1px solid var(--line-1);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 8px 12px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper-1);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.table tbody th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink-1);
+}
+
+.table thead th:first-child {
+  text-align: left;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: var(--paper-1);
+}
+
+.dense th,
+.dense td {
+  padding: 6px 10px;
+}
+
+.hl {
+  background: var(--maple-50);
+  color: var(--maple-700);
+}
+
+.table thead .hl {
+  background: var(--maple-100);
+  color: var(--maple-700);
+}
+
+.rowHl {
+  background: var(--maple-50);
+}
+
+.rowHl th {
+  color: var(--maple-700) !important;
+}
+
+.table .left {
+  text-align: left;
+}
+
+.missing {
+  color: var(--warn) !important;
+}
+
+.spark {
+  display: block;
+  flex: none;
+}
+
+.sparkFlat {
+  display: block;
+  height: 1px;
+  background: var(--line-2);
+}

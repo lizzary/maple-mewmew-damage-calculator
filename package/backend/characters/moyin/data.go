@@ -1,0 +1,50 @@
+package moyin
+
+import "maple/combat"
+
+var lightThunder = [...]float64{14, 30, 56, 94, 169}
+var lightWind = [...]float64{14, 29, 70, 54, 36}
+
+// 公测 3217420：hero-loadout 的基础面板，角色 109001 的各级技能与命中资源表。
+var levels = map[int]combat.Stats{
+	1:   {HP: 256, Attack: 56, Defense: 3, Overlimit: 13.068, CritRate: 0.05, CritDamage: 1.5},
+	10:  {HP: 439, Attack: 97, Defense: 12, Overlimit: 32.67, CritRate: 0.05, CritDamage: 1.5},
+	20:  {HP: 647, Attack: 142, Defense: 22, Overlimit: 54.45, CritRate: 0.05, CritDamage: 1.5},
+	30:  {HP: 909, Attack: 199, Defense: 33, Overlimit: 76.23, CritRate: 0.05, CritDamage: 1.5},
+	40:  {HP: 1171, Attack: 256, Defense: 43, Overlimit: 108.9, CritRate: 0.05, CritDamage: 1.5},
+	50:  {HP: 1586, Attack: 347, Defense: 62, Overlimit: 152.46, CritRate: 0.05, CritDamage: 1.5},
+	60:  {HP: 2001, Attack: 437, Defense: 82, Overlimit: 196.02, CritRate: 0.05, CritDamage: 1.5},
+	70:  {HP: 2419, Attack: 528, Defense: 103, Overlimit: 239.58, CritRate: 0.05, CritDamage: 1.5},
+	80:  {HP: 2887, Attack: 630, Defense: 124, Overlimit: 304.92, CritRate: 0.05, CritDamage: 1.5},
+	90:  {HP: 3360, Attack: 732, Defense: 144, Overlimit: 370.26, CritRate: 0.05, CritDamage: 1.5},
+	100: {HP: 3780, Attack: 823, Defense: 165, Overlimit: 435.6, CritRate: 0.05, CritDamage: 1.5},
+}
+
+var skills = map[string][]float64{
+	"light":       {363, 399, 436, 472, 508, 545, 581, 617, 653, 690, 726, 762},
+	"lightWind":   {203, 223, 244, 264, 284, 305, 325, 345, 365, 386, 406, 426},
+	"heavy":       {189, 208, 227, 246, 265, 284, 302, 321, 340, 359, 378, 397},
+	"e":           {144, 158, 173, 187, 202, 216, 230, 245, 259, 274, 288, 302},
+	"eFollow":     {126, 139, 151, 164, 176, 189, 202, 214, 227, 239, 252, 265},
+	"q":           {684, 752, 821, 889, 958, 1026, 1094, 1163, 1231, 1300, 1368, 1436},
+	"entry":       {180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378},
+	"entryFollow": {126, 139, 151, 164, 176, 189, 202, 214, 227, 239, 252, 265},
+}
+
+var Definition = combat.Character{
+	ID: "moyin", Name: "末音", Role: "猛攻", Element: "thunder", Elements: []string{"thunder", "wind"},
+	Levels: levels, Skills: skills, BreakPower: 375,
+	Resources: map[string]combat.Resource{
+		"light1": {EnergyGain: 0.54, ToughnessRatio: 0.1332},
+		"light2": {EnergyGain: 1.0396, ToughnessRatio: 0.258},
+		"light3": {EnergyGain: 2.1591, ToughnessRatio: 0.5409},
+		"light4": {EnergyGain: 2.1, ToughnessRatio: 0.5327},
+		"light5": {EnergyGain: 2.599, ToughnessRatio: 0.65},
+		"heavy":  {EnergyGain: 2.76, ToughnessRatio: 0.6915},
+		"e":      {EnergyGain: 1.32, ToughnessRatio: 0.3332},
+		"follow": {EnergyGain: 1.11, ToughnessRatio: 0.2748},
+		"q":      {EnergyGain: 0, ToughnessRatio: 1.9572},
+		"entry":  {EnergyGain: 3.5996, ToughnessRatio: 0.9},
+	},
+	New: func(b combat.Build) combat.Card { return &card{skillLevels: b.Skills} },
+}

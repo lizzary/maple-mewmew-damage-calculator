@@ -1,0 +1,58 @@
+package xinglinzhe
+
+import (
+	"maple/combat"
+	"math/rand/v2"
+)
+
+const (
+	effectDuration = 24000
+	lightStages    = 5
+)
+
+var levels = map[int]combat.Stats{
+	1:   {HP: 242, Attack: 44, Defense: 2, Overlimit: 8.4, CritRate: .05, CritDamage: 1.5},
+	10:  {HP: 415, Attack: 76, Defense: 11, Overlimit: 21, CritRate: .05, CritDamage: 1.5},
+	20:  {HP: 612, Attack: 112, Defense: 21, Overlimit: 35, CritRate: .05, CritDamage: 1.5},
+	30:  {HP: 859, Attack: 156, Defense: 31, Overlimit: 49, CritRate: .05, CritDamage: 1.5},
+	40:  {HP: 1107, Attack: 201, Defense: 40, Overlimit: 70, CritRate: .05, CritDamage: 1.5},
+	50:  {HP: 1499, Attack: 272, Defense: 58, Overlimit: 98, CritRate: .05, CritDamage: 1.5},
+	60:  {HP: 1891, Attack: 343, Defense: 77, Overlimit: 126, CritRate: .05, CritDamage: 1.5},
+	70:  {HP: 2286, Attack: 414, Defense: 97, Overlimit: 154, CritRate: .05, CritDamage: 1.5},
+	80:  {HP: 2728, Attack: 494, Defense: 116, Overlimit: 196, CritRate: .05, CritDamage: 1.5},
+	90:  {HP: 3175, Attack: 575, Defense: 135, Overlimit: 238, CritRate: .05, CritDamage: 1.5},
+	100: {HP: 3572, Attack: 646, Defense: 155, Overlimit: 280, CritRate: .05, CritDamage: 1.5},
+}
+
+// 公测 199001 / 199002 的逐级正文一致。五段轻击按原生单目标命中组成拆分。
+var lightParts = [lightStages]float64{15, 32, 45, 50, 60}
+var skills = map[string][]float64{
+	"light":        {202, 222, 242, 263, 283, 303, 323, 343, 364, 384, 404, 424},
+	"heavy":        {40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84},
+	"derivedHeavy": {126, 139, 151, 164, 176, 189, 202, 214, 227, 239, 252, 265},
+	"thrust":       {15, 17, 18, 20, 21, 23, 24, 26, 27, 29, 30, 32},
+	"e":            {135, 149, 162, 176, 189, 203, 216, 230, 243, 257, 270, 284},
+	"q":            {390, 429, 468, 507, 546, 585, 624, 663, 702, 741, 780, 819},
+	"exit":         {5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5},
+}
+var Definition = combat.Character{
+	ID: "xinglinzhe", Name: "星临者", Role: "增幅", Element: "none", Elements: []string{"none"},
+	Levels: levels, Skills: skills, BreakPower: 375,
+	Resources: map[string]combat.Resource{
+		"light1": {EnergyGain: .67, ToughnessRatio: .1666},
+		"light2": {EnergyGain: 4 * .33, ToughnessRatio: 4 * .0812},
+		"light3": {EnergyGain: 6 * .27, ToughnessRatio: 6 * .0666},
+		"light4": {EnergyGain: 4 * .3799, ToughnessRatio: 4 * .0937},
+		"light5": {EnergyGain: 5 * .2099, ToughnessRatio: 5 * .0533},
+		"heavy":  {EnergyGain: 3 * .61, ToughnessRatio: .4581},
+		// 两种九连击的公测总倍率分别为 14%×9 和 15%×9，按满命中累加原生回能和削韧。
+		"derivedHeavy": {EnergyGain: 9 * .2199, ToughnessRatio: 9 * .0555},
+		"e":            {EnergyGain: 9 * .2, ToughnessRatio: 9 * .05},
+		"thrust":       {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
+		"q":            {EnergyGain: 0, ToughnessRatio: 1.2498},
+		"exit":         {},
+	},
+	New: func(b combat.Build) combat.Card {
+		return &card{levels: b.Skills, random: rand.New(rand.NewPCG(199001, 199002))}
+	},
+}

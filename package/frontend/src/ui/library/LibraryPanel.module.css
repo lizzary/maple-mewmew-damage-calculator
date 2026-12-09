@@ -1,0 +1,371 @@
+.panel {
+  --card-pad: 14px;
+}
+
+/* The tabs stand in for the panel's title and sit on its header rule. */
+.tabs {
+  margin: -6px 0 -11px -10px;
+  border-bottom: 0;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  animation: enter var(--t-slow) var(--ease-out);
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--r-3);
+  background: var(--warn-soft);
+  color: #8f5c0c;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  padding: 64px 0;
+  color: var(--maple-400);
+}
+
+.none {
+  padding: 32px 12px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Day headings stay in view while their runs scroll past. */
+.day {
+  position: sticky;
+  top: -4px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: -2px;
+  padding: 8px 2px 4px;
+  background: var(--paper-0);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.day::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line-1);
+}
+
+/* ---------------------------------------------------------------- entry */
+
+.card {
+  position: relative;
+  border-radius: var(--r-3);
+  background: var(--paper-0);
+  border: 1px solid var(--line-1);
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--t-fast), box-shadow var(--t-base) var(--ease-out), background-color var(--t-base);
+}
+
+.card:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-2);
+}
+
+/* The run whose result is on screen now. */
+.current {
+  border-color: color-mix(in srgb, var(--maple-400) 55%, var(--line-1));
+  background: linear-gradient(100deg, var(--maple-50), var(--paper-0) 58%);
+}
+
+.main,
+.rename {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px var(--card-pad) 17px;
+  border-radius: inherit;
+  text-align: left;
+}
+
+.main:disabled {
+  cursor: progress;
+}
+
+.main:active:not(:disabled) .team {
+  transform: scale(0.97);
+}
+
+.team {
+  display: flex;
+  padding-left: 2px;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+
+.team > * + * {
+  margin-left: -9px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-14);
+  color: var(--ink-1);
+}
+
+.mark {
+  flex: none;
+  color: var(--maple-500);
+}
+
+.tag {
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--r-1);
+  background: var(--maple-100);
+  color: var(--maple-700);
+  font-size: var(--fs-11);
+  line-height: 18px;
+}
+
+.meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.figures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  transition: opacity var(--t-fast);
+}
+
+.total {
+  font-size: var(--fs-18);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.dps {
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each member's share of the damage, in their team-slot colour. */
+.share {
+  position: absolute;
+  left: var(--card-pad);
+  right: var(--card-pad);
+  bottom: 7px;
+  display: flex;
+  gap: 2px;
+  height: 3px;
+  opacity: 0.85;
+}
+
+.share span {
+  min-width: 3px;
+  border-radius: 2px;
+}
+
+/* Actions take the place of the figures while the entry is pointed at. */
+.actions {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px 0 40px;
+  border-radius: 0 var(--r-3) 0 0;
+  background: linear-gradient(90deg, rgb(255 252 247 / 0), var(--paper-0) 34px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast);
+}
+
+.card:hover .actions,
+.card:focus-within .actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.card:hover .figures,
+.card:focus-within .figures {
+  opacity: 0;
+}
+
+.on {
+  color: var(--maple-600);
+}
+
+.busy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: rgb(255 252 247 / 0.65);
+  color: var(--maple-500);
+}
+
+.rename {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.rename input {
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--line-2);
+  background: var(--paper-1);
+  font-size: var(--fs-14);
+  color: var(--ink-1);
+}
+
+.rename input:focus {
+  background: var(--paper-0);
+  box-shadow: var(--focus-ring);
+}
+
+.editing {
+  border-color: var(--line-2);
+}
+
+/* Touch screens cannot point at an entry: its actions stay beside it. */
+@media (hover: none) {
+  .card {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .actions {
+    position: static;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 6px 12px 0;
+    background: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .card:focus-within .figures {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- empty */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 56px 24px 40px;
+  text-align: center;
+}
+
+.emptyTitle {
+  margin-top: 8px;
+  font-size: var(--fs-15);
+  color: var(--ink-1);
+}
+
+.emptyHint {
+  max-width: 300px;
+  font-size: var(--fs-13);
+  line-height: 1.6;
+  color: var(--ink-3);
+  text-wrap: balance;
+}
+
+.clear {
+  margin-right: auto;
+  color: var(--ink-3);
+}
+
+.clear:hover:not(:disabled) {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+@media (max-width: 759px) {
+  .panel {
+    --card-pad: 12px;
+  }
+
+  .main {
+    gap: 10px;
+  }
+
+  .team > * + * {
+    margin-left: -8px;
+  }
+
+  /* The highlighted card already says which run is on screen. */
+  .tag {
+    display: none;
+  }
+
+  .total {
+    font-size: var(--fs-16);
+  }
+}

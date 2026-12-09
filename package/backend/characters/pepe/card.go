@@ -1,0 +1,89 @@
+package pepe
+
+import (
+	"fmt"
+	"maple/combat"
+)
+
+type card struct {
+	skillLevels                               map[string]int
+	lightStage, heavyStage, penetrationStacks int
+}
+
+func (c *card) ratio(table string, action combat.Action) float64 {
+	return skills[table][max(1, c.skillLevels[string(action)])-1] / 100
+}
+
+// 公测原始配置在门槛满足时替换地属性命中倍率，如首段强化重击从 135% 变为 162%。
+func earthFactor(ctx combat.Context, bonus float64) float64 {
+	if ctx.Marks("earth") >= 2 || ctx.Marks("light") >= 2 {
+		return 1 + bonus
+	}
+	return 1
+}
+
+func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
+	switch a {
+	case combat.Light:
+		stage := c.lightStage%4 + 1
+		key := fmt.Sprintf("light%d", stage)
+		name := fmt.Sprintf("佩式拳掌·轻击%d", stage)
+		return combat.Plan{Name: name, DurationMS: 500, ResourceKey: key, Apply: func(ctx combat.Context) {
+			c.lightStage = stage
+			c.heavyStage = 0
+			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
+		}}, nil
+	case combat.Heavy:
+		if !ctx.HasBuff("pepe.qi") {
+			return combat.Plan{Name: "佩式拳掌·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
+				c.lightStage, c.heavyStage = 0, 0
+				ctx.Hit(combat.Hit{Name: "佩式拳掌·重击", Ratio: c.ratio("heavy", a)})
+			}}, nil
+		}
+		// 一次重击输入结算四段连招中的一段，保留轻击连段。每段内的接触合并至动作末尾。
+		stage := c.heavyStage%4 + 1
+		name := fmt.Sprintf("佩式拳掌·强化重击%d", stage)
+		return combat.Plan{Name: name, DurationMS: 1000, ResourceKey: fmt.Sprintf("empowered%d", stage), Apply: func(ctx combat.Context) {
+			c.heavyStage = stage
+			ctx.Hit(combat.Hit{Name: name + "·地", Ratio: c.ratio(fmt.Sprintf("heavyEarth%d", stage), a) * earthFactor(ctx, .2)})
+			ctx.Hit(combat.Hit{Name: name + "·光", Element: "light", Ratio: c.ratio(fmt.Sprintf("heavyLight%d", stage), a)})
+			if !ctx.HasBuff("pepe.penetration") {
+				c.penetrationStacks = 0
+			}
+			c.penetrationStacks = min(3, c.penetrationStacks+1)
+			ctx.Buff(combat.Buff{Key: "pepe.penetration", Name: "侠气纵横", Target: "self", DurationMS: 15000, DefensePenetration: .08 * float64(c.penetrationStacks)})
+		}}, nil
+	case combat.E, combat.Q:
+		name, key, bonus := "聚阴纳阳", "e", 0.0
+		if a == combat.Q {
+			name, key, bonus = "佩佩元气弹", "q", .3
+		} else if ctx.Cooldown("e") > 0 {
+			return combat.Plan{}, fmt.Errorf("聚阴纳阳冷却还剩 %d ms", ctx.Cooldown("e"))
+		}
+		return combat.Plan{Name: name, DurationMS: 1000, Apply: func(ctx combat.Context) {
+			c.lightStage, c.heavyStage = 0, 0
+			ctx.Hit(combat.Hit{Name: name + "·地", Ratio: c.ratio(key, a) * earthFactor(ctx, bonus)})
+			ctx.Hit(combat.Hit{Name: name + "·光", Ratio: c.ratio(key+"Light", a), Element: "light"})
+			ctx.AddMarks("earth", 1)
+			ctx.Buff(combat.Buff{Key: "pepe.qi", Name: "阴阳聚气", Target: "self", DurationMS: 15000})
+			if a == combat.E {
+				ctx.SetCooldown("e", 12000)
+			}
+		}}, nil
+	case combat.Entry:
+		if ctx.Cooldown("entry") > 0 {
+			return combat.Plan{}, nil
+		}
+		return combat.Plan{Name: "侠佩掌", DurationMS: 1000, Apply: func(ctx combat.Context) {
+			ctx.Hit(combat.Hit{Name: "侠佩掌", Ratio: c.ratio("entry", a)})
+			ctx.AddMarks("earth", 1)
+			ctx.SetCooldown("entry", 24000)
+		}}, nil
+	case combat.Exit:
+		return combat.Plan{Apply: func(combat.Context) { c.lightStage, c.heavyStage = 0, 0 }}, nil
+	case combat.Kibo:
+		return combat.Plan{}, nil
+	default:
+		return combat.Plan{}, fmt.Errorf("佩佩不支持动作 %q", a)
+	}
+}

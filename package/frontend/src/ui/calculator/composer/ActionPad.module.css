@@ -1,0 +1,297 @@
+.pad {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.switches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--r-4);
+  background: var(--paper-2);
+  box-shadow: var(--shadow-inset);
+}
+
+.switch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 60px;
+  height: 76px;
+  border-radius: var(--r-3);
+  transition: background-color var(--t-fast), transform var(--t-fast) var(--ease-spring);
+}
+
+.switch:hover {
+  background: var(--paper-0);
+}
+
+.switch:active {
+  transform: scale(0.95);
+}
+
+.switchActive {
+  background: var(--paper-0);
+  box-shadow: var(--shadow-1);
+}
+
+.switchKey {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--slot);
+  color: #fffaf2;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.onField {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--slot-ink, var(--ink-2));
+  letter-spacing: 0.04em;
+}
+
+.offField {
+  height: 14px;
+}
+
+.switchActive :global(img) {
+  filter: none;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.action {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 78px;
+  height: 92px;
+  padding: 8px 6px 6px;
+  border-radius: var(--r-3);
+  background: var(--paper-0);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 2px 0 var(--line-2), var(--shadow-1);
+  color: var(--ink-1);
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast), border-color var(--t-fast), background-color var(--t-fast);
+  -webkit-touch-callout: none;
+}
+
+.action:hover:not(.blocked) {
+  border-color: var(--maple-300);
+}
+
+.action:active:not(.blocked) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 0 0 var(--line-2), var(--shadow-1);
+}
+
+.face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink-1);
+  isolation: isolate;
+}
+
+.a-e .face {
+  background: var(--sky-100);
+  color: var(--sky-700);
+}
+
+.a-q .face {
+  background: var(--maple-100);
+  color: var(--maple-700);
+}
+
+.a-kibo .face {
+  background: var(--berry-100);
+  color: var(--berry-700);
+}
+
+.label {
+  font-size: var(--fs-13);
+}
+
+.sub {
+  max-width: 100%;
+  height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-11);
+  color: var(--ink-3);
+}
+
+.key {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.blocked {
+  background: var(--paper-1);
+  color: var(--ink-3);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.blocked .face {
+  filter: grayscale(0.6);
+  opacity: 0.75;
+}
+
+.blocked .sub {
+  color: var(--ink-2);
+}
+
+.sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  background: conic-gradient(rgb(69 55 43 / 0.36) var(--sweep), transparent 0);
+  transition: background var(--t-base);
+}
+
+/* The rings sit 4px outside the face. They are sized from it rather than fixed,
+   so they stay centred on the smaller phone buttons, and lift the global
+   svg max-width: 100%, which would clamp them to the face's width and pull them left. */
+.ring,
+.chargeRing {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  max-width: none;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--paper-3);
+  stroke-width: 2.4;
+}
+
+.ringFill {
+  fill: none;
+  stroke: var(--maple-500);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--t-slow) var(--ease-out);
+}
+
+.chargeRing circle {
+  fill: none;
+  stroke: var(--maple-500);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0 107;
+}
+
+/* At rest the empty dash would still draw its round cap as a dot. */
+.chargeRing {
+  opacity: 0;
+}
+
+.charging .chargeRing {
+  opacity: 1;
+}
+
+.charging .chargeRing circle {
+  stroke-dasharray: 107 107;
+  transition: stroke-dasharray 380ms linear;
+}
+
+.charged .face {
+  background: var(--maple-500);
+  color: #fffaf2;
+  animation: thump 0.26s var(--ease-spring);
+}
+
+@keyframes thump {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.shake {
+  animation: shake 0.34s var(--ease-out);
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  45% { transform: translateX(4px); }
+  70% { transform: translateX(-2px); }
+}
+
+.tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tip strong {
+  font-weight: 500;
+}
+
+/* Phones: a thumb-sized grid instead of the desktop bar. */
+.compact {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compact .switches {
+  justify-content: center;
+}
+
+.compact .switch {
+  flex: 1;
+  height: 64px;
+}
+
+.compact .actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.compact .action {
+  min-width: 0;
+  height: 68px;
+  padding: 6px 2px 4px;
+}
+
+.compact .face {
+  width: 34px;
+  height: 34px;
+}
+
+.compact .label {
+  font-size: var(--fs-12);
+}

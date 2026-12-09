@@ -1,0 +1,95 @@
+package katalu
+
+import (
+	"fmt"
+	"maple/combat"
+)
+
+type card struct {
+	levels     map[string]int
+	stage      int
+	nextTalent int
+}
+
+func (c *card) ratio(table string, action combat.Action) float64 {
+	return skills[table][max(1, c.levels[string(action)])-1] / 100
+}
+
+// 两种护盾可以并存。只检查卡塔露自己的来源，耕种之时等其他护盾不触发技能条件。
+func shielded(ctx combat.Context) bool {
+	return ctx.HasBuff("katalu.counter") || ctx.HasBuff("katalu.will")
+}
+
+func (c *card) grantShield(ctx combat.Context, key, name string, ratio float64) {
+	ctx.Buff(combat.Buff{Key: key, Name: name, Target: "active", Shield: ctx.Defense() * ratio, DurationMS: 24000})
+	if ctx.Now() >= c.nextTalent {
+		ctx.ReduceTeamSkillCooldown(1000)
+		ctx.Log("立于伙伴之前")
+		c.nextTalent = ctx.Now() + 10000
+	}
+}
+
+func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, error) {
+	switch action {
+	case combat.Light:
+		stage := c.stage%3 + 1
+		key := fmt.Sprintf("light%d", stage)
+		name := fmt.Sprintf("坚盾乱打·轻击%d", stage)
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 500, Apply: func(ctx combat.Context) {
+			c.stage = stage
+			ctx.Hit(combat.Hit{Name: name + "·火", Element: "fire", Ratio: c.ratio(key, action)})
+			if stage == 3 {
+				ctx.Hit(combat.Hit{Name: name + "·地", Element: "earth", Ratio: c.ratio("lightEarth", action)})
+			}
+		}}, nil
+	case combat.Heavy:
+		// 木桩不会攻击，重击输入视为已长按满三秒后释放；动作耗时沿用统一的 1 秒。
+		return combat.Plan{Name: "坚盾乱打·反击", DurationMS: 1000, Apply: func(ctx combat.Context) {
+			c.stage = 0
+			ctx.Hit(combat.Hit{Name: "坚盾乱打·反击", Element: "fire", Ratio: c.ratio("heavy", action)})
+			c.grantShield(ctx, "katalu.counter", "坚盾乱打·护盾", c.ratio("counterShield", action))
+		}}, nil
+	case combat.E:
+		if left := ctx.Cooldown("e"); left > 0 {
+			return combat.Plan{}, fmt.Errorf("掩身冲锋冷却还剩 %d ms", left)
+		}
+		return combat.Plan{Name: "掩身冲锋", DurationMS: 1000, Apply: func(ctx combat.Context) {
+			c.stage = 0
+			ctx.Hit(combat.Hit{Name: "掩身冲锋", Flat: ctx.Defense() * c.ratio("e", action)})
+			if shielded(ctx) {
+				for _, elem := range []string{"fire", "earth"} {
+					if ctx.ConsumeMarks(elem, 1) > 0 {
+						ctx.Burst(elem, 1)
+						ctx.Buff(combat.Buff{Key: "katalu.exposed", Name: "掩身冲锋·易伤", Target: "enemy", Vulnerability: c.ratio("vulnerability", action), DurationMS: 24000})
+						break
+					}
+				}
+			}
+			ctx.AddMarks("earth", 1)
+			ctx.SetCooldown("e", 24000)
+		}}, nil
+	case combat.Q:
+		return combat.Plan{Name: "弯角的意志", DurationMS: 1000, Apply: func(ctx combat.Context) {
+			c.stage = 0
+			ctx.Hit(combat.Hit{Name: "弯角的意志", Flat: ctx.Defense() * c.ratio("q", action)})
+			ctx.AddMarks("earth", 1)
+			c.grantShield(ctx, "katalu.will", "弯角的意志·护盾", c.ratio("willShield", action))
+		}}, nil
+	case combat.Exit:
+		if ctx.Cooldown("exit") > 0 {
+			return combat.Plan{Apply: func(combat.Context) { c.stage = 0 }}, nil
+		}
+		return combat.Plan{Name: "不屈者", Apply: func(ctx combat.Context) {
+			c.stage = 0
+			ctx.Hit(combat.Hit{Name: "不屈者", Flat: ctx.Defense() * c.ratio("exit", action)})
+			if shielded(ctx) {
+				ctx.Buff(combat.Buff{Key: "katalu.unyielding", Name: "不屈者·攻击", Target: "active", AttackFlat: ctx.Defense() * c.ratio("exitAttack", action), DurationMS: 24000})
+			}
+			ctx.SetCooldown("exit", 24000)
+		}}, nil
+	case combat.Entry, combat.Kibo:
+		return combat.Plan{}, nil
+	default:
+		return combat.Plan{}, fmt.Errorf("卡塔露不支持动作 %q", action)
+	}
+}

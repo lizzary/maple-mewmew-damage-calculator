@@ -1,0 +1,69 @@
+.button,
+.iconButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--r-2);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out);
+}
+
+.button:active:not(:disabled),
+.iconButton:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.button:disabled,
+.iconButton:disabled {
+  opacity: 0.45;
+}
+
+.sm { height: 28px; padding: 0 10px; font-size: var(--fs-13); }
+.md { height: 34px; padding: 0 14px; font-size: var(--fs-14); }
+.lg { height: 44px; padding: 0 20px; font-size: var(--fs-15); gap: 8px; }
+
+.icon { flex: none; }
+.label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.primary {
+  background: var(--maple-500);
+  color: #fffaf3;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 1px 2px rgb(142 75 23 / 0.25), 0 4px 10px -4px rgb(142 75 23 / 0.45);
+}
+.primary:hover:not(:disabled) { background: var(--maple-600); }
+
+.secondary {
+  background: var(--paper-0);
+  border-color: var(--line-2);
+  color: var(--ink-1);
+  box-shadow: var(--shadow-1);
+}
+.secondary:hover:not(:disabled) { border-color: var(--line-3); background: #fffefa; }
+
+.ghost { color: var(--ink-2); }
+.ghost:hover:not(:disabled) { background: var(--paper-2); color: var(--ink-1); }
+
+.soft { background: var(--maple-100); color: var(--maple-700); }
+.soft:hover:not(:disabled) { background: var(--maple-200); }
+
+.danger { background: var(--paper-0); border-color: var(--line-2); color: var(--bad); }
+.danger:hover:not(:disabled) { background: var(--bad-soft); border-color: #eccac6; }
+
+.busy { pointer-events: none; }
+.busy .label { opacity: 0.85; }
+
+.iconButton { padding: 0; }
+.ism { width: 28px; height: 28px; }
+.imd { width: 34px; height: 34px; }
+.ilg { width: 40px; height: 40px; }
+
+.active { background: var(--maple-100); color: var(--maple-700); }
+.active:hover:not(:disabled) { background: var(--maple-200); color: var(--maple-700); }

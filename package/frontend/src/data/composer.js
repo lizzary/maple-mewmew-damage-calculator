@@ -1,0 +1,101 @@
+// Shapes a probe result for the rotation editor.
+import { t } from '../i18n/index.js';
+import { ACTIONS } from './sequence.js';
+import { trim } from './format.js';
+
+/**
+ * A backend reason with its countdown in seconds: "闪亮旋风冷却还剩 22000 ms" and
+ * "震地回响冷却中，还需 500 毫秒" read "… 22 秒" and "… 0.5 秒".
+ */
+export function readableReason(reason) {
+  if (!reason) return reason ?? null;
+  return reason.replace(/(\d+)\s*(?:毫秒|ms(?![A-Za-z]))/g, (_, ms) => t('common.seconds', { n: trim(Number(ms) / 1000, 1) }));
+}
+
+/**
+ * @param probe     POST /api/probe response
+ * @param request   result of buildRequest (positions, invalid, indexMap)
+ * @param sequence  the edited sequence
+ */
+export function composerModel(probe, request, sequence) {
+  const { positions, invalid, indexMap } = request;
+  const toPosition = (slot) => positions[slot - 1] ?? null;
+  const invalidAt = new Map(invalid.map((x) => [x.index, x.position]));
+  const failedRequestIndex = probe?.error?.step ?? null;
+  const failedIndex = failedRequestIndex == null ? null : indexMap[failedRequestIndex];
+
+  // Per sequence item: time span, resulting lead and what it performed.
+  const steps = sequence.items.map((input, index) => ({
+    uid: input.uid,
+    index,
+    start: null,
+    end: null,
+    active: null,
+    casts: [],
+    state: invalidAt.has(index) ? 'invalid' : 'pending',
+    reason: null,
+  }));
+  probe?.steps?.forEach((step, requestIndex) => {
+    const index = indexMap[requestIndex];
+    if (index == null) return;
+    Object.assign(steps[index], { start: step.startMs, end: step.endMs, active: toPosition(step.active), state: 'ok' });
+  });
+  probe?.casts?.forEach((cast) => {
+    const index = indexMap[cast.step];
+    if (index == null) return;
+    steps[index].casts.push({ ...cast, position: toPosition(cast.slot) });
+  });
+  if (failedIndex != null) {
+    steps[failedIndex].state = 'failed';
+    steps[failedIndex].reason = readableReason(probe.error.reason);
+    for (const step of steps) if (step.index > failedIndex && step.state === 'pending') step.state = 'skipped';
+  }
+
+  const cursor = probe?.cursor
+    ? {
+        time: probe.cursor.timeMs,
+        active: toPosition(probe.cursor.active),
+        started: probe.cursor.started,
+        marks: probe.cursor.marks ?? {},
+        members: Object.fromEntries(
+          (probe.cursor.team ?? []).map((m, i) => [
+            positions[i],
+            {
+              energy: m.energy,
+              cooldowns: Object.fromEntries(
+                Object.entries(m.cooldowns ?? {}).map(([key, cd]) => [
+                  key,
+                  { remaining: cd.untilMs - probe.cursor.timeMs, total: Math.max(1, cd.untilMs - cd.fromMs) },
+                ]),
+              ),
+            },
+          ]),
+        ),
+      }
+    : null;
+
+  const options = { switch: {} };
+  for (const action of ACTIONS) options[action] = { ok: false, reason: null, casts: [] };
+  probe?.options?.forEach((option) => {
+    const entry = {
+      ok: option.ok,
+      reason: readableReason(option.reason),
+      duration: option.ok ? option.endMs - option.startMs : null,
+      casts: (option.casts ?? []).map((c) => ({ ...c, position: toPosition(c.slot) })),
+    };
+    if (option.action === 'switch') options.switch[toPosition(option.slot)] = entry;
+    else options[option.action] = entry;
+  });
+
+  return {
+    steps,
+    duration: probe?.durationMs ?? 0,
+    failed: failedIndex != null ? { index: failedIndex, reason: steps[failedIndex].reason } : null,
+    invalid: invalid.map((x) => x.index),
+    cursor,
+    options,
+  };
+}
+
+/** Name to show for what the next press of an action would do. */
+export const optionName = (option) => option?.casts?.[0]?.name ?? null;

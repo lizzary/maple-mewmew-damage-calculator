@@ -1,0 +1,49 @@
+package lily
+
+import "maple/combat"
+
+const (
+	lightStages   = 5
+	windDuration  = 24000
+	windBonus     = 0.20
+	skillCooldown = 18000
+	guardDuration = 6000
+)
+
+// 基础面板取自星原档案室的等级成长表。未叠加进阶节点。
+var levels = map[int]combat.Stats{
+	1:   {HP: 245, Attack: 43, Defense: 3, Overlimit: 8.316, CritRate: 0.05, CritDamage: 1.5},
+	10:  {HP: 421, Attack: 74, Defense: 13, Overlimit: 20.79, CritRate: 0.05, CritDamage: 1.5},
+	20:  {HP: 621, Attack: 108, Defense: 24, Overlimit: 34.65, CritRate: 0.05, CritDamage: 1.5},
+	30:  {HP: 871, Attack: 151, Defense: 35, Overlimit: 48.51, CritRate: 0.05, CritDamage: 1.5},
+	40:  {HP: 1123, Attack: 195, Defense: 46, Overlimit: 69.3, CritRate: 0.05, CritDamage: 1.5},
+	50:  {HP: 1521, Attack: 264, Defense: 65, Overlimit: 97.02, CritRate: 0.05, CritDamage: 1.5},
+	60:  {HP: 1919, Attack: 333, Defense: 87, Overlimit: 124.74, CritRate: 0.05, CritDamage: 1.5},
+	70:  {HP: 2319, Attack: 402, Defense: 109, Overlimit: 152.46, CritRate: 0.05, CritDamage: 1.5},
+	80:  {HP: 2768, Attack: 479, Defense: 131, Overlimit: 194.04, CritRate: 0.05, CritDamage: 1.5},
+	90:  {HP: 3222, Attack: 557, Defense: 153, Overlimit: 235.62, CritRate: 0.05, CritDamage: 1.5},
+	100: {HP: 3624, Attack: 626, Defense: 175, Overlimit: 277.2, CritRate: 0.05, CritDamage: 1.5},
+}
+
+// 皇家枪术的 light 一栏是整套五段的总倍率，exit 一栏是减伤百分比。
+var skills = map[string][]float64{
+	"light": {245, 270, 294, 319, 343, 368, 392, 417, 441, 466, 490, 515},
+	"heavy": {60, 66, 72, 78, 84, 90, 96, 102, 108, 114, 120, 126},
+	"e":     {200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420},
+	"q":     {400, 440, 480, 520, 560, 600, 640, 680, 720, 760, 800, 840},
+	"exit":  {19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30},
+}
+
+var Definition = combat.Character{
+	ID: "lily", Name: "莉莉", Role: "增幅", Element: "wind", Elements: []string{"wind"},
+	Levels: levels, Skills: skills,
+	BreakPower: 375,
+	Resources: map[string]combat.Resource{
+		"light1": {EnergyGain: 0.6297, ToughnessRatio: 0.1581}, "light2": {EnergyGain: 1.12, ToughnessRatio: 0.2748},
+		"light3": {EnergyGain: 1.3194, ToughnessRatio: 0.333}, "light4": {EnergyGain: 1.4, ToughnessRatio: 0.35},
+		"light5": {EnergyGain: 2.75, ToughnessRatio: 0.683}, "heavy": {EnergyGain: 2.45, ToughnessRatio: 0.6165},
+		"e": {EnergyGain: 3.10, ToughnessRatio: 0.775}, "q": {EnergyGain: 0, ToughnessRatio: 2.2992},
+		"exit": {EnergyGain: 0, ToughnessRatio: 0},
+	},
+	New: func(build combat.Build) combat.Card { return &card{skillLevels: build.Skills} },
+}

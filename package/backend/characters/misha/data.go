@@ -1,0 +1,39 @@
+package misha
+
+import "maple/combat"
+
+// 客户端 3217420 的基础成长面板和定弦 0 技能百分比。附加效果随所属动作的技能等级成长。
+var levels = map[int]combat.Stats{
+	1:   {HP: 269, Attack: 51, Defense: 3, Overlimit: 6.912, CritRate: 0.05, CritDamage: 1.5},
+	10:  {HP: 462, Attack: 88, Defense: 12, Overlimit: 17.28, CritRate: 0.05, CritDamage: 1.5},
+	20:  {HP: 681, Attack: 129, Defense: 22, Overlimit: 28.8, CritRate: 0.05, CritDamage: 1.5},
+	30:  {HP: 956, Attack: 181, Defense: 33, Overlimit: 40.32, CritRate: 0.05, CritDamage: 1.5},
+	40:  {HP: 1232, Attack: 232, Defense: 43, Overlimit: 57.6, CritRate: 0.05, CritDamage: 1.5},
+	50:  {HP: 1668, Attack: 315, Defense: 62, Overlimit: 80.64, CritRate: 0.05, CritDamage: 1.5},
+	60:  {HP: 2104, Attack: 397, Defense: 82, Overlimit: 103.68, CritRate: 0.05, CritDamage: 1.5},
+	70:  {HP: 2544, Attack: 479, Defense: 103, Overlimit: 126.72, CritRate: 0.05, CritDamage: 1.5},
+	80:  {HP: 3036, Attack: 572, Defense: 124, Overlimit: 161.28, CritRate: 0.05, CritDamage: 1.5},
+	90:  {HP: 3533, Attack: 665, Defense: 144, Overlimit: 195.84, CritRate: 0.05, CritDamage: 1.5},
+	100: {HP: 3975, Attack: 747, Defense: 165, Overlimit: 230.4, CritRate: 0.05, CritDamage: 1.5},
+}
+
+const seedHealFraction = .03
+
+var skills = map[string][]float64{
+	"light":  {355, 391, 426, 462, 497, 533, 568, 604, 639, 675, 710, 746},
+	"heavy":  {105, 116, 126, 137, 147, 158, 168, 179, 189, 200, 210, 221},
+	"thorns": {10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21},
+	"e":      {360, 396, 432, 468, 504, 540, 576, 612, 648, 684, 720, 756},
+	"q":      {625, 688, 750, 813, 875, 938, 1000, 1063, 1125, 1188, 1250, 1313},
+	"qBonus": {16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16},
+	"qHeal":  {6, 6.6, 7.2, 7.8, 8.4, 9, 9.6, 10.2, 10.8, 11.4, 12, 12.6},
+	"exit":   {2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.2},
+}
+var Definition = combat.Character{
+	ID: "misha", Name: "米砂", Role: "赋予", Element: "wood", Elements: []string{"wood", "wind"},
+	Levels: levels, Skills: skills, BreakPower: 375,
+	Resources: map[string]combat.Resource{
+		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "heavy": {EnergyGain: 3.22, ToughnessRatio: .7994}, "e": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "q": {ToughnessRatio: 1.8}, "exit": {},
+	},
+	New: func(b combat.Build) combat.Card { return &card{levels: b.Skills} },
+}
