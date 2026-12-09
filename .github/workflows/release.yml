@@ -1,0 +1,99 @@
+name: Release Windows x64
+
+on:
+  push:
+    tags:
+      - '**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.deleted == false
+    runs-on: windows-latest
+    env:
+      CGO_ENABLED: '0'
+      ARCHIVE: maple-mewmew-windows-amd64.zip
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: package/backend/go.mod
+          cache-dependency-path: package/backend/go.sum
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Test backend
+        working-directory: package/backend
+        run: go test ./...
+
+      - name: Install, test and build frontend
+        working-directory: package/frontend
+        shell: bash
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Build and package server with frontend
+        shell: pwsh
+        run: |
+          $bundle = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/bundle"
+          go build -C package/backend -trimpath -ldflags "-X=main.version=$env:GITHUB_REF_NAME" -o "$bundle/maple-server.exe" ./cmd/server
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item package/frontend/dist "$bundle/frontend" -Recurse
+          Copy-Item LICENSE $bundle
+          # The server creates config.toml on first start. Bundling it would overwrite user settings on update.
+          [IO.Compression.ZipFile]::CreateFromDirectory($bundle.FullName, "$env:GITHUB_WORKSPACE/$env:ARCHIVE")
+
+      - name: Launch the extracted release and check the UI and API
+        shell: pwsh
+        run: |
+          $install = "$env:RUNNER_TEMP/smoke"
+          Expand-Archive -LiteralPath $env:ARCHIVE -DestinationPath $install
+          $server = Start-Process "$install/maple-server.exe" -WorkingDirectory $install -WindowStyle Hidden -PassThru -ArgumentList '-no_tui', '-addr=127.0.0.1:16543'
+          try {
+            $url = 'http://127.0.0.1:16543'
+            $version = curl.exe -fsS --retry 10 --retry-connrefused --retry-delay 1 "$url/api/version"
+            if ($LASTEXITCODE -or ($version | ConvertFrom-Json).version -cne $env:GITHUB_REF_NAME) { throw 'Unexpected server version' }
+            $catalog = Invoke-RestMethod "$url/api/catalog"
+            if (-not $catalog.characters.PSObject.Properties.Name) { throw 'Empty character catalog' }
+            $page = "$env:RUNNER_TEMP/served.html"
+            Invoke-WebRequest "$url/" -OutFile $page
+            if ((Get-FileHash $page).Hash -ne (Get-FileHash "$install/frontend/index.html").Hash) { throw 'Unexpected frontend page' }
+          } finally {
+            if (-not $server.HasExited) { $server.Kill(); $server.WaitForExit() }
+          }
+
+      - name: Publish the ZIP to the tag's release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The in-app updater reads the latest stable semantic version.
+          number='(0|[1-9][0-9]*)'
+          stable="^v?($number|$number\.$number|$number\.$number\.$number(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?)$"
+          flags=()
+          if ! [[ $GITHUB_REF_NAME =~ $stable ]]; then flags+=(--prerelease); fi
+
+          if draft=$(gh release view --json isDraft --jq '.isDraft' -- "$GITHUB_REF_NAME"); then
+            gh release upload --clobber -- "$GITHUB_REF_NAME" "$ARCHIVE"
+            if [[ $draft == true ]]; then
+              gh release edit --draft=false "${flags[@]}" -- "$GITHUB_REF_NAME"
+            fi
+          else
+            gh release create --verify-tag --generate-notes "${flags[@]}" -- "$GITHUB_REF_NAME" "$ARCHIVE"
+          fi
