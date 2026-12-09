@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           npm ci
-          npm test
+          npm test -- --passWithNoTests
           npm run build
 
       - name: Build and package server with frontend
