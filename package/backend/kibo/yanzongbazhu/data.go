@@ -37,7 +37,7 @@ var Definition = public.Definition("yanzongbazhu", "炎鬃霸主", public.Active
 	"fireDamagePerRollHitPercent": {274.6, 329.5, 411.8, 494.2, 549.1},
 	"maxFireSlamDamagePercent":    {823.6, 988.4, 1235.6, 1482.4, 1647.2},
 	"breakTakenPercent":           {breakTakenPercent},
-	"kiboBurnChancePercent":       {10},
+	"kiboBurnChancePercent":       {public.BurnChancePercent},
 	"kiboBurnPerSecondPercent":    {4},
-	"kiboBurnDurationSeconds":     {16},
+	"kiboBurnDurationSeconds":     {public.BurnDurationMS / 1000},
 }, newCard, initialCandidates, flashCandidates, "引火体质")

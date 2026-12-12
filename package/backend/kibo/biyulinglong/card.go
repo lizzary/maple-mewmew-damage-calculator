@@ -2,6 +2,7 @@ package biyulinglong
 
 import (
 	"maple/combat"
+	"maple/kibo/public"
 )
 
 type card struct{}
@@ -14,9 +15,12 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		ctx.Buff(combat.Buff{Key: "biyulinglong.crit", Name: "心眼", Target: "self", KiboOnly: true, CritDamage: .22})
+		public.DragonBlood(ctx, "biyulinglong.blood")
+		ctx.Buff(combat.Buff{Key: "biyulinglong.crit", Name: "心眼", Target: "self", KiboOnly: true, CritDamage: critDamagePercent / 100.0})
 	case "kibo":
-		// 满血木桩轴中奇波的生命始终高于 80%。
-		ctx.Buff(combat.Buff{Key: "biyulinglong.break", Name: "碧灵激流", Target: "self", KiboOnly: true, BreakEfficiency: .25, DurationMS: 16000})
+		if ctx.KiboHPFraction() <= hpThresholdPercent/100.0 {
+			return
+		}
+		ctx.Buff(combat.Buff{Key: "biyulinglong.break", Name: "碧灵激流", Target: "self", KiboOnly: true, BreakEfficiency: breakPercent / 100.0, DurationMS: 16000})
 	}
 }

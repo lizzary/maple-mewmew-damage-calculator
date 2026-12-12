@@ -48,7 +48,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2700, 540, 121, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "根脉于幽暗中积蓄", Description: "荆棘可叠2层。重击期间自身韧性提高1级。星决技伤害倍率提高12%。"},
 		{Name: "枝叶于渴望中蔓延", Description: "普攻第四段、重击或精准防御反击使敌方受到的木、风伤害提高15%，持续24秒。星决技后可快速重击。"},

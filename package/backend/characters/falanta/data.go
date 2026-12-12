@@ -50,7 +50,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2460, 604, 117, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "风起，羽翼展开", Description: "星鸣技或星决技后20秒内必定触发追击，至多6次。追击伤害倍率提高20%。"},
 		{Name: "孤鹰穿越峡谷", Description: "追击命中获得自身生命值10%的护盾，10秒内至多触发1次，重复获取刷新护盾值。持盾期间架势破坏效率提高20%。"},

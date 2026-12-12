@@ -12,8 +12,9 @@ import (
 )
 
 const (
-	performerAttackPercent = 16
-	performerDurationMS    = 15000
+	performerAttackPercent = 2
+	performerDurationMS    = 24_000
+	performerMaxStacks     = 2
 	songTicks              = 5
 	songIntervalMS         = 1000
 )
@@ -33,10 +34,11 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-// 风暴音域五档数值和演奏家的持续时间采用 BWIKI 音霸蛙图鉴。
 var Definition = public.Definition("yinbawa", "音霸蛙", public.ActiveSkill{Name: "风暴音域", CooldownMS: 24_000}, "4星", map[string][]float64{
 	"windEnergyPercentPerTick": energyPercent,
-	"healPercentPerTick":       {1.6, 2, 2.4, 2.9, 3.3},
-	"finalHealPercent":         {3.5, 4.2, 5.2, 6.3, 7},
+	"healPercentPerTick":       {0.2, 0.3, 0.3, 0.4, 0.5},
+	"finalHealPercent":         {0.5, 0.6, 0.7, 0.9, 1},
 	"performerAttackPercent":   {performerAttackPercent},
+	"performerMaxStacks":       {performerMaxStacks},
+	"performerDurationMs":      {performerDurationMS},
 }, newCard, initialCandidates, flashCandidates, "演奏家")

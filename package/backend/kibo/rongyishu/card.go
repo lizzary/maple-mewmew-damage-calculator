@@ -1,6 +1,9 @@
 package rongyishu
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/public"
+)
 
 type card struct{}
 
@@ -12,8 +15,7 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		ctx.Buff(combat.Buff{Key: "rongyishu.fur", Name: "温暖绒毛", Target: "self", KiboOnly: true,
-			Action: combat.Kibo, Damage: kiboSkillDamagePercent / 100.0})
+		public.WarmFur(ctx, "rongyishu.fur")
 	case "kibo":
 		ctx.ConsumeMarks("thunder", thunderMarksConsumed)
 	}

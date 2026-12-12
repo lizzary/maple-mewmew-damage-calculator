@@ -46,7 +46,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2400, 352, 111, 462, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		// 训练木桩不攻击，角色始终满血。
 		{Name: "平原之风", Description: "忒拉拉自身生命值大于等于生命值上限80%时，自身攻击力提高12%。", Bonuses: []combat.Buff{{Attack: .12}}},

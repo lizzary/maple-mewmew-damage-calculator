@@ -3,6 +3,13 @@ package public
 import "maple/combat"
 
 const (
+	MarkEnergy              = 1
+	DragonBloodPercent      = 4.7
+	HunterAttackPercent     = 15
+	FurSkillDamagePercent   = 80
+	GrowthTickMS            = 1000
+	GrowthPerTickPercent    = 0.6
+	GrowthCapPercent        = 24
 	FurWeaknessPercent      = 6
 	FurReductionPercent     = 20
 	FirstFangPercent        = 40
@@ -25,6 +32,36 @@ func BuffPair(ctx combat.Context, b combat.Buff) {
 	b.PartnerOnly = false
 	b.KiboOnly = true
 	ctx.Buff(b)
+}
+
+// The kibo always benefits. Only the partner must have the required element.
+func BuffElementPair(ctx combat.Context, element string, b combat.Buff) {
+	if ctx.HasElement(element) {
+		BuffPair(ctx, b)
+		return
+	}
+	b.Target = "self"
+	b.KiboOnly = true
+	ctx.Buff(b)
+}
+
+func Pattern(ctx combat.Context, sig combat.Signal) {
+	if sig.Kind == "markGain" && sig.Count > 0 {
+		ctx.RestoreKiboEnergy(float64(sig.Count)*MarkEnergy, 0)
+	}
+}
+
+func DragonBlood(ctx combat.Context, key string) {
+	const bonus = DragonBloodPercent / 100.0
+	ctx.Buff(combat.Buff{Key: key, Name: "龙族血脉", Target: "self", KiboOnly: true, Attack: bonus, Defense: bonus, HPBonus: bonus})
+}
+
+func VeteranHunter(ctx combat.Context) {
+	ctx.Buff(combat.Buff{Key: "kibo.hunter", Name: "资深猎手", Target: "self", KiboOnly: true, Requires: combat.BrokenTarget, Attack: HunterAttackPercent / 100.0})
+}
+
+func WarmFur(ctx combat.Context, key string) {
+	ctx.Buff(combat.Buff{Key: key, Name: "温暖绒毛", Target: "self", KiboOnly: true, Action: combat.Kibo, Damage: FurSkillDamagePercent / 100.0})
 }
 
 func EnergyBody(ctx combat.Context) {

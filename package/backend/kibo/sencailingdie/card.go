@@ -1,6 +1,9 @@
 package sencailingdie
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/public"
+)
 
 type card struct {
 	overlimit float64
@@ -39,8 +42,8 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	// 活性磷粉的各层按同一计时处理，再次施放时一起刷新。
 	c.stacks = min(c.stacks+1, maxStacks)
-	ctx.Buff(combat.Buff{
-		Key: key, Name: "活性磷粉", Target: "self",
+	public.BuffPair(ctx, combat.Buff{
+		Key: key, Name: "活性磷粉",
 		Attack: float64(c.stacks) * attackPerStack / 100, DurationMS: attackDurationMS,
 	})
 }

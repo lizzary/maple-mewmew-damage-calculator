@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	baseOverlimitPercent = 4.5
+	baseOverlimitPercent = 2.7
 	overlimitDurationMS  = 16000
-	attackPerStack       = 3.4
+	attackPerStack       = 1.7
 	maxStacks            = 6
 	attackDurationMS     = 30000
 	entryBonusPercent    = 14
@@ -22,7 +22,7 @@ const (
 )
 
 // The simulator assumes the butterfly's own overlimit reaches the extra bonus cap.
-var extraOverlimitCap = []float64{30, 36, 45, 54, 60}
+var extraOverlimitCap = []float64{13.5, 16.2, 20.3, 24.3, 27}
 
 var initialCandidates = []string{
 	ruibukedang.ID, // 锐不可当
@@ -39,9 +39,9 @@ var flashCandidates = []string{
 
 var Definition = public.Definition("sencailingdie", "森彩灵蝶", public.ActiveSkill{Name: "幻惑之风", CooldownMS: 24_000}, "6星", map[string][]float64{
 	"baseOverlimitPercent":            {baseOverlimitPercent},
-	"extraOverlimitPer100Percent":     {1.2, 1.5, 1.9, 2.4, 2.6},
+	"extraOverlimitPer100Percent":     {0.7, 0.9, 1.2, 1.4, 1.6},
 	"extraOverlimitCapPercent":        extraOverlimitCap,
-	"maxWindDamagePercent":            {1551.2, 1861.6, 2327.2, 2792, 3102.4},
+	"maxWindDamagePercent":            {1861.6, 2233.6, 2792, 3350.4, 3723.2},
 	"attackPercentPerStack":           {attackPerStack},
 	"kiboEntryAttackPercent":          {entryBonusPercent},
 	"kiboEntryBreakEfficiencyPercent": {entryBonusPercent},

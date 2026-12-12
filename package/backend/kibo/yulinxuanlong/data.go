@@ -21,7 +21,6 @@ const (
 	durationMS                                  = 16_000
 	freezeDurationMS                            = 2_000
 	freezeCooldownMS                            = 30_000
-	dragonBloodPercent                          = 4.7
 )
 
 var initialCandidates = []string{
@@ -50,5 +49,5 @@ var Definition = public.Definition("yulinxuanlong", "玉鳞玄龙", public.Activ
 	"durationMs":                                  {durationMS},
 	"freezeDurationMs":                            {freezeDurationMS},
 	"freezeCooldownMs":                            {freezeCooldownMS},
-	"dragonBloodPercent":                          {dragonBloodPercent},
+	"dragonBloodPercent":                          {public.DragonBloodPercent},
 }, newCard, initialCandidates, flashCandidates, "极寒王威", "龙族血脉")

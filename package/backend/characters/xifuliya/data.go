@@ -55,7 +55,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2380, 352, 112, 462, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "嫩芽初露", Description: "西芙莉雅造成的超限伤害提高12%。星鸣技命中敌方时，获得1枚风印记。", Bonuses: []combat.Buff{{OverlimitDamage: .12}}},
 		{Name: "枝叶交错", Description: "西芙莉雅普攻期间的移动射击也可叠加「风语」效果。获得「风息」效果时，超限强度提高150点，持续15秒。"},

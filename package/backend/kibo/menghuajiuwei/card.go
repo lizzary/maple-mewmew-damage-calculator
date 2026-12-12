@@ -1,20 +1,33 @@
 package menghuajiuwei
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/public"
+)
 
-type card struct{ bonds, expires int }
+type card struct {
+	bonds, expires int
+	burn           public.HitDOT
+}
 
-func newCard(int) combat.Attachment { return &card{} }
+func newCard(int) combat.Attachment {
+	return &card{burn: public.Ignition("menghuajiuwei.burn", 500611)}
+}
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
+	c.burn.OnEvent(ctx, sig)
+	if sig.Slot != ctx.Slot() || (sig.Kind != "kibo" && sig.Kind != combat.KiboSkill) {
 		return
 	}
 	// 九团火焰的命中伤害略去；团队共享的特技火印记在瞬发时结算一次。
-	ctx.AddMarks("fire", 1)
+	gain := 1
+	if sig.Kind == "kibo" {
+		ctx.AddMarks("fire", 1)
+		gain = bondPerCast
+	}
 	if ctx.Now() >= c.expires {
 		c.bonds = 0
 	}
-	c.bonds = min(c.bonds+bondPerCast, maxBonds)
+	c.bonds = min(c.bonds+gain, maxBonds)
 	c.expires = ctx.Now() + bondDurationMS
 	bonus := float64(c.bonds) * (baseFirePercent + extraFireCapPercent)
 	if c.bonds == maxBonds {

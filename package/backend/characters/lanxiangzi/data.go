@@ -55,7 +55,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2420, 344, 119, 416, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "邪祟勿扰", Description: "每次木棺冲击全队回复2点星决蓄能；星鸣技伤害倍率提高10%。"},
 		{Name: "百毒不侵", Description: "召唤木棺时冲击一次，造成150%攻击力伤害，全队超限会心率提高15%，持续24秒。"},

@@ -61,7 +61,10 @@ func flurryResource(round int) combat.Resource {
 	return combat.Resource{EnergyGain: n * .2199, ToughnessRatio: n * .0541}
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "左来右往", Description: "芃芃施放普攻第四段时，自身韧性效果提升1级。芃芃获得普攻第四段的被动增益效果时，该增益效果层数翻倍。芃芃的星鸣技伤害倍率提高8%。"},
 		{Name: "刚中带柔", Description: "芃芃施放强化星鸣技后，全队火属性与地属性伤害提高8%，持续24秒。"},

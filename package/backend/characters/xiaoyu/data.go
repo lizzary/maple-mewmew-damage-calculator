@@ -38,7 +38,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2380, 352, 112, 462, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "星河映双影", Description: "重击每击额外获得3点缘结值，结缘期间伤害提高20%。"},
 		{Name: "心有千千结", Description: "星携技后获得满层玉未央和1枚风印记，玉未央每层攻击力增幅提升至12%。"},

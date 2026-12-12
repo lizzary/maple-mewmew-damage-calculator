@@ -54,26 +54,27 @@ type Cast struct {
 
 // EffectRecord is one buff instance. EndMS stays nil while it outlives the run.
 type EffectRecord struct {
-	Requires     combat.TargetCondition `json:"requires,omitempty"`
-	Status       combat.TargetCondition `json:"status,omitempty"`
-	ID           int                    `json:"id"`
-	Key          string                 `json:"key"`
-	Name         string                 `json:"name"`
-	Slot         int                    `json:"slot"`
-	Target       string                 `json:"target"`
-	TargetSlot   int                    `json:"targetSlot,omitempty"`
-	Linger       bool                   `json:"linger,omitempty"`
-	StartMS      int                    `json:"startMs"`
-	EndMS        *int                   `json:"endMs"`
-	End          string                 `json:"end,omitempty"` // expire, remove or replace
-	DurationMS   int                    `json:"durationMs,omitempty"`
-	Element      string                 `json:"element,omitempty"`
-	OwnerElement string                 `json:"ownerElement,omitempty"`
-	ActionFilter combat.Action          `json:"actionFilter,omitempty"`
-	KiboOnly     bool                   `json:"kiboOnly,omitempty"`
-	PartnerOnly  bool                   `json:"partnerOnly,omitempty"`
-	Shield       float64                `json:"shield,omitempty"`
-	Modifiers    map[string]float64     `json:"modifiers,omitempty"`
+	Requires              combat.TargetCondition `json:"requires,omitempty"`
+	Status                combat.TargetCondition `json:"status,omitempty"`
+	ID                    int                    `json:"id"`
+	Key                   string                 `json:"key"`
+	Name                  string                 `json:"name"`
+	Slot                  int                    `json:"slot"`
+	Target                string                 `json:"target"`
+	TargetSlot            int                    `json:"targetSlot,omitempty"`
+	Linger                bool                   `json:"linger,omitempty"`
+	StartMS               int                    `json:"startMs"`
+	EndMS                 *int                   `json:"endMs"`
+	End                   string                 `json:"end,omitempty"` // expire, remove or replace
+	DurationMS            int                    `json:"durationMs,omitempty"`
+	Element               string                 `json:"element,omitempty"`
+	OwnerElement          string                 `json:"ownerElement,omitempty"`
+	AlternateOwnerElement string                 `json:"alternateOwnerElement,omitempty"`
+	ActionFilter          combat.Action          `json:"actionFilter,omitempty"`
+	KiboOnly              bool                   `json:"kiboOnly,omitempty"`
+	PartnerOnly           bool                   `json:"partnerOnly,omitempty"`
+	Shield                float64                `json:"shield,omitempty"`
+	Modifiers             map[string]float64     `json:"modifiers,omitempty"`
 }
 
 // Frame is the observable state after everything scheduled at TimeMS resolved.
@@ -159,7 +160,7 @@ func (s *simulation) startRecord(e *effect) {
 		Requires: b.Requires, Status: b.Status,
 		ID: len(s.result.Effects) + 1, Key: b.Key, Name: b.Name, Slot: e.source.slot, Target: b.Target,
 		TargetSlot: max(e.lingerSlot, b.TargetSlot), Linger: e.lingerSlot != 0, StartMS: s.now, DurationMS: b.DurationMS,
-		Element: b.Element, OwnerElement: b.OwnerElement, ActionFilter: b.Action, KiboOnly: b.KiboOnly, PartnerOnly: b.PartnerOnly, Modifiers: modifiers(b),
+		Element: b.Element, OwnerElement: b.OwnerElement, AlternateOwnerElement: b.AlternateOwnerElement, ActionFilter: b.Action, KiboOnly: b.KiboOnly, PartnerOnly: b.PartnerOnly, Modifiers: modifiers(b),
 	}
 	if e.grantsShield() {
 		record.Shield = b.Shield

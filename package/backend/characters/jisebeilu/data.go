@@ -51,7 +51,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2480, 600, 117, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "向您致以问候", Description: "星携技后架势破坏效率提高20%，持续15秒。星鸣技后可派生重击第三型。"},
 		{Name: "有什么可以帮您？", Description: "星携技、完美招架、星鸣技或派生重击命中后，雷属性伤害提高9%，受到伤害降低25%，持续15秒，至多3层。"},

@@ -1,6 +1,9 @@
 package yulinxuanlong
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/public"
+)
 
 type card struct{ stacks, expires int }
 
@@ -12,9 +15,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		const bonus = dragonBloodPercent / 100.0
-		ctx.Buff(combat.Buff{Key: "yulinxuanlong.blood", Name: "龙族血脉", Target: "self", KiboOnly: true,
-			Attack: bonus, Defense: bonus, HPBonus: bonus})
+		public.DragonBlood(ctx, "yulinxuanlong.blood")
 	case "kibo":
 		ctx.AddMarks("ice", iceMarks)
 		// 冰锥、冰束和引爆按单木桩全中，不产生奇波伤害事件。

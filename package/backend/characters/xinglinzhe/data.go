@@ -54,7 +54,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2420, 340, 119, 423, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{} // 星临者没有角色好感属性奖励。
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "共振分光", Description: "施放星鸣技或派生重击时，每击命中敌方时，自身恢复1点星决蓄能。星决技伤害倍率提高10%。"},
 		{Name: "寂海回澜", Description: "进入战斗后，每5秒恢复2点星决蓄能。施放星鸣技后，自身获得「星临时刻」效果：全属性伤害提高15%，持续24秒。"},

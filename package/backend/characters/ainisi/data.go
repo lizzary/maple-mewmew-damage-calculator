@@ -53,7 +53,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2700, 540, 121, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "浮云与咩呜狼", Description: "艾妮丝的星鸣技冷却时间减少16%，自身星鸣技提供的全队攻击力增幅提高至16%。", CooldownReduction: .16},
 		{Name: "西格尼侦探", Description: "艾妮丝施放星鸣技后，可派生重击第二型。以此方式派生的重击命中敌方后，使敌方受到的光属性伤害提高8%，持续24秒。"},

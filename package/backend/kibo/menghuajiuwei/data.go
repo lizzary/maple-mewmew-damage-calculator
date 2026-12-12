@@ -38,6 +38,6 @@ var Definition = public.Definition("menghuajiuwei", "梦华九尾", public.Activ
 	"extraFirePer100OverlimitPercent": {.2},
 	"extraFireCapPerBondPercent":      {extraFireCapPercent},
 	"fullBondsBonusPercent":           {fullBondsBonusPercent},
-	"burnChancePercent":               {10},
+	"burnChancePercent":               {public.BurnChancePercent},
 	"burnDamagePerSecondPercent":      {4},
 }, newCard, initialCandidates, flashCandidates, "引火体质", "缘聚")

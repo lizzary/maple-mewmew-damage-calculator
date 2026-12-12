@@ -49,7 +49,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2380, 352, 112, 462, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "标记", Description: "雷属性伤害提高25%。普攻第四、五段期间韧性提高。", Bonuses: []combat.Buff{{Element: "thunder", ElementalDamage: .25}}},
 		{Name: "劈割", Description: "造成超限伤害时，超限强度提高20%，持续15秒，并恢复3点星决蓄能。"},

@@ -43,6 +43,6 @@ var Definition = public.Definition("keruixia", "柯瑞夏", public.ActiveSkill{N
 	"extraDefensePer1000HPPercent": {.4, .5, .7, .8, .9},
 	"healKiboMaxHPPercentPerTick":  {.5, .6, .8, 1, 1.1},
 	"reviveKiboBaseHPPercent":      {30},
-	"selfGrowthPercentPerSecond":   {.6},
-	"selfGrowthCapPercent":         {24},
+	"selfGrowthPercentPerSecond":   {public.GrowthPerTickPercent},
+	"selfGrowthCapPercent":         {public.GrowthCapPercent},
 }, newCard, initialCandidates, flashCandidates, "黄金永恒", "光合叶片")

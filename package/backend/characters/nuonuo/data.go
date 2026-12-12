@@ -48,7 +48,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2460, 604, 117, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "硬邦邦", Description: "诺诺重击蓄力过程中以及施放重击时，自身受到的伤害降低20%。重击的伤害倍率提高20%。"},
 		{Name: "沉甸甸", Description: "诺诺施放星携技后，获得2枚地印记，自身架势破坏效率提高20%，持续15秒。"},

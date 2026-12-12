@@ -50,7 +50,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2700, 540, 121, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "祖灵啊，请回应我", Description: "智慧之灵在场20秒，召唤时全队暴击伤害提高20%，持续24秒。"},
 		{Name: "借我片刻的力量", Description: "重击期间受到伤害降低70%。星携技治疗主控角色时为其恢复5点星决蓄能。"},

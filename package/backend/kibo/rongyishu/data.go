@@ -13,11 +13,10 @@ import (
 )
 
 const (
-	orbs                   = 5
-	orbDurationMS          = 10_000
-	thunderMarksConsumed   = 1
-	overlimitHits          = 1
-	kiboSkillDamagePercent = 80
+	orbs                 = 5
+	orbDurationMS        = 10_000
+	thunderMarksConsumed = 1
+	overlimitHits        = 1
 )
 
 var initialCandidates = []string{
@@ -41,5 +40,5 @@ var Definition = public.Definition("rongyishu", "绒翼鼠", public.ActiveSkill{
 	"orbDurationMs":                 {orbDurationMS},
 	"thunderMarksConsumed":          {thunderMarksConsumed},
 	"overlimitHits":                 {overlimitHits},
-	"kiboSkillDamagePercent":        {kiboSkillDamagePercent},
+	"kiboSkillDamagePercent":        {public.FurSkillDamagePercent},
 }, newCard, initialCandidates, flashCandidates, "温暖绒毛")

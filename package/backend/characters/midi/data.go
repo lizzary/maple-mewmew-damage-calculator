@@ -49,7 +49,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2420, 340, 119, 423, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "翅膀感受微风", Description: "拥有「蓄电」效果时施放蓄力重击第三段，每有1支箭矢命中敌方，使自身额外恢复2点星决蓄能。米蒂的星鸣技伤害倍率提高8%。"},
 		{Name: "心脏砰砰直跳", Description: "米蒂施放星携技命中敌方后，使敌方受到的雷属性伤害提高15%，持续24秒。"},

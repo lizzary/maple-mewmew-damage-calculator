@@ -19,7 +19,7 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	case "kibo":
 		if ctx.ConsumeMarks("thunder", thunderMarksConsumed) > 0 {
 			// 十层触电直接触发麻痹；木桩没有可被打断的动作。
-			ctx.Buff(combat.Buff{Key: "dianlingou.paralysis", Name: "麻痹", Target: "enemy", DurationMS: paralysisDurationMS})
+			ctx.Buff(combat.Buff{Key: "dianlingou.paralysis", Name: "麻痹", Target: "enemy", Status: combat.ParalyzedTarget, DurationMS: paralysisDurationMS})
 		}
 	}
 }

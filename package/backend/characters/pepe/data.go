@@ -57,7 +57,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2480, 600, 117, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "抱竹吐纳", Description: "星鸣技命中后，目标防御力降低20%，自身攻击力提高20%，持续10秒。"},
 		{Name: "松心调气", Description: "星携技后获得阴阳聚气，并提高20%暴击率，持续10秒。"},

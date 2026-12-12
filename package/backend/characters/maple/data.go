@@ -64,7 +64,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2420, 344, 119, 416, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "欢呼！旅程的起点", Description: "「喵喵连击」效果持续时间延长至24秒，且切换主控角色时可继承该效果。「喵喵连击」效果造成的真实伤害提高50%。"},
 		{Name: "雀跃！梦幻的舞台", Description: "获得「喵喵连击」效果的角色攻击力提高，增幅为枫糖自身攻击力的8%。敌方受到「喵喵连击」效果造成的真实伤害时，额外受到1次枫糖自身攻击力250%的真实伤害，10秒内至多触发1次。"},

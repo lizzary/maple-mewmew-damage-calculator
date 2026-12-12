@@ -118,7 +118,7 @@ func (s *simulation) hasTargetCondition(cond combat.TargetCondition) bool {
 		return true
 	}
 	for _, e := range s.buffs {
-		if e.Target == "enemy" && e.Status == cond {
+		if e.Target == "enemy" && (e.Status == cond || cond == combat.DOTTarget && e.Status == combat.WoundTarget) {
 			return true
 		}
 	}
@@ -135,7 +135,7 @@ func (e *effect) applies(a *actor) bool {
 	if e.TargetSlot != 0 && e.TargetSlot != a.slot {
 		return false
 	}
-	if e.OwnerElement != "" && !a.HasElement(e.OwnerElement) {
+	if e.OwnerElement != "" && !a.HasElement(e.OwnerElement) && (e.AlternateOwnerElement == "" || !a.HasElement(e.AlternateOwnerElement)) {
 		return false
 	}
 	if e.lingerSlot != 0 {

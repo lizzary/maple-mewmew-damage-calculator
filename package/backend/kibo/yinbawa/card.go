@@ -1,8 +1,12 @@
 package yinbawa
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/factor"
+)
 
 type card struct {
+	performer     factor.Stacks
 	energyPerTick float64
 	performance   int
 }
@@ -17,9 +21,10 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	ctx.AddMarks("wind", 1)
 	// 场上友方取施放瞬间的主控，本模型中即音霸蛙的携带者。
+	stacks := c.performer.Add(ctx.Now(), performerMaxStacks, performerDurationMS)
 	ctx.Buff(combat.Buff{
 		Key: "yinbawa.performer", Name: "音霸蛙·演奏家", Target: "self",
-		Attack: performerAttackPercent / 100.0, DurationMS: performerDurationMS,
+		Attack: stacks * performerAttackPercent / 100, DurationMS: performerDurationMS,
 	})
 	// 同一只音霸蛙重新开始演奏时，以新节拍为准。
 	c.performance++

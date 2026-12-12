@@ -65,6 +65,9 @@ func (g Gear) EffectiveKiboCooldownMS() int {
 // have their own signal and cooldown, and are not player inputs.
 const KiboSkill = "kiboSkill"
 
+// KiboEnd follows all synchronous effects of a successful signature cast.
+const KiboEnd = "kiboEnd"
+
 // Each attachment receives team events with its owner's context. A set bonus
 // can inspect the complete build on equip and respond to later hit/switch events.
 // Optional precisionDefense, perfectParry and movingShot events belong to the
@@ -77,7 +80,7 @@ type Signal struct {
 	Name       string
 	Damage     float64
 	CritChance float64 // probability of an ordinary critical hit, zero on true/overlimit hits
-	Count      int     // marks gained/consumed, or connected counter/moving-shot hits
+	Count      int     // marks gained/consumed or connected hits when known
 	Element    string  // resolved damage element on hit
 	Overlimit  bool
 	True       bool  // true damage cannot retrigger on-hit follow-ups

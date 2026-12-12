@@ -1,6 +1,9 @@
 package laji
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/public"
+)
 
 type card struct{ vulnerability float64 }
 
@@ -11,7 +14,7 @@ func newCard(level int) combat.Attachment {
 func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	switch sig.Kind {
 	case "markGain":
-		ctx.RestoreKiboEnergy(float64(sig.Count)*kiboEnergyPerMarkGain, 0)
+		public.Pattern(ctx, sig)
 	case "kibo":
 		if sig.Slot == ctx.Slot() {
 			ctx.Buff(combat.Buff{Key: "laji.fire", Name: "燃尽了", Target: "enemy", Element: "fire",

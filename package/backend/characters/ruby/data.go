@@ -47,7 +47,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2460, 604, 117, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "火焰在黎明前低语", Description: "消耗印记后短时间内强化普攻从第七段起算，暴击伤害提高20%，持续15秒。"},
 		{Name: "光与影交错的誓言", Description: "星决技末击命中后攻击力提高10%，持续30秒。每枚印记的无限弹药时间延长2秒。"},

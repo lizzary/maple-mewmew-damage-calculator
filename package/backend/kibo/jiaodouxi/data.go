@@ -12,6 +12,7 @@ import (
 )
 
 const (
+	bossAttackPercent = 10
 	baseAttackPercent = 1.5
 	durationMS        = 16000
 )
@@ -36,6 +37,6 @@ var Definition = public.Definition("jiaodouxi", "角斗蜥", public.ActiveSkill{
 	"baseAttackPercent":              {baseAttackPercent},
 	"extraAttackPer100AttackPercent": {0.2, 0.3, 0.4, 0.5, 0.5},
 	"extraAttackCapPercent":          extraAttackCap,
-	"kiboAttackAgainstBossPercent":   {10},
-	"kiboAttackAgainstBrokenPercent": {15},
+	"kiboAttackAgainstBossPercent":   {bossAttackPercent},
+	"kiboAttackAgainstBrokenPercent": {public.HunterAttackPercent},
 }, newCard, initialCandidates, flashCandidates, "角斗者", "资深猎手")

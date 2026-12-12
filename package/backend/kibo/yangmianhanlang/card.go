@@ -11,6 +11,6 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	// 裂伤可触发针对持续伤害目标的增益；撕裂之爪不产生角色伤害。
-	ctx.Buff(combat.Buff{Key: "yangmianhanlang.wound", Name: "裂伤", Target: "enemy", Status: combat.DOTTarget, DurationMS: woundDurationMS})
+	ctx.Buff(combat.Buff{Key: "yangmianhanlang.wound", Name: "裂伤", Target: "enemy", Status: combat.WoundTarget, DurationMS: woundDurationMS})
 	ctx.AddMarks("earth", earthMarks)
 }

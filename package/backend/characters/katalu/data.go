@@ -51,7 +51,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2700, 540, 121, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "弯角初露", Description: "因卡塔露技能获得的护盾，其持续时间变为永久。拥有因卡塔露技能获得的护盾时，架势破坏效率提高10%。"},
 		{Name: "蹄印轻踏", Description: "拥有因卡塔露技能获得的护盾时，主控角色伤害提高10%。"},

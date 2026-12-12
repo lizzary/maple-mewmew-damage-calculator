@@ -12,12 +12,9 @@ import (
 )
 
 const (
-	ticks                = 5
-	tickMS               = 2_000
-	shieldDurationMS     = 10_000
-	growthTickMS         = 1_000
-	growthPerTickPercent = 0.6
-	growthCapPercent     = 24
+	ticks            = 5
+	tickMS           = 2_000
+	shieldDurationMS = 10_000
 )
 
 var initialCandidates = []string{
@@ -39,7 +36,7 @@ var Definition = public.Definition("manyinhua", "蔓音花", public.ActiveSkill{
 	"ticks":                   {ticks},
 	"tickMs":                  {tickMS},
 	"shieldDurationMs":        {shieldDurationMS},
-	"growthTickMs":            {growthTickMS},
-	"growthPerTickPercent":    {growthPerTickPercent},
-	"growthCapPercent":        {growthCapPercent},
+	"growthTickMs":            {public.GrowthTickMS},
+	"growthPerTickPercent":    {public.GrowthPerTickPercent},
+	"growthCapPercent":        {public.GrowthCapPercent},
 }, newCard, initialCandidates, flashCandidates, "光合叶片")

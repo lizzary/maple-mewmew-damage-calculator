@@ -10,6 +10,14 @@ import (
 	"maple/kibo/public"
 )
 
+const (
+	maxNebulaStacks          = 10
+	nebulaDurationMS         = 12_000
+	chaosChancePercent       = 20
+	baseAttackPercent        = 1.5
+	partnerDarkDamagePercent = 14
+)
+
 var extraAttackCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
 var vulnerabilityPercent = []float64{0.8, 1, 1.2, 1.4, 1.6}
 
@@ -29,11 +37,11 @@ var Definition = public.Definition("xingyunyio", "星云伊欧", public.ActiveSk
 	"missileDamagePercent":     {77.3, 92.7, 115.9, 139.1, 154.6},
 	"vortexDamagePercent":      {773.1, 927, 1159.2, 1391.4, 1545.3},
 	"explosionDamagePercent":   {386.4, 463.7, 579.6, 695.6, 772.9},
-	"baseAttackPercent":        {1.5},
+	"baseAttackPercent":        {baseAttackPercent},
 	"extraAttackPer100Percent": {0.2, 0.3, 0.4, 0.5, 0.5},
 	"extraAttackCapPercent":    extraAttackCapPercent,
 	"vulnerabilityPercent":     vulnerabilityPercent,
-	"maxNebulaStacks":          {10},
-	"partnerDarkDamagePercent": {14},
-	"chaosChancePercent":       {20},
+	"maxNebulaStacks":          {maxNebulaStacks},
+	"partnerDarkDamagePercent": {partnerDarkDamagePercent},
+	"chaosChancePercent":       {chaosChancePercent},
 }, newCard, initialCandidates, flashCandidates, "幽暗氛围", "混沌星云")

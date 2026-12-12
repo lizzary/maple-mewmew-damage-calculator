@@ -47,7 +47,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2460, 604, 117, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "阿比咕噜噜", Description: "星携技后韧性提高1级，受到伤害降低80%，持续8秒。架势破坏效率提高20%。", Bonuses: []combat.Buff{{BreakEfficiency: .20}}},
 		{Name: "阿比扑过去", Description: "超限命中后星鸣技冷却减少3秒，伤害提高12%，持续10秒，15秒内至多触发1次。"},

@@ -40,18 +40,25 @@ type Stats struct {
 // Skill tables store display percentages (100 means 100%). The card
 // converts them into multipliers when it calls Hit.
 type Character struct {
-	ID         string               `json:"id"`
-	Name       string               `json:"name"`
-	Role       string               `json:"role"`
-	Element    string               `json:"element"`
-	Elements   []string             `json:"elements"`
-	Levels     map[int]Stats        `json:"levels"`
-	Ascensions []Ascension          `json:"ascensions"`        // indexed by rank, including the unascended build
-	Tunings    []Tuning             `json:"tunings,omitempty"` // one entry per unlock, starting at 1
-	Skills     map[string][]float64 `json:"skills"`
-	Resources  map[string]Resource  `json:"resources"`
-	BreakPower float64              `json:"breakPower"`
-	New        func(Build) Card     `json:"-"`
+	ID           string               `json:"id"`
+	Name         string               `json:"name"`
+	Role         string               `json:"role"`
+	Element      string               `json:"element"`
+	Elements     []string             `json:"elements"`
+	Levels       map[int]Stats        `json:"levels"`
+	Favorability FavorabilityBonus    `json:"favorability"`
+	Ascensions   []Ascension          `json:"ascensions"`        // indexed by rank, including the unascended build
+	Tunings      []Tuning             `json:"tunings,omitempty"` // one entry per unlock, starting at 1
+	Skills       map[string][]float64 `json:"skills"`
+	Resources    map[string]Resource  `json:"resources"`
+	BreakPower   float64              `json:"breakPower"`
+	New          func(Build) Card     `json:"-"`
+}
+
+// FavorabilityBonus holds the character's cumulative base stat gains at max favorability.
+type FavorabilityBonus struct {
+	HP     float64 `json:"hp"`
+	Attack float64 `json:"attack"`
 }
 
 // Tuning is an incremental unlock. Flat stats join the base panel; permanent
@@ -144,9 +151,11 @@ type Resource struct {
 type TargetCondition string
 
 const (
-	BrokenTarget TargetCondition = "broken"
-	FrozenTarget TargetCondition = "frozen"
-	DOTTarget    TargetCondition = "dot"
+	BrokenTarget    TargetCondition = "broken"
+	FrozenTarget    TargetCondition = "frozen"
+	ParalyzedTarget TargetCondition = "paralyzed"
+	DOTTarget       TargetCondition = "dot"
+	WoundTarget     TargetCondition = "wound" // also counts as a damage-over-time status
 )
 
 type Buff struct {
@@ -168,6 +177,7 @@ type Buff struct {
 	Action                                   Action  // restrict damage and toughness bonuses to a direct action
 	Element                                  string  // optional filter on damage element
 	OwnerElement                             string  // optional filter on character affinity
+	AlternateOwnerElement                    string  // optional second affinity; a dual match still receives only one effect
 	DurationMS                               int
 	Damage, Attack, Vulnerability, Overlimit float64 // additive fractions
 	OverlimitFlat                            float64 // static if Loadout, otherwise added after combat percentages

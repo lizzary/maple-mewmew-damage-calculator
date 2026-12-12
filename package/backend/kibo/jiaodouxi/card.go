@@ -1,6 +1,9 @@
 package jiaodouxi
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/public"
+)
 
 type card struct {
 	attack float64
@@ -11,8 +14,16 @@ func newCard(level int) combat.Attachment {
 }
 
 func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	// 角斗者与资深猎手只影响奇波自己的攻击。
-	if sig.Kind == "kibo" && sig.Slot == ctx.Slot() {
-		ctx.Buff(combat.Buff{Key: "jiaodouxi.attack", Name: "角斗重锤", Target: "self", KiboOnly: !ctx.HasElement("earth"), Attack: c.attack, DurationMS: durationMS})
+	if sig.Slot != ctx.Slot() {
+		return
+	}
+	switch sig.Kind {
+	case "equip":
+		public.VeteranHunter(ctx)
+		if ctx.TargetState().Boss {
+			ctx.Buff(combat.Buff{Key: "jiaodouxi.boss", Name: "角斗者", Target: "self", KiboOnly: true, Attack: bossAttackPercent / 100.0})
+		}
+	case "kibo":
+		public.BuffElementPair(ctx, "earth", combat.Buff{Key: "jiaodouxi.attack", Name: "角斗重锤", Attack: c.attack, DurationMS: durationMS})
 	}
 }

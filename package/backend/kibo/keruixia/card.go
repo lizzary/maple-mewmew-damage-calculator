@@ -1,16 +1,21 @@
 package keruixia
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/public"
+)
 
 type card struct {
 	attack, defense float64
 	field           int
+	growth          public.Photosynthesis
 }
 
 func newCard(skillLevel int) combat.Attachment {
 	return &card{attack: (baseAttackPercent + extraAttackCap[skillLevel-1]) / 100, defense: (baseDefensePercent + extraDefenseCap[skillLevel-1]) / 100}
 }
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	c.growth.OnEvent(ctx, sig, "keruixia.growth")
 	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
 		return
 	}
@@ -25,5 +30,5 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			}
 		})
 	}
-	// 黄金永恒需要搭档被击败；光合叶片只改变奇波自身面板。
+	// 黄金永恒需要搭档被击败。
 }

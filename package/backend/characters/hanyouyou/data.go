@@ -44,7 +44,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2420, 344, 119, 416, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "谜图指向", Description: "寒悠悠施放重击时，自身韧性效果提升1级。被引爆「焰火」的敌方，受到的火属性伤害提高12%，持续24秒。"},
 		{Name: "精密测算", Description: "寒悠悠的星鸣技可充能2次。星鸣技伤害倍率提高8%。"},

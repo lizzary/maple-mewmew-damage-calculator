@@ -1,10 +1,15 @@
 package sanjiaoxi
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/public"
+)
 
 type card struct{}
 
 func newCard(int) combat.Attachment { return card{} }
-
-// 砸地锤击与资深猎手只作用于三角蜥的攻击。
-func (card) OnEvent(combat.Context, combat.Signal) {}
+func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if sig.Kind == "equip" && sig.Slot == ctx.Slot() {
+		public.VeteranHunter(ctx)
+	}
+}

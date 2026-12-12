@@ -19,7 +19,8 @@ const (
 	durationMS            = 4_000
 )
 
-var extraWindDamageCapPercent = []float64{2.5, 3, 3.8, 4.5, 5}
+// 500125001 的三级上限为 377 基点，图鉴显示 3.8%。
+var extraWindDamageCapPercent = []float64{2.5, 3, 3.77, 4.5, 5}
 
 var initialCandidates = []string{
 	kaixinguo.ID, // 开心果

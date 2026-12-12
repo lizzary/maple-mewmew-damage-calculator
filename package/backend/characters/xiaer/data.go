@@ -46,7 +46,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2480, 600, 117, 0, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "立于誓言之下", Description: "重击第二型末段追加一次连击（1级200%攻击力）。重击暴击率提高10%。", Bonuses: []combat.Buff{{Action: combat.Heavy, CritRate: .10}}},
 		{Name: "佩戴忠诚之冠", Description: "获得勇毅时光属性伤害增幅提高10%，持续15秒。重击第二型伤害倍率提高15%。"},

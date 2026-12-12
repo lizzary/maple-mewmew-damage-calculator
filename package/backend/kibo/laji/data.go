@@ -14,7 +14,6 @@ import (
 const (
 	baseFireVulnerabilityPercent = 1.5
 	durationMS                   = 16_000
-	kiboEnergyPerMarkGain        = 1
 )
 
 var extraFireVulnerabilityCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
@@ -38,5 +37,5 @@ var Definition = public.Definition("laji", "辣鸡", public.ActiveSkill{Name: "�
 	"extraFireVulnerabilityPer100OverlimitPercent": {0.4, 0.5, 0.7, 0.8, 0.9},
 	"extraFireVulnerabilityCapPercent":             extraFireVulnerabilityCapPercent,
 	"durationMs":                                   {durationMS},
-	"kiboEnergyPerMarkGain":                        {kiboEnergyPerMarkGain},
+	"kiboEnergyPerMarkGain":                        {public.MarkEnergy},
 }, newCard, initialCandidates, flashCandidates, "聚能花纹")

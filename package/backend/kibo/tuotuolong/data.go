@@ -12,13 +12,13 @@ import (
 )
 
 const (
-	baseAttackPercent           = 1.8
+	baseAttackPercent           = 0.9
 	lightOverlimitDamagePercent = 22
 	durationMS                  = 8000
 )
 
 // 震地回响的生命换算部分在本版本按每级上限结算。表内百分数采用显示值。
-var extraAttackCap = []float64{12, 14.4, 18, 21.6, 24}
+var extraAttackCap = []float64{4.5, 5.4, 6.8, 8.1, 9}
 
 var initialCandidates = []string{
 	wenrou.ID, // 温柔
@@ -36,7 +36,7 @@ var flashCandidates = []string{
 var Definition = public.Definition("tuotuolong", "驮驮龙", public.ActiveSkill{Name: "震地回响", CooldownMS: 24_000}, "3星", map[string][]float64{
 	"maxLightDamagePercent":       {157.2, 188.7, 235.8, 282.9, 314.4},
 	"baseAttackPercent":           {baseAttackPercent},
-	"attackPer1000HPPercent":      {0.6, 0.8, 1, 1.2, 1.4},
+	"attackPer1000HPPercent":      {0.1, 0.1, 0.2, 0.2, 0.2},
 	"extraAttackCapPercent":       extraAttackCap,
 	"lightOverlimitDamagePercent": {lightOverlimitDamagePercent},
 }, newCard, initialCandidates, flashCandidates, "折光表皮")

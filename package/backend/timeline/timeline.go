@@ -168,6 +168,8 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		}
 		s.actors = append(s.actors, a)
 		a.resolveMissing()
+		a.stats.HP += d.Favorability.HP
+		a.stats.Attack += d.Favorability.Attack
 		rank := d.Ascensions[b.Ascension]
 		a.stats.HP += rank.HP
 		a.stats.Attack += rank.Attack
@@ -297,7 +299,12 @@ func (s *simulation) step(input Input) error {
 		a.event("kibo", name, 0)
 		a.cast(combat.Kibo, combat.Kibo, name, a.now)
 		a.resolvingAction = combat.Kibo
-		s.broadcast(combat.Signal{Kind: "kibo", Slot: a.slot, Action: combat.Kibo, Name: name, Build: a.build})
+		sig := combat.Signal{Kind: "kibo", Slot: a.slot, Action: combat.Kibo, Name: name, Build: a.build}
+		s.broadcast(sig)
+		if a.build.Kibo != nil {
+			sig.Kind = combat.KiboEnd
+			a.notify(sig)
+		}
 		a.resolvingAction = ""
 		return nil
 	case combat.Light, combat.Heavy, combat.E, combat.Q:

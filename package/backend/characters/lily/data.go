@@ -52,7 +52,10 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2420, 344, 119, 416, 11, 11, 11, 11),
 }
 
+var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
+
 var Definition = combat.Character{
+	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "巡礼初誓", Description: "「意志」效果的持续时间变为永久。「意志」效果触发精准防御或完美招架时，敌方受到的风属性伤害提高15%，持续15秒。"},
 		{Name: "随风绒羽", Description: "莉莉施放星携技后，额外使全队造成的风属性伤害提高15%，持续15秒。"},

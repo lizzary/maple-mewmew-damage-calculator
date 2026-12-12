@@ -11,6 +11,11 @@ import (
 	"maple/kibo/public"
 )
 
+const (
+	attackPerHitPercent = 1.8
+	maxAttackStacks     = 20
+)
+
 var initialCandidates = []string{
 	mengmengtianxin.ID, // 萌萌甜心
 }
@@ -26,8 +31,8 @@ var flashCandidates = []string{
 
 var Definition = public.Definition("sirong", "丝绒", public.ActiveSkill{Name: "绒心光线", CooldownMS: 24_000}, "9星", map[string][]float64{
 	"maxLightDamagePercent":   {1759.2, 2110.8, 2638.8, 3166.4, 3518},
-	"kiboAttackPerHitPercent": {1.8},
-	"maxAttackStacks":         {20},
-	"kiboSkillDamagePercent":  {80},
-	"kiboEnergyPerMarkGain":   {1},
+	"kiboAttackPerHitPercent": {attackPerHitPercent},
+	"maxAttackStacks":         {maxAttackStacks},
+	"kiboSkillDamagePercent":  {public.FurSkillDamagePercent},
+	"kiboEnergyPerMarkGain":   {public.MarkEnergy},
 }, newCard, initialCandidates, flashCandidates, "温暖绒毛", "聚能花纹")

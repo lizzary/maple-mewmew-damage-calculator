@@ -13,10 +13,10 @@ import (
 )
 
 const (
-	burnChancePercent        = 10
+	burnChancePercent        = public.BurnChancePercent
 	burnDamagePerTickPercent = 4
 	burnTickMS               = 1_000
-	burnDurationMS           = 16_000
+	burnDurationMS           = public.BurnDurationMS
 )
 
 var initialCandidates = []string{
