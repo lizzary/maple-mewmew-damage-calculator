@@ -1,14 +1,17 @@
 package calmseas
 
-import "maple/combat"
-
-const (
-	attackPercent = 4.5
-	damagePercent = 4.5
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10252, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10252, skill 1901280 (stars 1–5, in percent).
+var (
+	attackPercent = []float64{4.5, 5.63, 6.75, 7.88, 9}
+	damagePercent = []float64{4.5, 5.63, 6.75, 7.88, 9}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "calmseas", Name: "今日风平浪静", Rarity: "紫色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 53, Defense: 13, HP: 301, AttackBonus: 0.0252},
@@ -24,8 +27,7 @@ var Definition = combat.Gear{
 		100: {Attack: 445, Defense: 112, HP: 2520, AttackBonus: 0.168},
 	},
 	Skills: map[string][]float64{
-		"attackPercent": {attackPercent},
-		"damagePercent": {damagePercent},
+		"attackPercent": attackPercent,
+		"damagePercent": damagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

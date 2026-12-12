@@ -49,6 +49,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "硬邦邦", Description: "诺诺重击蓄力过程中以及施放重击时，自身受到的伤害降低20%。重击的伤害倍率提高20%。"},
+		{Name: "沉甸甸", Description: "诺诺施放星携技后，获得2枚地印记，自身架势破坏效率提高20%，持续15秒。"},
+		{Name: "明晃晃", Description: "破韧值提高40点，架势破坏效率提高6%。", BreakPower: 40, Bonuses: []combat.Buff{{BreakEfficiency: .06}}},
+		{Name: "亮晶晶", Description: "诺诺施放重击第三段蓄力攻击时，星鸣技冷却时间减少1秒，重击伤害提高15%，持续15秒。"},
+		{Name: "黄澄澄", Description: "攻击力提高40点，能量回复增幅提高4%。", Attack: 40, Bonuses: []combat.Buff{{EnergyRecharge: .04}}},
+		{Name: "金灿灿", Description: "诺诺造成一次超限伤害后，全队攻击力提高5%，持续24秒，可叠加3层。"},
+	},
 	Ascensions: ascensions,
 	ID:         "nuonuo", Name: "诺诺", Role: "破坏", Element: "earth", Elements: []string{"earth"},
 	Levels: levels, Skills: skills, BreakPower: 770,
@@ -66,5 +74,7 @@ var Definition = combat.Character{
 		"heavyBreak": {ToughnessRatio: .9636 - .3366},
 		"qBreak":     {ToughnessRatio: 3.0931 - .2145},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

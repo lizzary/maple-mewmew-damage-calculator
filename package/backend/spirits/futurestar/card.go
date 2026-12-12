@@ -3,6 +3,7 @@ package futurestar
 import "maple/combat"
 
 type card struct {
+	grade   int
 	stacks  int
 	expires int
 }
@@ -20,6 +21,6 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	c.expires = ctx.Now() + durationMS
 	ctx.Buff(combat.Buff{
 		Key: "futurestar.attack", Name: "未来之星", Target: "team",
-		Attack: float64(c.stacks) * attackPercent / 100, DurationMS: durationMS,
+		Attack: float64(c.stacks) * attackPercent[c.grade] / 100, DurationMS: durationMS,
 	})
 }

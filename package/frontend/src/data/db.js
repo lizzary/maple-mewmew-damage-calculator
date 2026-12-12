@@ -1,17 +1,19 @@
-// Browser storage for team history and favorites: one IndexedDB database on this
-// device, never sent anywhere. `history` and `favorites` hold the light entries the
-// lists show; `results` holds each entry's full simulation result under the entry's
-// ID, gzip-compressed where the browser can (a run's frames shrink about tenfold).
+// Browser storage for team history, favorites and character loadouts: one IndexedDB
+// database on this device, never sent anywhere. `history` and `favorites` hold the
+// light entries the lists show; `results` holds each entry's full simulation result
+// under the entry's ID, gzip-compressed where the browser can (a run's frames shrink
+// about tenfold). `loadouts` holds each character's last loadout, keyed by character ID.
 //
 // Both storages here share one interface:
-//   list(store)      every record of 'history' or 'favorites'
+//   list(store)      every record of a store
 //   keys(store)      the IDs in a store
 //   result(id)       the result saved for an entry, or null
 //   apply(changes)   [{store, put: record} | {store, remove: id} | {store, clear: true}]
 //                    in one transaction; a result is put as {id, result}
 const NAME = 'maple-mewmew';
-const VERSION = 1;
-const STORES = ['history', 'favorites', 'results'];
+// Version 2 added `loadouts`; opening the database creates whichever stores it lacks.
+const VERSION = 2;
+const STORES = ['history', 'favorites', 'results', 'loadouts'];
 
 const request = (req) =>
   new Promise((resolve, reject) => {

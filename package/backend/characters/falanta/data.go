@@ -27,7 +27,9 @@ var skills = map[string][]float64{
 	"heavy":  {100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210},
 	"e":      {225, 248, 270, 293, 315, 338, 360, 383, 405, 428, 450, 473},
 	"q":      {1110, 1221, 1332, 1443, 1554, 1665, 1776, 1887, 1998, 2109, 2220, 2331},
-	"entry":  {185, 204, 222, 241, 259, 278, 296, 315, 333, 352, 370, 389},
+	// 111001577：成功消耗两枚同色印记后获得的架势破坏效率。
+	"qBreakEfficiency": {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
+	"entry":            {185, 204, 222, 241, 259, 278, 296, 315, 333, 352, 370, 389},
 }
 
 // CN_PC_3217420 hero 111001, numeric.ranks. Each row includes the five runes of
@@ -49,6 +51,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "风起，羽翼展开", Description: "星鸣技或星决技后20秒内必定触发追击，至多6次。追击伤害倍率提高20%。"},
+		{Name: "孤鹰穿越峡谷", Description: "追击命中获得自身生命值10%的护盾，10秒内至多触发1次，重复获取刷新护盾值。持盾期间架势破坏效率提高20%。"},
+		{Name: "于夜色中沉思", Description: "攻击力+50，破韧值+50，架势破坏效率+8%。", Attack: 50, BreakPower: 50, Bonuses: []combat.Buff{{BreakEfficiency: .08}}},
+		{Name: "锋刃被风雕琢", Description: "星决技命中后使敌方受到伤害提高15%，持续24秒。"},
+		{Name: "沉默的誓言", Description: "攻击力+50，防御穿透+4%，风属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{DefensePenetration: .04}, {Element: "wind", ElementalDamage: .08}}},
+		{Name: "霍克加尔的决心", Description: "超限命中使敌方受到的对应属性伤害提高4%，持续20秒，至多5层，每层独立计时。"},
+	},
 	Ascensions: ascensions,
 	ID:         "falanta", Name: "法兰塔", Role: "破坏", Element: "wind", Elements: []string{"wind", "thunder"},
 	Levels: levels, Skills: skills, BreakPower: 770,
@@ -70,5 +80,7 @@ var Definition = combat.Character{
 		"qBreak":      {EnergyGain: 0, ToughnessRatio: 3.4821},
 		"entry":       {EnergyGain: 4.4093, ToughnessRatio: 1.1081},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}
+	},
 }

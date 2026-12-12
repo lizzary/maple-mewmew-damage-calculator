@@ -53,6 +53,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "巡礼初誓", Description: "「意志」效果的持续时间变为永久。「意志」效果触发精准防御或完美招架时，敌方受到的风属性伤害提高15%，持续15秒。"},
+		{Name: "随风绒羽", Description: "莉莉施放星携技后，额外使全队造成的风属性伤害提高15%，持续15秒。"},
+		{Name: "坚韧心盾", Description: "攻击力提高40点，能量回复增幅提高4%。", Attack: 40, Bonuses: []combat.Buff{{EnergyRecharge: .04}}},
+		{Name: "天翔光耀", Description: "「意志」效果触发精准防御或完美招架时，使主控角色的攻击力提高10%，持续24秒。莉莉的星鸣技伤害倍率提高20%。"},
+		{Name: "皇家决意", Description: "防御力提高50点，生命值提高600点。", Defense: 50, HP: 600},
+		{Name: "永恒盟约", Description: "「意志」效果触发精准防御或完美招架时，提供的增益效果获得强化，攻击力提高至15%。莉莉的星鸣技伤害倍率提高20%。"},
+	},
 	Ascensions: ascensions,
 	ID:         "lily", Name: "莉莉", Role: "增幅", Element: "wind", Elements: []string{"wind"},
 	Levels: levels, Skills: skills,
@@ -65,6 +73,6 @@ var Definition = combat.Character{
 		"exit": {EnergyGain: 0, ToughnessRatio: 0},
 	},
 	New: func(build combat.Build) combat.Card {
-		return &card{skillLevels: ascensions[build.Ascension].SkillLevels}
+		return &card{tuning: build.Tuning, skillLevels: ascensions[build.Ascension].SkillLevels}
 	},
 }

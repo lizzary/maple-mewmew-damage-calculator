@@ -5,10 +5,12 @@ import { elementLabel, roleLabel, statLabel } from '../../../data/labels.js';
 import { memberSkills } from '../../../data/team.js';
 import { teamActions } from '../../../bridge/session.js';
 import { LevelRuler } from '../../kit/LevelRuler.jsx';
+import { Segmented } from '../../kit/Segmented.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { SearchField } from '../../kit/Bits.jsx';
 import { ElementIcon, RoleIcon } from '../../icons/ElementIcon.jsx';
-import { Block, FilterChips, Locked, StatGrid } from './editorParts.jsx';
+import { Block, FilterChips, Moving, StatGrid } from './editorParts.jsx';
+import { TuningNodes } from './Tuning.jsx';
 import { rankIncrement } from './values.js';
 import styles from './CharacterTab.module.css';
 
@@ -44,6 +46,7 @@ export function CharacterTab({ position, member, catalog, team }) {
               ))}
             </div>
           </Block>
+          {character.tunings.length > 0 && <Tuning position={position} member={member} character={character} />}
         </>
       )}
       <Block title={character ? t('editor.character') : t('editor.chooseCharacter')}>
@@ -57,7 +60,7 @@ export function CharacterTab({ position, member, catalog, team }) {
 function Rank({ position, member, character }) {
   const entry = ascensionAt(character, member.ascension);
   return (
-    <Block title={t('editor.rank')} aside={<Locked label={t('editor.tuning')} value="0" hint={t('editor.tuningLocked')} />}>
+    <Block title={t('editor.rank')}>
       <LevelRuler values={character.ranks} value={member.ascension} onChange={(rank) => teamActions.setAscension(position, rank)} label={t('editor.rank')} format={(v) => t('editor.rankValue', { n: v })} accent="var(--bell)" />
       <StatGrid rows={RANK_FIELDS.map((field) => ({ key: field, label: statLabel(field), value: rankIncrement(field, entry[field]) }))} columns={4} />
     </Block>
@@ -65,28 +68,36 @@ function Rank({ position, member, character }) {
 }
 
 /**
- * Which way a value last moved, 'up' or 'down'; null until it first changes, so
- * opening the editor plays nothing.
+ * The tuning (定弦): the number in the heading picks it directly, and so does each node,
+ * which also says what it adds.
  */
-function useMoved(value) {
-  const [seen, setSeen] = useState(value);
-  const [moved, setMoved] = useState(null);
-  if (value !== seen) {
-    setSeen(value);
-    setMoved(value > seen ? 'up' : 'down');
-  }
-  return moved;
+function Tuning({ position, member, character }) {
+  const set = (tuning) => teamActions.setTuning(position, tuning);
+  return (
+    <Block
+      title={t('editor.tuning')}
+      aside={
+        <Segmented
+          size="sm"
+          value={member.tuning}
+          onChange={set}
+          ariaLabel={t('editor.tuning')}
+          className={styles.tuningPicker}
+          options={[0, ...character.tunings.map((node) => node.level)].map((n) => ({ value: n, label: n }))}
+        />
+      }
+    >
+      <TuningNodes nodes={character.tunings} value={member.tuning} onChange={set} />
+    </Block>
+  );
 }
 
 /** A skill level the rank sets: read only, and it rises or settles as the rank moves it. */
 function SkillLevel({ level }) {
-  const moved = useMoved(level);
   return (
     <span className={styles.level}>
       <span className={styles.levelPrefix}>Lv.</span>
-      <span key={level} className={`${styles.levelValue} ${moved ? styles[moved] : ''}`}>
-        {level}
-      </span>
+      <Moving value={level} className={styles.levelValue} />
     </span>
   );
 }

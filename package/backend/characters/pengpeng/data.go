@@ -53,24 +53,42 @@ var ascensions = []combat.Ascension{
 	12: combat.NewAscension(5, 2420, 344, 119, 416, 11, 11, 11, 11),
 }
 
+// 第四段六轮的接触次数同时决定回能、削韧与四弦易伤。
+var flurryHits = [...]int{2, 5, 5, 5, 5, 8}
+
+func flurryResource(round int) combat.Resource {
+	n := float64(flurryHits[round-1])
+	return combat.Resource{EnergyGain: n * .2199, ToughnessRatio: n * .0541}
+}
+
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "左来右往", Description: "芃芃施放普攻第四段时，自身韧性效果提升1级。芃芃获得普攻第四段的被动增益效果时，该增益效果层数翻倍。芃芃的星鸣技伤害倍率提高8%。"},
+		{Name: "刚中带柔", Description: "芃芃施放强化星鸣技后，全队火属性与地属性伤害提高8%，持续24秒。"},
+		{Name: "虚中藏实", Description: "攻击力提高40点，能量回复增幅提高4%。", Attack: 40, Bonuses: []combat.Buff{{EnergyRecharge: .04}}},
+		{Name: "进退有度", Description: "芃芃普攻第四段每击命中敌方时，敌方受到的地属性伤害与火属性伤害提高2%，持续24秒，可叠加8层。"},
+		{Name: "动静结合", Description: "防御力提高50点，生命值提高600点。", Defense: 50, HP: 600},
+		{Name: "亦阴宜阳", Description: "芃芃的星决技最后一击命中敌方后，额外获得1枚地印记，并使自身攻击力提高15%，持续24秒。"},
+	},
 	Ascensions: ascensions,
 	ID:         "pengpeng", Name: "芃芃", Role: "增幅", Element: "fire", Elements: []string{"fire", "earth"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light12":     {EnergyGain: .73 + 3*.36, ToughnessRatio: .1833 + 3*.0888},
 		"light3":      {EnergyGain: 1.07, ToughnessRatio: .2666},
-		"flurry1":     {EnergyGain: 2 * .2199, ToughnessRatio: 2 * .0541},
-		"flurry2":     {EnergyGain: 5 * .2199, ToughnessRatio: 5 * .0541},
-		"flurry3":     {EnergyGain: 5 * .2199, ToughnessRatio: 5 * .0541},
-		"flurry4":     {EnergyGain: 5 * .2199, ToughnessRatio: 5 * .0541},
-		"flurry5":     {EnergyGain: 5 * .2199, ToughnessRatio: 5 * .0541},
-		"flurry6":     {EnergyGain: 8 * .2199, ToughnessRatio: 8 * .0541},
+		"flurry1":     flurryResource(1),
+		"flurry2":     flurryResource(2),
+		"flurry3":     flurryResource(3),
+		"flurry4":     flurryResource(4),
+		"flurry5":     flurryResource(5),
+		"flurry6":     flurryResource(6),
 		"heavy":       {EnergyGain: 4 * .36, ToughnessRatio: .358},
 		"heavyFollow": {EnergyGain: 5 * .5699, ToughnessRatio: 5 * .1433},
 		"e":           {EnergyGain: 9 * .7599, ToughnessRatio: 1.6992},
 		"q":           {ToughnessRatio: 2.6829},
 		"exit":        {EnergyGain: 4 * .31, ToughnessRatio: .308},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

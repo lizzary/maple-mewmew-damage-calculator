@@ -50,6 +50,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "翅膀感受微风", Description: "拥有「蓄电」效果时施放蓄力重击第三段，每有1支箭矢命中敌方，使自身额外恢复2点星决蓄能。米蒂的星鸣技伤害倍率提高8%。"},
+		{Name: "心脏砰砰直跳", Description: "米蒂施放星携技命中敌方后，使敌方受到的雷属性伤害提高15%，持续24秒。"},
+		{Name: "一跃，腾空", Description: "攻击力提高40点，能量回复增幅提高4%。", Attack: 40, Bonuses: []combat.Buff{{EnergyRecharge: .04}}},
+		{Name: "飞越迷雾", Description: "米蒂施放星决技后，大幅缩短下次重击的蓄力时间。下次施放蓄力重击后，全队超限强度提高15%，持续24秒。"},
+		{Name: "翻转俯冲", Description: "防御力提高50点，生命值提高600点。", Defense: 50, HP: 600},
+		{Name: "向着天边飞去", Description: "拥有「蓄电」效果时，自身雷属性伤害提高20%。"},
+	},
 	Ascensions: ascensions,
 	ID:         "midi", Name: "米蒂", Role: "增幅", Element: "thunder", Elements: []string{"thunder"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -64,5 +72,7 @@ var Definition = combat.Character{
 		"q":            {ToughnessRatio: .4166*4 + .0925},
 		"exit":         {EnergyGain: .27 * 11, ToughnessRatio: .0681 * 11},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

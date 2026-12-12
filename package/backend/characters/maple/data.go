@@ -65,6 +65,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "欢呼！旅程的起点", Description: "「喵喵连击」效果持续时间延长至24秒，且切换主控角色时可继承该效果。「喵喵连击」效果造成的真实伤害提高50%。"},
+		{Name: "雀跃！梦幻的舞台", Description: "获得「喵喵连击」效果的角色攻击力提高，增幅为枫糖自身攻击力的8%。敌方受到「喵喵连击」效果造成的真实伤害时，额外受到1次枫糖自身攻击力250%的真实伤害，10秒内至多触发1次。"},
+		{Name: "回旋！对决的丝带", Description: "攻击力提高40点，能量回复增幅提高4%。", Attack: 40, Bonuses: []combat.Buff{{EnergyRecharge: .04}}},
+		{Name: "喵呜！尾尖的旋律", Description: "枫糖施放星携技命中敌方后，使敌方受到的光属性伤害提高8%，持续24秒。"},
+		{Name: "闪耀！眸光的跳跃", Description: "防御力提高50点，生命值提高600点。", Defense: 50, HP: 600},
+		{Name: "握紧！星星的连结", Description: "枫糖每次施放星鸣技后，全队超限强度提高6%，持续20秒，可叠加2层。"},
+	},
 	Ascensions: ascensions,
 	ID:         "maple", Name: "枫糖", Role: "增幅", Element: "light", Elements: []string{"light", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -77,5 +85,7 @@ var Definition = combat.Character{
 		"q":     {EnergyGain: 0, ToughnessRatio: combat.Missing},
 		"exit":  {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}
+	},
 }

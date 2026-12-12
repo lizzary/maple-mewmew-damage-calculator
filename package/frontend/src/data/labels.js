@@ -5,6 +5,8 @@ export const elementLabel = (element) => tOr(`glossary.element.${element}`, elem
 export const roleLabel = (role) => (role ? tOr(`glossary.role.${role}`, role) : t('editor.passiveAny'));
 export const itemSlotLabel = (slot) => tOr(`glossary.itemSlot.${slot}`, slot);
 export const rarityLabel = (rarity) => tOr(`glossary.rarity.${rarity}`, rarity ?? '');
+/** The tier of a kibo factor: 卓越 / 优良 / 普通 for innate factors, 闪光 for flash ones. */
+export const factorTierLabel = (factor) => (factor.kind === 'flash' ? t('glossary.factorTier.flash') : tOr(`glossary.factorTier.${factor.rarity}`, factor.rarity ?? ''));
 /** "光属性伤害"; weapons whose element is "none" boost element-less hits instead. */
 export const elementBonusLabel = (element) => (element === 'none' ? t('editor.noElementBonus') : t('editor.elementBonus', { element: elementLabel(element) }));
 export const statLabel = (field) => tOr(`glossary.stat.${field}`, field);
@@ -42,7 +44,7 @@ export function characterSkillLabel(characterId, key) {
 
 // Which skill a table entry belongs to, for grouping in the codex.
 const GROUP_OVERRIDES = {
-  lanxiangzi: { coffin1: 'e', coffin2: 'e', coffin3: 'e', shock: 'e' },
+  lanxiangzi: { coffin1: 'e', coffin2: 'e', coffin3: 'e', shock: 'e', summonShock: 'e' },
   abi: { vulnerability: 'q' },
   luluka: { defense: 'normal', wisdomCrit: 'e', courageCrit: 'q', arrival: 'q', bite: 'q', tear: 'q', icicle: 'q' },
   midi: { hunted: 'normal', orb: 'normal' },
@@ -52,7 +54,7 @@ const GROUP_OVERRIDES = {
   xinglinzhe: { thrust: 'normal' },
   hanyouyou: { fireworks: 'other' },
   jisebeilu: { breakAttack: 'q' },
-  xiaer: { spear: 'normal' },
+  xiaer: { spear: 'normal', combo: 'normal' },
   moyin: { follow: 'normal' },
 };
 

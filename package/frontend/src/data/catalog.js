@@ -14,6 +14,8 @@ export const ITEM_RARITIES = ['金色', '紫色'];
 export const SKILL_KEYS = ['light', 'heavy', 'e', 'q', 'entry', 'exit'];
 /** Base stats a rank adds to, as increments over the same level at rank 0. */
 export const RANK_FIELDS = ['hp', 'attack', 'defense', 'overlimit'];
+/** Tiers of an innate kibo factor (先天因子), highest first. */
+export const FACTOR_RARITIES = ['卓越', '优良', '普通'];
 export const STAT_FIELDS = ['hp', 'attack', 'defense', 'overlimit', 'critRate', 'critDamage'];
 export const SPIRIT_FIELDS = ['hp', 'hpBonus', 'attack', 'attackBonus', 'defense', 'defenseBonus', 'overlimit', 'breakPower', 'critRate', 'critDamage'];
 export const ITEM_FIELDS = ['attackFlat', 'attackBonus', 'hp', 'hpBonus', 'attack', 'defense', 'defenseBonus', 'overlimit', 'overlimitCritRate', 'breakPower', 'critRate', 'critDamage', 'healingBonus', 'cooldownReduction', 'energyRecharge'];
@@ -69,6 +71,24 @@ function ascensionsOf(list) {
   }));
 }
 
+/**
+ * A character's tuning nodes (定弦), from 1. Tuning N applies the first N: their flat
+ * stats join the base panel and the rest of each node is the card's own mechanics.
+ */
+function tuningsOf(list) {
+  return (list ?? []).map((node, i) => ({ level: i + 1, name: node.name ?? '', description: node.description ?? '' }));
+}
+
+/**
+ * Kibo factors by ID. `kind` says which slot takes them, 'initial' (先天) or 'flash' (闪光);
+ * an innate factor also has its tier (`rarity`, one of FACTOR_RARITIES), flash factors none.
+ */
+function factorsOf(table, kind) {
+  return Object.fromEntries(
+    Object.values(table ?? {}).map((f) => [f.id, { id: f.id, kind, name: f.name, description: f.description ?? '', rarity: kind === 'initial' ? (f.rarity ?? null) : null }]),
+  );
+}
+
 /** Strip the per-hit suffix from the first light attack: "星喵舞步·轻击1" -> "星喵舞步". */
 export function familyName(actionName) {
   if (!actionName) return '';
@@ -91,6 +111,7 @@ export function buildCatalog(raw) {
         panels: numericKeys(c.levels),
         ascensions,
         ranks: ascensions.map((a) => a.rank),
+        tunings: tuningsOf(c.tunings),
         skills: c.skills ?? {},
         resources: c.resources ?? {},
         actions,
@@ -110,6 +131,8 @@ export function buildCatalog(raw) {
       role: s.role ?? '',
       levels: tiersOf(s.levels),
       panels: numericKeys(s.levels),
+      // Stars run from 1; each passive value is a list with one entry per star.
+      maxStars: s.maxStars || 1,
       skills: s.skills ?? {},
       portrait: spiritPortrait(s.id),
     }))
@@ -128,6 +151,10 @@ export function buildCatalog(raw) {
       levels: k.levelTiers ?? [],
       skillLevelBySource: k.skillLevelBySource ?? [1, 1, 1, 2, 3, 4, 5],
       skills: k.skills ?? {},
+      // The factors this kibo can have, by ID: one innate factor, the first unless another
+      // is chosen, and at most one flash factor.
+      initialCandidates: k.initialCandidates ?? [],
+      flashCandidates: k.flashCandidates ?? [],
       portrait: kiboPortrait(k.id),
     }))
     .sort((a, b) => b.stars - a.stars || collator.compare(a.name, b.name));
@@ -184,6 +211,8 @@ export function buildCatalog(raw) {
     kiboById: index(kibo),
     item: index(items),
     set: setIndex,
+    initialFactor: factorsOf(raw.initialFactors, 'initial'),
+    flashFactor: factorsOf(raw.flashFactors, 'flash'),
     target: raw.target ?? [],
     qualities: raw.qualities ?? [],
     affixCurves: raw.affixes ?? {},
@@ -208,6 +237,12 @@ export function skillLevelAt(character, rank, key) {
 export function kiboSkillLevel(kibo, sourceLevel, override) {
   if (override) return override;
   return kibo?.skillLevelBySource?.[sourceLevel ?? 0] ?? 1;
+}
+
+/** The factors a kibo can have in a slot, 'initial' or 'flash', in the order the game lists them. */
+export function factorChoices(kibo, slot, catalog) {
+  const [ids, table] = slot === 'initial' ? [kibo.initialCandidates, catalog.initialFactor] : [kibo.flashCandidates, catalog.flashFactor];
+  return ids.map((id) => table[id]).filter(Boolean);
 }
 
 /** Value at a tier in a per-level array; single-value arrays are constant. */

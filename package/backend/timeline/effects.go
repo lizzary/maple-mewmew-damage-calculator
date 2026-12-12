@@ -1,6 +1,7 @@
 package timeline
 
 import (
+	"maple/characters/dummy"
 	"maple/combat"
 	"slices"
 )
@@ -42,7 +43,10 @@ func (a *actor) RemoveBuff(key string) {
 func (a *actor) putEffect(b combat.Buff, lingerSlot int) *effect {
 	s := a.simulation
 	for i, e := range s.buffs {
-		if e.Key == b.Key && e.source == a && e.lingerSlot == lingerSlot && e.TargetSlot == b.TargetSlot {
+		if e.Key == b.Key && (e.source == a || b.Unique && e.Unique) && e.lingerSlot == lingerSlot && e.TargetSlot == b.TargetSlot {
+			if b.Unique && b.DurationMS == 0 && e.DurationMS == 0 {
+				return e
+			}
 			s.endRecord(e, "replace")
 			s.buffs = slices.Delete(s.buffs, i, i+1)
 			break
@@ -89,16 +93,45 @@ func (s *simulation) leaveField(outgoing *actor) {
 func (a *actor) HasElement(element string) bool {
 	return slices.Contains(a.def.Elements, element)
 }
+func (a *actor) BaseDefense() float64 {
+	return a.stats.Defense*(1+a.stats.DefenseBonus) + a.stats.DefenseFlat
+}
+
 func (a *actor) Defense() float64 {
-	bonus := a.stats.DefenseBonus
+	var bonus float64
 	for _, e := range a.buffs {
 		if !e.KiboOnly && e.applies(a) {
 			bonus += e.Defense
 		}
 	}
-	return a.stats.Defense * (1 + bonus)
+	return a.BaseDefense() * (1 + bonus)
 }
+func (e *effect) affects(a *actor, kibo bool) bool {
+	return (!e.KiboOnly || kibo) && (!e.PartnerOnly || !kibo) && e.applies(a)
+}
+
+func (s *simulation) hasTargetCondition(cond combat.TargetCondition) bool {
+	if cond == combat.BrokenTarget {
+		return s.result.Target.ToughnessMode == dummy.Broken
+	}
+	if cond == combat.DOTTarget && s.now < s.dotUntil {
+		return true
+	}
+	for _, e := range s.buffs {
+		if e.Target == "enemy" && e.Status == cond {
+			return true
+		}
+	}
+	return false
+}
+
 func (e *effect) applies(a *actor) bool {
+	if e.Requires != "" && !a.hasTargetCondition(e.Requires) {
+		return false
+	}
+	if e.KiboOnly && a.build.Kibo == nil {
+		return false
+	}
 	if e.TargetSlot != 0 && e.TargetSlot != a.slot {
 		return false
 	}
@@ -128,6 +161,10 @@ func (e *effect) applies(a *actor) bool {
 		return e.source == a
 	}
 }
+func (a *actor) HasActiveBuff(key string) bool {
+	return a.actors[a.active].HasBuff(key)
+}
+
 func (a *actor) HasBuff(key string) bool {
 	for _, e := range a.buffs {
 		if e.Key == key && e.applies(a) {
@@ -139,18 +176,9 @@ func (a *actor) HasBuff(key string) bool {
 func (a *actor) BaseOverlimit() float64 {
 	base := a.stats.Overlimit
 	for _, e := range a.buffs {
-		if e.applies(a) {
+		if e.Loadout && e.OverlimitFlat != 0 && e.applies(a) {
 			base += e.OverlimitFlat
 		}
 	}
 	return base
-}
-func (a *actor) overlimit() float64 {
-	var bonus float64
-	for _, e := range a.buffs {
-		if e.applies(a) {
-			bonus += e.Overlimit
-		}
-	}
-	return a.BaseOverlimit() * (1 + bonus)
 }

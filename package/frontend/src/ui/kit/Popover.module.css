@@ -22,8 +22,19 @@
   transition: background-color var(--t-fast) var(--ease-out);
 }
 
-.item:hover {
+.item:hover:not(:disabled) {
   background: var(--paper-2);
+}
+
+.item:disabled {
+  opacity: 0.45;
+}
+
+.rule {
+  display: block;
+  height: 1px;
+  margin: 4px 10px;
+  background: var(--line-1);
 }
 
 .itemIcon {
@@ -37,7 +48,7 @@
   flex: none;
 }
 
-.item:hover .itemIcon {
+.item:hover:not(:disabled) .itemIcon {
   background: var(--maple-100);
   color: var(--maple-700);
 }

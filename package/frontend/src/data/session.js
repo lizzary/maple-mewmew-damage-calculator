@@ -13,6 +13,8 @@ import { sampleSequence, sampleTeam } from './presets.js';
 import { loadSaved, saveLater } from './persist.js';
 import { startUpdates } from './updates.js';
 import * as Library from './library.js';
+import * as Loadouts from './loadouts.js';
+import * as Transfer from './transfer.js';
 
 const UNDO_LIMIT = 200;
 const PROBE_DELAY = 80;
@@ -25,7 +27,8 @@ export const session = createStore({
   history: { past: [], future: [] },
   composer: { status: 'idle', model: null, error: null },
   run: idleRun(0),
-  prefs: { autoRun: false, noticeSeen: false },
+  // itemColumns: 1 or 2 columns in the equipment pickers; null leaves it to the screen.
+  prefs: { autoRun: false, noticeSeen: false, itemColumns: null },
   // Saved teams that would not load; the interface says the configuration has expired.
   loadFailures: 0,
 });
@@ -68,13 +71,16 @@ export async function start() {
   if (saved?.prefs) patch({ prefs: { ...session.get().prefs, ...saved.prefs } });
   patch({ catalog: { status: 'loading', model: null, error: null } });
   try {
-    const model = buildCatalog(await api.catalog());
+    // Saved loadouts are read before the editor opens, so no character joins without theirs.
+    const [raw] = await Promise.all([api.catalog(), Loadouts.startLoadouts()]);
+    const model = buildCatalog(raw);
     patch({ catalog: { status: 'ready', model, error: null } });
     if (saved?.team) {
       const team = loadSavedTeam(saved.team, model);
       if (team) {
         const sequence = Seq.fromSaved(saved.sequence);
         patch({ team, sequence: { ...sequence, caret: Math.min(saved.caret ?? sequence.items.length, sequence.items.length) } });
+        adoptLoadouts(team, model);
         changed({ persist: false });
       } else {
         // The editor starts empty, and saving it puts it in place of the expired team.
@@ -82,7 +88,8 @@ export async function start() {
         changed();
       }
     } else {
-      patch({ team: sampleTeam(), sequence: sampleSequence() });
+      patch({ team: sampleTeam(model), sequence: sampleSequence() });
+      adoptLoadouts(session.get().team, model);
       changed();
       // The sample shown on a first visit was not run by the user: keep it out of the history.
       compute({ record: false });
@@ -101,8 +108,23 @@ export async function start() {
  */
 function loadSavedTeam(saved, catalog) {
   const team = Team.loadTeam(saved, catalog);
-  if (!team) session.set((s) => ({ ...s, loadFailures: s.loadFailures + 1 }));
+  if (!team) countLoadFailure();
   return team;
+}
+
+const countLoadFailure = () => session.set((s) => ({ ...s, loadFailures: s.loadFailures + 1 }));
+
+/**
+ * Members who arrive with a whole team (the saved session, the sample, a restored run,
+ * an imported file) become their character's saved loadout only where the character has
+ * no usable one yet: they never replace a loadout the user configured.
+ */
+function adoptLoadouts(team, catalog) {
+  if (!catalog) return;
+  for (const member of team.slots) {
+    const character = member && catalog.character[member.id];
+    if (character && !Team.loadLoadout(Loadouts.recall(member.id), character, catalog)) Loadouts.remember(member);
+  }
 }
 
 function persist() {
@@ -210,6 +232,13 @@ function editTeam(update) {
   const team = update(before);
   if (team === before) return;
   patch({ team });
+  // Every change to a member's loadout is saved for their character at once. Joining the
+  // team is not a change: a character arrives with their saved loadout, or with nothing
+  // set when it no longer loads, and that old record stays until something is set.
+  for (const member of team.slots) {
+    const was = member && before.slots.find((m) => m?.id === member.id);
+    if (was && was !== member) Loadouts.remember(member);
+  }
   changed();
 }
 
@@ -230,18 +259,26 @@ function reorder(order) {
 export const teamActions = {
   place: (position, characterId) => {
     const state = session.get();
-    const character = state.catalog.model?.character[characterId];
+    const catalog = state.catalog.model;
+    const character = catalog?.character[characterId];
     if (!character) return;
     const current = state.team.slots.findIndex((m) => m?.id === characterId);
     // Picking a member who already has a position swaps the two, like dragging.
     if (current >= 0 && current !== position) reorder(Team.swapOrder(current, position));
-    else editTeam((team) => Team.placeCharacter(team, position, character));
+    // A character comes back with the loadout they last had; without one that loads, with nothing set.
+    else editTeam((team) => Team.placeCharacter(team, position, character, Team.loadLoadout(Loadouts.recall(characterId), character, catalog)));
   },
   /** Rearrange all three positions at once: `order[newPosition] = oldPosition`. */
   reorder,
   /** Move one member to another position, shifting the ones in between. */
   move: (from, to) => reorder(Team.moveOrder(from, to)),
   remove: (position) => editTeam((team) => Team.removeMember(team, position)),
+  /** Clear everything set for a member, as if they had just joined; their saved loadout is cleared with it. */
+  clearConfig: (position) =>
+    editTeam((team) => {
+      const character = session.get().catalog.model?.character[team.slots[position]?.id];
+      return character ? Team.updateMember(team, position, () => Team.newMember(character)) : team;
+    }),
   update: (position, update) => editTeam((team) => Team.updateMember(team, position, update)),
   setLevel: (position, level) => editTeam((team) => Team.updateMember(team, position, { level })),
   /** A member's rank (临阶, 0 to 12): it sets their skill levels and adds to their base stats. */
@@ -250,18 +287,42 @@ export const teamActions = {
       const character = session.get().catalog.model?.character[team.slots[position]?.id];
       return character ? Team.updateMember(team, position, (m) => Team.setAscension(m, character, rank)) : team;
     }),
+  /** A member's tuning (定弦, 0 to 6): each step adds the next of the character's tuning nodes. */
+  setTuning: (position, tuning) =>
+    editTeam((team) => {
+      const character = session.get().catalog.model?.character[team.slots[position]?.id];
+      return character ? Team.updateMember(team, position, (m) => Team.setTuning(m, character, tuning)) : team;
+    }),
   setSpirit: (position, spiritId) =>
     editTeam((team) => {
       const spirit = spiritId && session.get().catalog.model?.spirit[spiritId];
       return Team.updateMember(team, position, (m) => ({ ...m, spirit: spirit ? Team.newSpirit(spirit) : null }));
     }),
   updateSpirit: (position, values) => editTeam((team) => Team.updateMember(team, position, (m) => (m.spirit ? { ...m, spirit: { ...m.spirit, ...values } } : m))),
+  /** The equipped spirit's stars, 1 to its most. */
+  setSpiritStars: (position, stars) =>
+    editTeam((team) =>
+      Team.updateMember(team, position, (m) => {
+        const spirit = m.spirit && session.get().catalog.model?.spirit[m.spirit.id];
+        const next = spirit ? Team.setSpiritStars(m.spirit, spirit, stars) : m.spirit;
+        return next === m.spirit ? m : { ...m, spirit: next };
+      }),
+    ),
   setKibo: (position, kiboId) =>
     editTeam((team) => {
       const kibo = kiboId && session.get().catalog.model?.kiboById[kiboId];
       return Team.updateMember(team, position, (m) => ({ ...m, kibo: kibo ? Team.newKibo(kibo) : null }));
     }),
   updateKibo: (position, values) => editTeam((team) => Team.updateMember(team, position, (m) => (m.kibo ? { ...m, kibo: { ...m.kibo, ...values } } : m))),
+  /** The equipped kibo's factor in a slot: 'initial' (one of its innate candidates) or 'flash' (one of its flash candidates, or null). */
+  setKiboFactor: (position, slot, factorId) =>
+    editTeam((team) =>
+      Team.updateMember(team, position, (m) => {
+        const kibo = m.kibo && session.get().catalog.model?.kiboById[m.kibo.id];
+        const next = kibo ? Team.setKiboFactor(m.kibo, kibo, slot, factorId) : m.kibo;
+        return next === m.kibo ? m : { ...m, kibo: next };
+      }),
+    ),
   setItem: (position, slot, itemId) =>
     editTeam((team) => {
       const item = itemId && session.get().catalog.model?.item[itemId];
@@ -276,7 +337,8 @@ export const teamActions = {
     ),
   setTarget: (values) => editTeam((team) => Team.setTarget(team, values)),
   loadSample: () => {
-    patch({ team: sampleTeam(), sequence: sampleSequence(), history: { past: [], future: [] } });
+    patch({ team: sampleTeam(session.get().catalog.model), sequence: sampleSequence(), history: { past: [], future: [] } });
+    adoptLoadouts(session.get().team, session.get().catalog.model);
     changed();
     compute();
   },
@@ -349,6 +411,49 @@ export const prefActions = {
     session.set((s) => ({ ...s, prefs: { ...s.prefs, noticeSeen: true } }));
     persist();
   },
+  /** Lay the equipment pickers out in 1 or 2 columns from now on. */
+  setItemColumns: (itemColumns) => {
+    session.set((s) => ({ ...s, prefs: { ...s.prefs, itemColumns } }));
+    persist();
+  },
+};
+
+// ---------------------------------------------------------------- team files
+
+/**
+ * Put the team and rotation of a team file in the editor. Resolves to {undo}, a function
+ * that brings back the editor as it was, or to {failure}: 'unreadable' when the file is
+ * not a team file, 'expired' when what it holds no longer loads (counted in
+ * `loadFailures`, like every saved team that does not load).
+ */
+async function importTeam(file) {
+  const catalog = session.get().catalog.model;
+  const data = catalog ? await Transfer.readTeamFile(file) : null;
+  if (!data) return { failure: 'unreadable' };
+  const loaded = Transfer.loadTeamFile(data, catalog);
+  if (!loaded) {
+    countLoadFailure();
+    return { failure: 'expired' };
+  }
+  const before = session.get();
+  patch({ team: loaded.team, sequence: loaded.sequence, history: { past: [], future: [] } });
+  adoptLoadouts(loaded.team, catalog);
+  changed();
+  return {
+    undo: () => {
+      patch({ team: before.team, sequence: before.sequence, history: before.history });
+      changed();
+    },
+  };
+}
+
+export const transferActions = {
+  /** The working team and rotation as a team file ({name, text}), or null while the team is empty. */
+  exportTeam: () => {
+    const { team, sequence, catalog } = session.get();
+    return catalog.model && !Team.isTeamEmpty(team) ? Transfer.teamFile(team, sequence, catalog.model) : null;
+  },
+  importTeam,
 };
 
 // ---------------------------------------------------------------- history and favorites
@@ -357,12 +462,13 @@ export const prefActions = {
  * Bring back a saved run: its team, its rotation and its result, without asking the
  * server again. Resolves to {undo}, a function that returns to what was there before,
  * or to {failure}: 'gone' when the entry or its result is no longer saved, 'expired'
- * when its team no longer loads.
+ * when its team no longer loads, or 'migration' if an older entry could not be upgraded.
  */
 async function restore(kind, id) {
   const catalog = session.get().catalog.model;
-  const loaded = catalog && (await Library.loadEntry(kind, id));
+  const loaded = catalog && (await Library.loadEntry(kind, id, catalog));
   if (!loaded) return { failure: 'gone' };
+  if (loaded.failure) return loaded;
   const { entry, result } = loaded;
   const team = loadSavedTeam(entry.team, catalog);
   if (!team) return { failure: 'expired' };
@@ -386,6 +492,7 @@ async function restore(kind, id) {
       origin: { kind, id, savedAt: entry.savedAt, name: entry.name ?? null },
     },
   }));
+  adoptLoadouts(team, catalog);
   changed();
   return {
     undo: () => {
@@ -418,7 +525,7 @@ export const libraryActions = {
     const entry = Library.library.get().history.find((e) => e.id === historyId);
     if (!entry) return null;
     if (Library.favoriteFor(entry.hash)) return Library.removeFavoritesOf(entry.hash);
-    await Library.favoriteHistoryEntry(historyId);
-    return null;
+    const favorite = await Library.favoriteHistoryEntry(historyId, undefined, session.get().catalog.model);
+    return favorite?.failure ? favorite : null;
   },
 };

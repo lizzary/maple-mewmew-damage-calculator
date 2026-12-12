@@ -1,14 +1,17 @@
 package training
 
-import "maple/combat"
-
-const (
-	lightDamagePercent = 25
-	heavyDamagePercent = 20
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Level tiers and grade-zero skill values from client soul essence 10021.
-var Definition = combat.Gear{
+// Soul essence 10021, skill 1901010 (stars 1–5, in percent).
+var (
+	lightDamagePercent = []float64{25, 31.25, 37.5, 43.75, 50}
+	heavyDamagePercent = []float64{20, 25, 30, 35, 40}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "training", Name: "修行中", Role: "爆发", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {HP: 417, Attack: 78, Defense: 19, CritDamage: 0.075},
@@ -24,8 +27,7 @@ var Definition = combat.Gear{
 		100: {HP: 3492, Attack: 650, Defense: 160, CritDamage: 0.5},
 	},
 	Skills: map[string][]float64{
-		"lightDamagePercent": {lightDamagePercent},
-		"heavyDamagePercent": {heavyDamagePercent},
+		"lightDamagePercent": lightDamagePercent,
+		"heavyDamagePercent": heavyDamagePercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

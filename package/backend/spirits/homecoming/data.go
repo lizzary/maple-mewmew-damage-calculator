@@ -1,13 +1,14 @@
 package homecoming
 
-import "maple/combat"
-
-const (
-	breakEfficiencyPercentPerStack = 3.4
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10101, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10101, skill 1900200 (stars 1–5, in percent).
+var breakEfficiencyPercentPerStack = []float64{3.4, 4.25, 5.1, 5.95, 6.8}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "homecoming", Name: "归来", Rarity: "紫色", Role: "破坏",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 13, HP: 322, BreakPower: 20},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 108, HP: 2700, BreakPower: 135},
 	},
 	Skills: map[string][]float64{
-		"breakEfficiencyPercentPerStack": {breakEfficiencyPercentPerStack},
+		"breakEfficiencyPercentPerStack": breakEfficiencyPercentPerStack,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

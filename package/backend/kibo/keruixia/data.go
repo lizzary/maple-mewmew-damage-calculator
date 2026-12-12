@@ -1,6 +1,14 @@
 package keruixia
 
-import "maple/kibo/public"
+import (
+	"maple/kibo/factor/flash/chaofan"
+	"maple/kibo/factor/flash/dalishi"
+	"maple/kibo/factor/flash/gancuililuo"
+	"maple/kibo/factor/flash/tufaqixiang"
+	"maple/kibo/factor/flash/yuanqimanman"
+	"maple/kibo/factor/initial/fengsuirenxin"
+	"maple/kibo/public"
+)
 
 const (
 	baseAttackPercent  = 1.5
@@ -14,6 +22,18 @@ var (
 	extraDefenseCap = []float64{18, 21.6, 27, 32.4, 36}
 )
 
+var initialCandidates = []string{
+	fengsuirenxin.ID, // 丰穗仁心
+}
+
+var flashCandidates = []string{
+	yuanqimanman.ID, // 元气满满
+	gancuililuo.ID,  // 干脆利落
+	tufaqixiang.ID,  // 突发奇想
+	dalishi.ID,      // 大力士
+	chaofan.ID,      // 超凡
+}
+
 var Definition = public.Definition("keruixia", "柯瑞夏", public.ActiveSkill{Name: "丰收领域", CooldownMS: 24_000}, "8星", map[string][]float64{
 	"baseAttackPercent":            {baseAttackPercent},
 	"extraAttackCapPercent":        extraAttackCap,
@@ -25,4 +45,4 @@ var Definition = public.Definition("keruixia", "柯瑞夏", public.ActiveSkill{N
 	"reviveKiboBaseHPPercent":      {30},
 	"selfGrowthPercentPerSecond":   {.6},
 	"selfGrowthCapPercent":         {24},
-}, newCard, "黄金永恒", "光合叶片")
+}, newCard, initialCandidates, flashCandidates, "黄金永恒", "光合叶片")

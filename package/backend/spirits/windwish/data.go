@@ -1,13 +1,14 @@
 package windwish
 
-import "maple/combat"
-
-const (
-	overlimitPercentPerStack = 3
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10084, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10084, skill 1900600 (stars 1–5, in percent).
+var overlimitPercentPerStack = []float64{3, 3.75, 4.5, 5.25, 6}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "windwish", Name: "风语之愿", Rarity: "紫色", Role: "猛攻",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 14, HP: 309, Overlimit: 31},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 120, HP: 2592, Overlimit: 205},
 	},
 	Skills: map[string][]float64{
-		"overlimitPercentPerStack": {overlimitPercentPerStack},
+		"overlimitPercentPerStack": overlimitPercentPerStack,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

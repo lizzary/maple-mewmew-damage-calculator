@@ -1,13 +1,14 @@
 package livinglance
 
-import "maple/combat"
-
-const (
-	heavyDamagePercent = 8.6
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10098, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10098, skill 1900670 (stars 1–5, in percent).
+var heavyDamagePercent = []float64{8.6, 10.75, 12.9, 15.05, 17.2}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "livinglance", Name: "此身为枪", Rarity: "紫色", Role: "爆发",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 53, Defense: 13, HP: 301, AttackBonus: 0.0252},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 445, Defense: 112, HP: 2520, AttackBonus: 0.168},
 	},
 	Skills: map[string][]float64{
-		"heavyDamagePercent": {heavyDamagePercent},
+		"heavyDamagePercent": heavyDamagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

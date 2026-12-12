@@ -45,6 +45,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "谜图指向", Description: "寒悠悠施放重击时，自身韧性效果提升1级。被引爆「焰火」的敌方，受到的火属性伤害提高12%，持续24秒。"},
+		{Name: "精密测算", Description: "寒悠悠的星鸣技可充能2次。星鸣技伤害倍率提高8%。"},
+		{Name: "咔嗒轻响", Description: "攻击力提高40点，能量回复增幅提高4%。", Attack: 40, Bonuses: []combat.Buff{{EnergyRecharge: .04}}},
+		{Name: "齿轮旋转", Description: "寒悠悠施放星鸣技，使全队获得1层「灼灼」效果。寒悠悠拥有「灼灼」效果时，普攻第五段与精准防御每次命中敌方，自身额外恢复5点星决蓄能。寒悠悠的星决技伤害倍率提高10%。"},
+		{Name: "锁扣解开", Description: "防御力提高50点，生命值提高600点。", Defense: 50, HP: 600},
+		{Name: "宝物登场", Description: "寒悠悠的星决技命中被赋予「焰火」效果的敌方后，全队火属性伤害提高16%，持续24秒。"},
+	},
 	Ascensions: ascensions,
 	ID:         "hanyouyou", Name: "寒悠悠", Role: "增幅", Element: "fire", Elements: []string{"fire", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -59,5 +67,7 @@ var Definition = combat.Character{
 		"q":            {ToughnessRatio: 7 * .2869},
 		"exit":         {EnergyGain: 5 * .93, ToughnessRatio: 5 * .2333},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

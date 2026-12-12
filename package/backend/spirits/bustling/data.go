@@ -1,13 +1,14 @@
 package bustling
 
-import "maple/combat"
-
-const (
-	attackPercentPerElement = 3.2
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10196, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10196, skill 1900790 (stars 1–5, in percent).
+var attackPercentPerElement = []float64{3.2, 4, 4.8, 5.6, 6.4}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "bustling", Name: "热火朝天", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 64, Defense: 16, HP: 365, AttackBonus: 0.0308},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 540, Defense: 136, HP: 3060, AttackBonus: 0.205},
 	},
 	Skills: map[string][]float64{
-		"attackPercentPerElement": {attackPercentPerElement},
+		"attackPercentPerElement": attackPercentPerElement,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

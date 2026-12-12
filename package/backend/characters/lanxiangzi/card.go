@@ -3,10 +3,10 @@ package lanxiangzi
 import (
 	"fmt"
 	"maple/combat"
-	"math"
 )
 
 type card struct {
+	tuning, soulStacks                                          int
 	skillLevels                                                 map[string]int
 	lightStage, coffin, coffinUntil, shocks, generation, stacks int
 }
@@ -20,7 +20,11 @@ func (c *card) grantBuff(ctx combat.Context) {
 		c.stacks = 0
 	}
 	c.stacks = min(3, c.stacks+1)
-	perStack := math.Min(.10, .05+math.Floor(ctx.BaseOverlimit()/240)*.01)
+	// 101014153：函数 2061 的斜率覆盖值为 4167，先换算万分点，再转为比例。
+	perStack := min(.10, .05+ctx.BaseOverlimit()*4167/1e8)
+	if c.tuning >= 6 {
+		perStack += .10 // 101014154 同时提高基础值与每层上限。
+	}
 	// 全属性增伤进入各元素乘区；星决技的全队通用增伤另行结算。
 	ctx.Buff(combat.Buff{Key: "lanxiangzi.courage", Name: "鼓起勇气", Target: "team", ElementalDamage: perStack * float64(c.stacks), DurationMS: 24000})
 }
@@ -32,12 +36,40 @@ func (c *card) upgrade(ctx combat.Context, steps int) {
 	}
 }
 
-func (c *card) summon(ctx combat.Context) {
+// 480141021/030 分别监听重击、离场的魂影首击与三型木棺的魂影。
+func (c *card) soulHit(ctx combat.Context) {
+	if c.tuning < 6 {
+		return
+	}
+	if !ctx.HasBuff("lanxiangzi.soul") {
+		c.soulStacks = 0
+	}
+	c.soulStacks = min(3, c.soulStacks+1)
+	ctx.Buff(combat.Buff{Key: "lanxiangzi.soul", Name: "魂安身宁", Target: "enemy", DefenseReduction: .04 * float64(c.soulStacks), DurationMS: 24000})
+}
+
+func (c *card) shock(ctx combat.Context, name string, ratio float64) {
+	ctx.Hit(combat.Hit{Name: name, Ratio: ratio})
+	if c.tuning >= 1 {
+		ctx.RestoreTeamEnergy("", 2)
+	}
+}
+
+func (c *card) summon(ctx combat.Context, action combat.Action) {
 	c.coffin, c.shocks = 1, 0
 	c.coffinUntil = ctx.Now() + 18000
 	c.generation++
 	current := c.generation
+	if c.tuning >= 2 {
+		// 480141031 两击合并，跟随召棺技能等级，不计入三型的补印轮数。
+		c.shock(ctx, "百毒不侵·冲击", c.ratio("summonShock", action))
+		ctx.ApplyResource("summonShock")
+		ctx.Buff(combat.Buff{Key: "lanxiangzi.antidote", Name: "百毒不侵", Target: "team", OverlimitCritRate: .15, DurationMS: 24000})
+	}
 	c.grantBuff(ctx)
+	if action == combat.Q || c.tuning >= 4 {
+		c.upgrade(ctx, 1)
+	}
 	for tick := 1; tick <= 6; tick++ {
 		ctx.After(tick*3000, func(ctx combat.Context) {
 			if current != c.generation {
@@ -45,7 +77,8 @@ func (c *card) summon(ctx combat.Context) {
 			}
 			ctx.Hit(combat.Hit{Name: fmt.Sprintf("幽寒柩·%d型", c.coffin), Element: "dark", Ratio: c.ratio(fmt.Sprintf("coffin%d", c.coffin), combat.E)})
 			if c.coffin == 3 {
-				ctx.Hit(combat.Hit{Name: "幽寒柩·冲击", Ratio: c.ratio("shock", combat.E)})
+				c.soulHit(ctx)
+				c.shock(ctx, "幽寒柩·冲击", c.ratio("shock", combat.E))
 				c.shocks++
 				if c.shocks%2 == 0 {
 					ctx.AddMarks("ice", 1)
@@ -75,6 +108,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		return combat.Plan{Name: "湮魂·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "湮魂·重击", Ratio: c.ratio("heavy", a)})
+			c.soulHit(ctx)
 		}}, nil
 	case combat.E:
 		if ctx.Cooldown("e") > 0 {
@@ -82,11 +116,18 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		}
 		return combat.Plan{Name: "幽寒柩", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
-			ctx.Hit(combat.Hit{Name: "幽寒柩", Ratio: c.ratio("e", a)})
-			ctx.AddMarks("ice", 1)
-			// 无棺时 E 建立初始型；场上已有木棺时按文案升一级，沿用其攻击节拍。
+			ratio, marks := c.ratio("e", a), 1
+			if c.tuning >= 1 {
+				ratio *= 1.10 // 480141008/009，仅星鸣技落地，不含独立冲击与周期伤害。
+			}
+			if c.tuning >= 4 {
+				marks++
+			}
+			ctx.Hit(combat.Hit{Name: "幽寒柩", Ratio: ratio})
+			ctx.AddMarks("ice", marks)
+			// 已有木棺只升级，沿用其攻击节拍。
 			if c.coffin == 0 {
-				c.summon(ctx)
+				c.summon(ctx, a)
 			} else {
 				c.upgrade(ctx, 1)
 			}
@@ -103,13 +144,12 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.Hit(combat.Hit{Name: "深窟幽兰", Element: "dark", Ratio: c.ratio("q", a)})
 			if c.coffin == 0 {
 				ctx.Hit(combat.Hit{Name: "深窟幽兰·召棺", Element: "ice", Ratio: c.ratio("qIce", a)})
-				c.summon(ctx)
-				c.upgrade(ctx, 1)
+				c.summon(ctx, a)
 			} else {
 				c.upgrade(ctx, 2)
 			}
 			ctx.AddMarks("dark", 2)
-			ctx.Buff(combat.Buff{Key: "lanxiangzi.q", Name: "深窟幽兰·全队增伤", Target: "team", DurationMS: 24000, Damage: .15})
+			ctx.Buff(combat.Buff{Key: "lanxiangzi.q", Name: "深窟幽兰·全队增伤", Target: "team", DurationMS: 24000, Damage: c.ratio("qBonus", a)})
 		}}, nil
 	case combat.Exit:
 		if ctx.Cooldown("exit") > 0 {
@@ -118,7 +158,8 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		return combat.Plan{Name: "护影箓", Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "护影箓", Ratio: c.ratio("exit", a)})
-			ctx.Buff(combat.Buff{Key: "lanxiangzi.freeze", Name: "护影箓·冰冻", Target: "enemy", DurationMS: 1000})
+			c.soulHit(ctx)
+			ctx.Buff(combat.Buff{Key: "lanxiangzi.freeze", Name: "护影箓·冰冻", Target: "enemy", Status: combat.FrozenTarget, DurationMS: 1000})
 			ctx.AddMarks("ice", 1)
 			c.upgrade(ctx, 1)
 			ctx.SetCooldown("exit", 24000)

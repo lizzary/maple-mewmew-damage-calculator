@@ -3,10 +3,10 @@ package luluka
 import (
 	"fmt"
 	"maple/combat"
-	"math"
 )
 
 type card struct {
+	tuning int
 	levels map[string]int
 	stage  int
 	// 每次充能按顺序恢复。记录最近一次消耗的充能何时补满。
@@ -32,13 +32,25 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 3})
 		}}, nil
 	case combat.Heavy:
-		// 单次输入按三秒蓄满三段，结束时合并命中。
-		return combat.Plan{Name: "涟漪之舞·三段蓄力", DurationMS: 3000, Apply: func(ctx combat.Context) {
+		// 108002284 的四秒窗口按起手判断，直接打出第三段仍有重击动作时间。
+		quick := ctx.HasBuff("luluka.quick")
+		p := combat.Plan{Name: "涟漪之舞·三段蓄力", DurationMS: 3000}
+		if quick {
+			p.Name, p.DurationMS = "涟漪之舞·直接三蓄", 1000
+		}
+		if c.tuning >= 2 {
+			p.During = &combat.Buff{Key: "luluka.guard", Name: "借我片刻的力量", Target: "self", Reduction: .70}
+		}
+		p.Apply = func(ctx combat.Context) {
 			c.stage = 0
-			ctx.Hit(combat.Hit{Name: "涟漪之舞·三段蓄力", Ratio: c.ratio("heavy", action)})
+			if quick {
+				ctx.RemoveBuff("luluka.quick")
+			}
+			ctx.Hit(combat.Hit{Name: p.Name, Ratio: c.ratio("heavy", action)})
 			ctx.AddMarks("water", 1)
 			ctx.Buff(combat.Buff{Key: "luluka.flow", Name: "流水之灵", Target: "enemy", DurationMS: 24000, DefenseReduction: c.ratio("defense", action)})
-		}}, nil
+		}
+		return p, nil
 	case combat.E:
 		if remaining := ctx.Cooldown("e"); remaining > 0 {
 			return combat.Plan{}, fmt.Errorf("洑流之源下次充能还需 %d ms", remaining)
@@ -49,10 +61,15 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			recharge := combat.SkillCooldown(ctx, 24000)
 			c.fullyChargedAt = max(ctx.Now(), c.fullyChargedAt) + recharge
 			combat.SetRemainingSkillCooldown(ctx, max(0, c.fullyChargedAt-recharge-ctx.Now()))
-			bonus := min(.20, c.ratio("wisdomCrit", action)+.01*math.Floor(ctx.BaseHP()/1600))
-			// 智慧之灵存在十秒，召唤时施加一次24秒暴击率；第二只刷新同名效果。
+			bonus := min(.20, c.ratio("wisdomCrit", action)+.01*ctx.BaseHP()/1600)
+			// 两只智慧之灵分别计时，全队的同名增益只刷新。
 			ctx.Buff(combat.Buff{Key: "luluka.wisdomCrit", Name: "智慧之灵·暴击率", Target: "team", DurationMS: 24000, CritRate: bonus})
-			ctx.Buff(combat.Buff{Key: fmt.Sprintf("luluka.wisdom.%d", ctx.Now()), Name: "智慧之灵", Target: "self", DurationMS: 10000})
+			duration := 10000
+			if c.tuning >= 1 {
+				duration = 20000
+				ctx.Buff(combat.Buff{Key: "luluka.wisdomDamage", Name: "祖灵啊，请回应我", Target: "team", CritDamage: .20, DurationMS: 24000})
+			}
+			ctx.Buff(combat.Buff{Key: fmt.Sprintf("luluka.wisdom.%d", ctx.Now()), Name: "智慧之灵", Target: "self", DurationMS: duration})
 		}}, nil
 	case combat.Q:
 		return combat.Plan{Name: "万灵的誓约", DurationMS: 1000, Apply: func(ctx combat.Context) {
@@ -66,6 +83,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				}
 			}
 			c.summonCourage(ctx)
+			if c.tuning >= 4 {
+				ctx.Buff(combat.Buff{Key: "luluka.quick", Name: "灵魂彼此相连", Target: "self", DurationMS: 4000})
+			}
 		}}, nil
 	case combat.Exit:
 		if ctx.Cooldown("exit") > 0 {
@@ -79,7 +99,16 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				ctx.After(tick*2000, func(ctx combat.Context) {
 					ctx.Log("活力之灵·全队治疗")
 					ctx.Heal(combat.Heal{Name: "活力之灵", Action: action, Amount: ctx.MaxHP() * c.ratio("exit", action)})
-					bonus := min(.30, .15+.01*math.Floor(ctx.BaseHP()/1000))
+					if c.tuning >= 2 {
+						ctx.RestoreActiveEnergy(5)
+					}
+					if c.tuning >= 4 {
+						ctx.RestoreEnergy(1)
+					}
+					bonus := min(.30, .15+.01*ctx.BaseHP()/1000)
+					if c.tuning >= 6 {
+						bonus += .30 // 480066002：基础45%，最高60%。
+					}
 					ctx.Buff(combat.Buff{Key: "luluka.shaman", Name: "萨满的祈愿", Target: "team", CritDamage: bonus, DurationMS: 24000})
 				})
 			}
@@ -91,19 +120,30 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	}
 }
 
+func (c *card) courageHit(ctx combat.Context, name, table string) {
+	ctx.Hit(combat.Hit{Name: "勇气之灵·" + name, Element: "ice", Ratio: c.ratio(table, combat.Q)})
+	if c.tuning >= 6 {
+		ctx.Buff(combat.Buff{Key: "luluka.shred", Name: "直到一切安宁", Target: "enemy", DefenseReduction: .20, DurationMS: 6000})
+	}
+}
+
 func (c *card) summonCourage(ctx combat.Context) {
 	c.courageGeneration++
 	generation := c.courageGeneration
-	ctx.Hit(combat.Hit{Name: "勇气之灵·降临", Element: "ice", Ratio: c.ratio("arrival", combat.Q)})
+	c.courageHit(ctx, "降临", "arrival")
 	ctx.AddMarks("ice", 1)
-	ctx.Buff(combat.Buff{Key: "luluka.courage", Name: "勇气之灵", Target: "self", DurationMS: 40000})
+	spirit := combat.Buff{Key: "luluka.courage", Name: "勇气之灵", Target: "self", DurationMS: 40000}
+	if c.tuning >= 6 {
+		spirit.SummonMaxHP = 2 * ctx.MaxHP() * 2
+	}
+	ctx.Buff(spirit)
 	// 资料只有三种攻击倍率，暂按每两秒轮换一招，40秒结束前的最后一次在第38秒。
 	attacks := [...]struct{ key, name string }{{"bite", "啃咬"}, {"tear", "撕裂"}, {"icicle", "冰锥"}}
 	for tick := 1; tick*2000 < 40000; tick++ {
 		attack := attacks[(tick-1)%len(attacks)]
 		ctx.After(tick*2000, func(ctx combat.Context) {
 			if generation == c.courageGeneration {
-				ctx.Hit(combat.Hit{Name: "勇气之灵·" + attack.name, Element: "ice", Ratio: c.ratio(attack.key, combat.Q)})
+				c.courageHit(ctx, attack.name, attack.key)
 			}
 		})
 	}

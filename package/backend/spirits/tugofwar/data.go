@@ -1,13 +1,14 @@
 package tugofwar
 
-import "maple/combat"
-
-const (
-	attackPercent = 9
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10222, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10222, skill 1901180 (stars 1–5, in percent).
+var attackPercent = []float64{9, 11.25, 13.5, 15.75, 18}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "tugofwar", Name: "拉锯！战！", Rarity: "紫色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 55, Defense: 13, HP: 288, AttackBonus: 0.0252},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 460, Defense: 112, HP: 2412, AttackBonus: 0.168},
 	},
 	Skills: map[string][]float64{
-		"attackPercent": {attackPercent},
+		"attackPercent": attackPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

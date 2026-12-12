@@ -1,13 +1,14 @@
 package dulutraining
 
-import "maple/combat"
-
-const (
-	energy = 1.6
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10223, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10223, skill 1901150 (stars 1–5, in energy points).
+var energy = []float64{1.6, 2, 2.4, 2.8, 3.2}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "dulutraining", Name: "嘟噜的自我修养", Rarity: "紫色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 51, Defense: 13, HP: 314, HPBonus: 0.0315},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 430, Defense: 112, HP: 2628, HPBonus: 0.21},
 	},
 	Skills: map[string][]float64{
-		"energy": {energy},
+		"energy": energy,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

@@ -54,6 +54,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "浮云与咩呜狼", Description: "艾妮丝的星鸣技冷却时间减少16%，自身星鸣技提供的全队攻击力增幅提高至16%。", CooldownReduction: .16},
+		{Name: "西格尼侦探", Description: "艾妮丝施放星鸣技后，可派生重击第二型。以此方式派生的重击命中敌方后，使敌方受到的光属性伤害提高8%，持续24秒。"},
+		{Name: "三只小音浮", Description: "治疗加成提高10%，能量回复增幅提高4%。", Bonuses: []combat.Buff{{HealingBonus: .10, EnergyRecharge: .04}}},
+		{Name: "大草原上的红宝虫", Description: "艾妮丝施放技能产生治疗效果时，全队重击伤害提高10%，持续24秒。"},
+		{Name: "谁动了我的派派糖", Description: "生命值提高600点，治疗加成提高10%。", HP: 600, Bonuses: []combat.Buff{{HealingBonus: .10}}},
+		{Name: "小鸣鸟找妈妈", Description: "艾妮丝的星决技触发超限伤害后，提供的全队重击伤害增幅提升至30%，全队各恢复8点星决蓄能。"},
+	},
 	Ascensions: ascensions,
 	ID:         "ainisi", Name: "艾妮丝", Role: "赋予", Element: "light", Elements: []string{"light", "earth"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -67,5 +75,7 @@ var Definition = combat.Character{
 		"q":      {ToughnessRatio: 1.4416},
 		"exit":   {},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

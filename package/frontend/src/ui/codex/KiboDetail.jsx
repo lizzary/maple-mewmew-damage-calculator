@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../i18n/index.js';
-import { kiboSkillLevel } from '../../data/catalog.js';
+import { factorChoices, kiboSkillLevel } from '../../data/catalog.js';
 import { gearSkillLabel } from '../../data/labels.js';
 import { trim } from '../../data/format.js';
 import { Segmented } from '../kit/Segmented.jsx';
@@ -8,11 +8,14 @@ import { Portrait } from '../kit/Portrait.jsx';
 import { Chip } from '../kit/Bits.jsx';
 import { gearValueText } from '../calculator/team/values.js';
 import { ROMAN } from '../calculator/team/quality.js';
+import { FactorList } from '../calculator/team/Factor.jsx';
 import { DetailHeader, Section, ValueTable } from './parts.jsx';
 import styles from './Detail.module.css';
 
-export function KiboDetail({ kibo }) {
+export function KiboDetail({ kibo, catalog }) {
   const [source, setSource] = useState(6);
+  const initial = factorChoices(kibo, 'initial', catalog);
+  const flash = factorChoices(kibo, 'flash', catalog);
   const level = kiboSkillLevel(kibo, source);
   const entries = Object.entries(kibo.skills);
   const tiered = entries.filter(([, v]) => v.length > 1);
@@ -66,6 +69,18 @@ export function KiboDetail({ kibo }) {
               </li>
             ))}
           </ul>
+        </Section>
+      )}
+
+      {initial.length > 0 && (
+        <Section title={t('editor.initialFactor')}>
+          <FactorList factors={initial} />
+        </Section>
+      )}
+
+      {flash.length > 0 && (
+        <Section title={t('editor.flashFactor')}>
+          <FactorList factors={flash} />
         </Section>
       )}
 

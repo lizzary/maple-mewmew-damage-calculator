@@ -490,6 +490,115 @@
   min-width: 0;
 }
 
+/* The layout toggle sits with the slot's buttons, as tall as they are. */
+.itemActions .columnsToggle {
+  align-self: center;
+  padding: 2px;
+}
+
+.itemActions .columnsToggle [role='radio'] {
+  height: 24px;
+  padding: 0 7px;
+}
+
+/* Two columns: every piece a two-line tile. A set with one piece for the slot takes half
+   a row, so those sets pair up instead of each filling a row of its own. */
+.double {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 8px;
+  align-content: start;
+}
+
+.double .pickFilter,
+.double .pickGroup,
+.double .pickSet {
+  grid-column: 1 / -1;
+}
+
+.double .pickGroup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+}
+
+.double .pickLone {
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pickTile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 10px 7px 8px;
+  border-radius: var(--r-2);
+  text-align: left;
+  border: 1px solid transparent;
+  transition: background-color var(--t-fast);
+}
+
+.pickTile:hover {
+  background: var(--paper-0);
+  border-color: var(--line-1);
+}
+
+.tileText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tileTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tileTitle .pickName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tileTitle svg {
+  flex: none;
+}
+
+.tileDetail {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-12);
+  line-height: 1.45;
+}
+
+/* The main stat first; the affixes take what room is left. */
+.tileDetail .pickStat {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tileDetail .pickAffixes {
+  flex: 1 1 0;
+  margin-left: 0;
+}
+
+.tileArt {
+  position: relative;
+  flex: none;
+}
+
+.tileArtFit {
+  display: none;
+}
+
 .affixes {
   display: flex;
   flex-direction: column;
@@ -601,4 +710,48 @@
   .pickAffixes {
     display: none;
   }
+
+  /* Two columns on a phone: a little less padding, and the name keeps its room. */
+  .pickTile {
+    gap: 7px;
+    padding: 6px 7px 6px 6px;
+  }
+
+  .tileTitle {
+    gap: 4px;
+  }
+
+  .tileTitle .pickName {
+    font-size: var(--fs-13);
+  }
+
+  .tileArtFit {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--good);
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--paper-1);
+  }
+
+  /* Still read out, no longer drawn. */
+  .tileFit {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* The flash factor's heading keeps its height whether or not the unequip button shows. */
+.factorBlock > header {
+  min-height: 28px;
 }

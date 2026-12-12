@@ -1,13 +1,14 @@
 package observation
 
-import "maple/combat"
-
-const (
-	attackPercent = 9
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10132, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10132, skill 1900430 (stars 1–5, in percent).
+var attackPercent = []float64{9, 11.25, 13.5, 15.75, 18}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "observation", Name: "暗中观察", Rarity: "紫色", Role: "赋予",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 55, Defense: 14, HP: 335, HPBonus: 0.0338},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 462, Defense: 120, HP: 2808, HPBonus: 0.225},
 	},
 	Skills: map[string][]float64{
-		"attackPercent": {attackPercent},
+		"attackPercent": attackPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

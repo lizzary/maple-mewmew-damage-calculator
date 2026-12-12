@@ -2,9 +2,11 @@ package nightmemory
 
 import "maple/combat"
 
-type card struct{}
+type card struct {
+	grade int
+}
 
-func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if (sig.Kind != "markGain" && sig.Kind != "markConsume") || (sig.Element != "water" && sig.Element != "light") {
 		return
 	}
@@ -20,6 +22,6 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	ctx.Buff(combat.Buff{
 		Key: key, Name: "羽夜的思念·重击", Target: "self",
-		Action: combat.Heavy, CritRate: heavyCritPercent / 100.0, Damage: heavyDamagePercent / 100.0,
+		Action: combat.Heavy, CritRate: heavyCritPercent[c.grade] / 100, Damage: heavyDamagePercent[c.grade] / 100,
 	})
 }

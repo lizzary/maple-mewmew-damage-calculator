@@ -2,7 +2,10 @@ package newlife
 
 import "maple/combat"
 
-type card struct{ markUntil int }
+type card struct {
+	grade     int
+	markUntil int
+}
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	switch sig.Kind {
@@ -15,7 +18,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		if sig.Slot == ctx.Slot() && sig.Action == combat.Heavy && ctx.Now() < c.markUntil {
 			ctx.Buff(combat.Buff{
 				Key: "newlife.attack", Name: "新生·全队攻击", Target: "team",
-				DurationMS: durationMS, Attack: attackPercent / 100.0,
+				DurationMS: durationMS, Attack: attackPercent[c.grade] / 100,
 			})
 		}
 	}

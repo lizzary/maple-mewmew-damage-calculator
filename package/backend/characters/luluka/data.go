@@ -51,11 +51,21 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "祖灵啊，请回应我", Description: "智慧之灵在场20秒，召唤时全队暴击伤害提高20%，持续24秒。"},
+		{Name: "借我片刻的力量", Description: "重击期间受到伤害降低70%。星携技治疗主控角色时为其恢复5点星决蓄能。"},
+		{Name: "思念化为指引", Description: "生命值+800，治疗加成+12%，能量回复增幅+5%。", HP: 800, Bonuses: []combat.Buff{{HealingBonus: .12, EnergyRecharge: .05}}},
+		{Name: "灵魂彼此相连", Description: "星决技后4秒内可直接施放第三段蓄力重击。活力之灵每次治疗时自身额外恢复1点星决蓄能。"},
+		{Name: "献上万物的祝福", Description: "防御力+60，生命值+800，治疗加成+12%。", Defense: 60, HP: 800, Bonuses: []combat.Buff{{HealingBonus: .12}}},
+		{Name: "直到一切安宁", Description: "勇气之灵生命上限提高100%，攻击命中后降低目标20%防御力，持续6秒。萨满的祈愿暴击伤害增幅额外提高30%。"},
+	},
 	Ascensions: ascensions,
 	ID:         "luluka", Name: "璐璐卡", Role: "赋予", Element: "water", Elements: []string{"water", "ice"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "heavy": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "e": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "q": {ToughnessRatio: 1.9416}, "exit": {},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

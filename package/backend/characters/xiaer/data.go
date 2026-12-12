@@ -21,8 +21,10 @@ var skills = map[string][]float64{
 	"light": {441, 485, 529, 573, 617, 662, 706, 750, 794, 838, 882, 926},
 	"heavy": {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105},
 	"spear": {350, 385, 420, 455, 490, 525, 560, 595, 630, 665, 700, 735},
+	"combo": {200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420},
 	"e":     {460, 506, 552, 598, 644, 690, 736, 782, 828, 874, 920, 966},
-	"q":     {1540, 1588, 1733, 1877, 2022, 2166, 2310, 2455, 2599, 2744, 2888, 3032},
+	// 恒世之枪全中：109002151 × 4、109002056 × 6、109002371 × 1。二级起与展示总值不同。
+	"q":     {1540, 1694, 1848, 2002, 2156, 2310, 2464, 2618, 2772, 2926, 3080, 3234},
 	"entry": {260, 286, 312, 338, 364, 390, 416, 442, 468, 494, 520, 546},
 }
 
@@ -45,6 +47,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "立于誓言之下", Description: "重击第二型末段追加一次连击（1级200%攻击力）。重击暴击率提高10%。", Bonuses: []combat.Buff{{Action: combat.Heavy, CritRate: .10}}},
+		{Name: "佩戴忠诚之冠", Description: "获得勇毅时光属性伤害增幅提高10%，持续15秒。重击第二型伤害倍率提高15%。"},
+		{Name: "直面恐惧之锋", Description: "攻击力+50，暴击率+4%，光属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{CritRate: .04}, {Element: "light", ElementalDamage: .08}}},
+		{Name: "克制自身之欲", Description: "重击第二型恢复3点星决蓄能并减少1秒星鸣技冷却，10秒内至多触发1次。重击伤害提高10%。", Bonuses: []combat.Buff{{HeavyDamage: .10}}},
+		{Name: "守护弱者之责", Description: "攻击力+50，暴击伤害+8%，受到伤害-5%。", Attack: 50, Bonuses: []combat.Buff{{CritDamage: .08, Reduction: .05}}},
+		{Name: "加冕荣耀之名", Description: "造成伤害提高20%，对架势被破坏的敌方额外提高20%。", Bonuses: []combat.Buff{{Damage: .20, BrokenDamage: .20}}},
+	},
 	Ascensions: ascensions,
 	ID:         "xiaer", Name: "夏儿", Role: "爆发", Element: "water", Elements: []string{"water", "light"},
 	Levels: levels, Skills: skills, BreakPower: 560,
@@ -52,9 +62,12 @@ var Definition = combat.Character{
 		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
 		"heavy": {EnergyGain: 6.1, ToughnessRatio: 1.516},
 		"spear": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
+		"combo": {EnergyGain: 5 * .31, ToughnessRatio: 5 * .0783},
 		"e":     {EnergyGain: 2.8589, ToughnessRatio: 0.7161},
 		"q":     {EnergyGain: 0, ToughnessRatio: 1.8997},
 		"entry": {EnergyGain: 5.16, ToughnessRatio: 1.2828},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}
+	},
 }

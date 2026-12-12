@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Icon } from '../icons/Icon.jsx';
 import styles from './Stars.module.css';
 
-/** Star rating from 0 to `max`. Clicking the current star clears it to one less. */
-export function Stars({ value, max = 6, onChange, label, size = 18 }) {
+/** Star rating from `min` to `max`. Clicking the current star clears it to one less, never below `min`. */
+export function Stars({ value, min = 0, max = 6, onChange, label, size = 18 }) {
   const [hover, setHover] = useState(null);
   const shown = hover ?? value;
   return (
@@ -21,7 +21,10 @@ export function Stars({ value, max = 6, onChange, label, size = 18 }) {
             className={`${styles.star} ${lit ? styles.lit : ''} ${n <= value ? styles.set : ''}`}
             style={{ '--i': i }}
             onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(n)}
-            onClick={() => onChange(value === n ? n - 1 : n)}
+            onClick={() => {
+              const next = value === n ? n - 1 : n;
+              if (next >= min) onChange(next);
+            }}
           >
             <Icon name={lit ? 'starFilled' : 'star'} size={size} />
           </button>

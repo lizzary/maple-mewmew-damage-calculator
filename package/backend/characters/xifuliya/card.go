@@ -7,6 +7,7 @@ import (
 )
 
 type card struct {
+	tuning, critStacks      int
 	levels                  map[string]int
 	stage, whispers, blooms int
 	lumiGeneration          int
@@ -18,6 +19,9 @@ func (c *card) ratio(table string, action combat.Action) float64 {
 
 // 露米随西芙莉雅在场。资料只有每轮射击的倍率，暂按每两秒一次，重新入场从头计时。
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if sig.Kind == "movingShot" && sig.Slot == ctx.Slot() && sig.Action == combat.Light && !sig.Kibo && sig.Count > 0 && c.tuning >= 2 && ctx.Active() {
+		c.whisper(ctx, sig.Count)
+	}
 	if sig.Kind != "equip" && sig.Kind != "switch" {
 		return
 	}
@@ -25,6 +29,23 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if ctx.Active() {
 		c.scheduleLumi(ctx, c.lumiGeneration)
 	}
+}
+
+func (c *card) whisper(ctx combat.Context, hits int) {
+	if ctx.HasBuff(windBreathKey) {
+		return
+	}
+	c.whispers += hits
+	if c.whispers < 10 {
+		return
+	}
+	c.whispers, c.blooms = 0, 0
+	breath := combat.Buff{Key: windBreathKey, Name: "风息", Target: "self", DurationMS: 15000, OverlimitDamage: .18}
+	if c.tuning >= 2 {
+		breath.OverlimitFlat = 150
+	}
+	ctx.Buff(breath)
+	ctx.AddMarks("wind", 1)
 }
 
 func (c *card) scheduleLumi(ctx combat.Context, generation int) {
@@ -46,19 +67,20 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage+1), DurationMS: 500, Apply: func(ctx combat.Context) {
 			c.stage = stage + 1
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) * lightPortions[stage] / 111})
-			if !ctx.HasBuff(windBreathKey) {
-				c.whispers += lightArrows[stage]
-				if c.whispers >= 10 {
-					c.whispers, c.blooms = 0, 0
-					ctx.Buff(combat.Buff{Key: windBreathKey, Name: "风息", Target: "self", DurationMS: 15000, OverlimitDamage: .18})
-					ctx.AddMarks("wind", 1)
-				}
-			}
+			c.whisper(ctx, lightArrows[stage])
 		}}, nil
 	case combat.Heavy:
 		return combat.Plan{Name: "疾风之箭·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "疾风之箭·重击", Ratio: c.ratio("heavy", action)})
+			if c.tuning >= 6 {
+				if !ctx.HasBuff("xifuliya.crit") {
+					c.critStacks = 0
+				}
+				// 仅本体两次接触，露米、绽放与超限不再叠层。
+				c.critStacks = min(4, c.critStacks+2)
+				ctx.Buff(combat.Buff{Key: "xifuliya.crit", Name: "风语低唱", Target: "self", DurationMS: 20000, OverlimitCritRate: .05 * float64(c.critStacks)})
+			}
 			if ctx.HasBuff(windBreathKey) {
 				// 一次重击有两次 24% 风伤接触，每次各叠一层绽放。
 				c.blooms += 2
@@ -88,6 +110,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.Burst("wood", ctx.ConsumeMarks("wood", 1))
 			ctx.Hit(combat.Hit{Name: "穿流之舞·木后续", Element: "wood", Ratio: wood * 3 / 4})
 			ctx.Hit(combat.Hit{Name: "穿流之舞·风", Ratio: c.ratio("eWind", action)})
+			if c.tuning >= 1 {
+				ctx.AddMarks("wind", 1)
+			}
 			ctx.Hit(combat.Hit{Name: "露米·星鸣协同", Ratio: c.ratio("lumiE", action)})
 			ctx.SetCooldown("e", 18000)
 		}}, nil
@@ -95,9 +120,14 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		return combat.Plan{Name: "烈风回旋曲", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "烈风回旋曲", Ratio: c.ratio("q", action)})
-			for _, element := range []string{"wind", "wood"} {
-				ctx.BurstOnce(element, ctx.ConsumeMarks(element, 2))
+			wind := ctx.ConsumeMarks("wind", 2)
+			ctx.BurstOnce("wind", wind)
+			if c.tuning >= 4 && wind > 0 {
+				// 首击的额外范围效果（10700162）先于末击原有的木超限。
+				ctx.AddMarks("wood", 1)
+				ctx.Burst("wood", ctx.ConsumeMarks("wood", 1))
 			}
+			ctx.BurstOnce("wood", ctx.ConsumeMarks("wood", 2))
 		}}, nil
 	case combat.Entry:
 		if ctx.Cooldown("entry") > 0 {

@@ -6,7 +6,7 @@ import { Icon } from '../../icons/Icon.jsx';
 import { useCoarseTime } from './useReplayTime.js';
 import styles from './EffectChip.module.css';
 
-const SOURCE_ICON = { character: 'user', spirit: 'spirit', kibo: 'paw', item: 'ring', weapon: 'weapon', set: 'set', affix: 'affix', reaction: 'reaction', unknown: 'sparkle' };
+const SOURCE_ICON = { character: 'user', spirit: 'spirit', kibo: 'paw', initial: 'factor', flash: 'factor', item: 'ring', weapon: 'weapon', set: 'set', affix: 'affix', reaction: 'reaction', unknown: 'sparkle' };
 
 export function sourceIcon(source) {
   return SOURCE_ICON[source?.kind] ?? 'sparkle';

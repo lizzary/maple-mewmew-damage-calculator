@@ -4,72 +4,182 @@ package kibo
 import (
 	"maple/combat"
 	"maple/kibo/amaerdiya"
+	"maple/kibo/anyeshouwangzhe"
+	"maple/kibo/baoxiangguai"
 	"maple/kibo/biyulinglong"
+	"maple/kibo/caiji"
 	"maple/kibo/dianjutang"
+	"maple/kibo/dianlingou"
+	"maple/kibo/dianyinhua"
+	"maple/kibo/dulu"
+	"maple/kibo/feixinque"
+	"maple/kibo/fengjianying"
 	"maple/kibo/fengyishijiu"
+	"maple/kibo/fuyun"
+	"maple/kibo/gululu"
+	"maple/kibo/hajia"
 	"maple/kibo/heibaiwuan"
+	"maple/kibo/helidashi"
+	"maple/kibo/huangyuaerbi"
+	"maple/kibo/huanyinghou"
+	"maple/kibo/huolieying"
+	"maple/kibo/huoyanwei"
+	"maple/kibo/jiadu"
 	"maple/kibo/jiaodouxi"
 	"maple/kibo/jingjingying"
 	"maple/kibo/keruixia"
 	"maple/kibo/kukuerke"
+	"maple/kibo/laji"
+	"maple/kibo/lanjingci"
+	"maple/kibo/lanlingou"
+	"maple/kibo/lanyinhua"
+	"maple/kibo/lanyuxigeni"
 	"maple/kibo/leiguanmao"
+	"maple/kibo/leileiyun"
 	"maple/kibo/liaoyanchilong"
+	"maple/kibo/liebao"
 	"maple/kibo/lierankuangsha"
+	"maple/kibo/lieyanjiaoniu"
+	"maple/kibo/lilidawang"
 	"maple/kibo/liuguangjinmiexingmiao"
 	"maple/kibo/liyahu"
+	"maple/kibo/luoguanlinghu"
 	"maple/kibo/luoxingmao"
 	"maple/kibo/luoyilai"
+	"maple/kibo/manlingou"
+	"maple/kibo/manyinhua"
 	"maple/kibo/menghuajiuwei"
 	"maple/kibo/mokongqiu"
+	"maple/kibo/murongtu"
+	"maple/kibo/panjiashou"
 	"maple/kibo/qieyingzhiyi"
+	"maple/kibo/qiurishouwangzhe"
+	"maple/kibo/rongrongyun"
 	"maple/kibo/rongxinbulini"
+	"maple/kibo/rongyanqiu"
+	"maple/kibo/rongyishu"
 	"maple/kibo/sanjiaoxi"
 	"maple/kibo/sencailingdie"
 	"maple/kibo/senfufu"
+	"maple/kibo/senjinglu"
+	"maple/kibo/shuanglingou"
+	"maple/kibo/shuangrenlang"
+	"maple/kibo/shuiyanwei"
 	"maple/kibo/sirong"
+	"maple/kibo/suanniao"
 	"maple/kibo/suibingtu"
 	"maple/kibo/tiezongbazhu"
 	"maple/kibo/tingyushou"
 	"maple/kibo/tuotuolong"
+	"maple/kibo/wuqiuwa"
+	"maple/kibo/xiaomianfu"
+	"maple/kibo/xilingou"
+	"maple/kibo/xingyao"
 	"maple/kibo/xingyunyio"
+	"maple/kibo/xunlang"
+	"maple/kibo/yangmianhanlang"
+	"maple/kibo/yanjingjia"
+	"maple/kibo/yanlinglong"
+	"maple/kibo/yanlingou"
+	"maple/kibo/yanzhuojiaoyang"
 	"maple/kibo/yanzongbazhu"
+	"maple/kibo/yeguantuo"
+	"maple/kibo/yemaoxiao"
 	"maple/kibo/yinbawa"
+	"maple/kibo/yuguimian"
+	"maple/kibo/yulinxuanlong"
+	"maple/kibo/zhongyanti"
 	"maple/kibo/zuanshanxi"
 )
 
 func Catalog() map[string]combat.Gear {
 	definitions := []combat.Gear{
 		amaerdiya.Definition,
+		anyeshouwangzhe.Definition,
+		baoxiangguai.Definition,
 		biyulinglong.Definition,
+		caiji.Definition,
 		dianjutang.Definition,
+		dianlingou.Definition,
+		dianyinhua.Definition,
+		dulu.Definition,
+		feixinque.Definition,
+		fengjianying.Definition,
 		fengyishijiu.Definition,
+		fuyun.Definition,
+		gululu.Definition,
+		hajia.Definition,
 		heibaiwuan.Definition,
+		helidashi.Definition,
+		huangyuaerbi.Definition,
+		huanyinghou.Definition,
+		huolieying.Definition,
+		huoyanwei.Definition,
+		jiadu.Definition,
 		jiaodouxi.Definition,
 		jingjingying.Definition,
 		keruixia.Definition,
 		kukuerke.Definition,
+		laji.Definition,
+		lanjingci.Definition,
+		lanlingou.Definition,
+		lanyinhua.Definition,
+		lanyuxigeni.Definition,
 		leiguanmao.Definition,
+		leileiyun.Definition,
 		liaoyanchilong.Definition,
+		liebao.Definition,
 		lierankuangsha.Definition,
+		lieyanjiaoniu.Definition,
+		lilidawang.Definition,
 		liuguangjinmiexingmiao.Definition,
 		liyahu.Definition,
+		luoguanlinghu.Definition,
 		luoxingmao.Definition,
 		luoyilai.Definition,
+		manlingou.Definition,
+		manyinhua.Definition,
 		menghuajiuwei.Definition,
 		mokongqiu.Definition,
+		murongtu.Definition,
+		panjiashou.Definition,
 		qieyingzhiyi.Definition,
+		qiurishouwangzhe.Definition,
+		rongrongyun.Definition,
 		rongxinbulini.Definition,
+		rongyanqiu.Definition,
+		rongyishu.Definition,
 		sanjiaoxi.Definition,
 		sencailingdie.Definition,
 		senfufu.Definition,
+		senjinglu.Definition,
+		shuanglingou.Definition,
+		shuangrenlang.Definition,
+		shuiyanwei.Definition,
 		sirong.Definition,
+		suanniao.Definition,
 		suibingtu.Definition,
 		tiezongbazhu.Definition,
 		tingyushou.Definition,
 		tuotuolong.Definition,
+		wuqiuwa.Definition,
+		xiaomianfu.Definition,
+		xilingou.Definition,
+		xingyao.Definition,
 		xingyunyio.Definition,
+		xunlang.Definition,
+		yangmianhanlang.Definition,
+		yanjingjia.Definition,
+		yanlinglong.Definition,
+		yanlingou.Definition,
+		yanzhuojiaoyang.Definition,
 		yanzongbazhu.Definition,
+		yeguantuo.Definition,
+		yemaoxiao.Definition,
 		yinbawa.Definition,
+		yuguimian.Definition,
+		yulinxuanlong.Definition,
+		zhongyanti.Definition,
 		zuanshanxi.Definition,
 	}
 	cards := make(map[string]combat.Gear, len(definitions))

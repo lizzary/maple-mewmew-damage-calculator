@@ -14,6 +14,7 @@ const (
 )
 
 type Config struct {
+	Boss          bool   `json:"boss,omitempty"`
 	Level         int    `json:"level"`
 	HPMode        string `json:"hpMode"`
 	ToughnessMode string `json:"toughnessMode"`

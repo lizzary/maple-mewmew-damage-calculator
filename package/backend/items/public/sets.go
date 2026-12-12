@@ -36,7 +36,7 @@ func (b *setBonus) OnEvent(ctx combat.Context, sig combat.Signal) {
 		if sig.Kind != "equip" {
 			return
 		}
-		buff := combat.Buff{Key: b.name + ".2", Name: b.name + "·二件套", Target: "self"}
+		buff := combat.Buff{Key: b.name + ".2", Loadout: true, Name: b.name + "·二件套", Target: "self"}
 		switch b.name {
 		case "长空协奏", "陷阵勇志":
 			buff.OverlimitFlat = 120

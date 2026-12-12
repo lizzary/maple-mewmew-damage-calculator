@@ -56,6 +56,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "嫩芽初露", Description: "西芙莉雅造成的超限伤害提高12%。星鸣技命中敌方时，获得1枚风印记。", Bonuses: []combat.Buff{{OverlimitDamage: .12}}},
+		{Name: "枝叶交错", Description: "西芙莉雅普攻期间的移动射击也可叠加「风语」效果。获得「风息」效果时，超限强度提高150点，持续15秒。"},
+		{Name: "林间低语", Description: "超限强度提高40点，风属性伤害增幅提高6%。", Overlimit: 40, Bonuses: []combat.Buff{{Element: "wind", ElementalDamage: .06}}},
+		{Name: "光隙透影", Description: "西芙莉雅施放星决技消耗风印记时，获得1枚木印记，并额外触发1次范围效果：消耗1枚木印记，造成1次超限伤害。"},
+		{Name: "飞叶旋舞", Description: "超限强度提高40点，风属性伤害增幅提高6%。", Overlimit: 40, Bonuses: []combat.Buff{{Element: "wind", ElementalDamage: .06}}},
+		{Name: "风语低唱", Description: "西芙莉雅每次重击命中敌方时，超限会心率提高5%，持续20秒，可叠加4层。"},
+	},
 	Ascensions: ascensions,
 	ID:         "xifuliya", Name: "西芙莉雅", Role: "猛攻", Element: "wind", Elements: []string{"wind", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -70,5 +78,7 @@ var Definition = combat.Character{
 		"q":         {ToughnessRatio: .8496},
 		"entry":     {EnergyGain: .3499 * 2, ToughnessRatio: .0883 * 2},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

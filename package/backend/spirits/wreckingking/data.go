@@ -1,13 +1,14 @@
 package wreckingking
 
-import "maple/combat"
-
-const (
-	teamAttackPercent = 15
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10238, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10238, skill 1901060 (stars 1–5, in percent).
+var teamAttackPercent = []float64{15, 18.75, 22.5, 26.25, 30}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "wreckingking", Name: "破坏大王", Rarity: "金色", Role: "破坏",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 72, Defense: 18, HP: 408, BreakPower: 26},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 604, Defense: 152, HP: 3420, BreakPower: 171},
 	},
 	Skills: map[string][]float64{
-		"teamAttackPercent": {teamAttackPercent},
+		"teamAttackPercent": teamAttackPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

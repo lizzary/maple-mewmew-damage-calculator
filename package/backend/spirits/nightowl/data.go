@@ -1,13 +1,14 @@
 package nightowl
 
-import "maple/combat"
-
-const (
-	critPercentPerStack = 3
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10241, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10241, skill 1901090 (stars 1–5, in percent).
+var critPercentPerStack = []float64{3, 3.75, 4.5, 5.25, 6}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "nightowl", Name: "夜栖鸮语", Rarity: "金色", Role: "增幅",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 72, Defense: 18, HP: 408, AttackBonus: 0.0342},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 604, Defense: 152, HP: 3420, AttackBonus: 0.228},
 	},
 	Skills: map[string][]float64{
-		"critPercentPerStack": {critPercentPerStack},
+		"critPercentPerStack": critPercentPerStack,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

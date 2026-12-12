@@ -1,0 +1,152 @@
+/*
+ * Tier colours. Innate factors: gold for 卓越, purple for 优良, blue for 普通. Flash factors
+ * take a band of soft colours. Every gradient is flat and matte: no sheen, no shimmer.
+ * --plate / --plate-ink / --plate-edge paint the name plate; --wash and --edge a chosen card.
+ */
+.gold {
+  --plate: linear-gradient(135deg, #fbe9c3, #f3d293);
+  --plate-ink: #7a4e0e;
+  --plate-edge: rgb(196 140 48 / 0.34);
+  --wash: #fdf6e6;
+  --edge: #ecc987;
+}
+
+.purple {
+  --plate: linear-gradient(135deg, #efe7fb, #ddcff6);
+  --plate-ink: #54399a;
+  --plate-edge: rgb(138 102 211 / 0.28);
+  --wash: #f7f2fd;
+  --edge: #d3c2f2;
+}
+
+.blue {
+  --plate: linear-gradient(135deg, #e6eefb, #d2def6);
+  --plate-ink: #33508f;
+  --plate-edge: rgb(90 120 208 / 0.28);
+  --wash: var(--sky-50);
+  --edge: var(--sky-200);
+}
+
+.flash {
+  --plate: linear-gradient(100deg, #fbd3dd 0%, #fde2c2 21%, #f6ecba 41%, #d3eed7 60%, #cfe3f7 79%, #e1d4f6 100%);
+  --plate-ink: var(--ink-1);
+  --plate-edge: rgb(96 60 26 / 0.1);
+  --wash: linear-gradient(100deg, #fdf0f3 0%, #fef5ea 21%, #fcf8e7 41%, #eff8f1 60%, #eef5fc 79%, #f5f0fc 100%);
+  --edge: linear-gradient(100deg, #eeaabd 0%, #f3c48f 21%, #e2d07c 41%, #9fd2ad 60%, #9cc3ea 79%, #bca6e8 100%);
+}
+
+.plain {
+  --plate: var(--paper-2);
+  --plate-ink: var(--ink-1);
+  --plate-edge: var(--line-2);
+  --wash: var(--paper-1);
+  --edge: var(--line-3);
+}
+
+.plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  border-radius: var(--r-1);
+  background: var(--plate);
+  color: var(--plate-ink);
+  box-shadow: inset 0 0 0 1px var(--plate-edge);
+  font-size: var(--fs-13);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.plate svg {
+  flex: none;
+  opacity: 0.85;
+}
+
+/* Two cards to a row; one on a phone. */
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 10px 12px 11px;
+  border-radius: var(--r-3);
+  border: 1px solid var(--line-1);
+  background: var(--paper-0);
+  text-align: left;
+  transition:
+    background-color var(--t-base) var(--ease-out),
+    border-color var(--t-base) var(--ease-out),
+    box-shadow var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out);
+}
+
+button.option:hover {
+  border-color: var(--line-3);
+}
+
+button.option:active {
+  transform: scale(0.985);
+}
+
+button.option:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.check {
+  margin-left: auto;
+  flex: none;
+  color: var(--plate-ink);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity var(--t-fast) var(--ease-out), transform var(--t-base) var(--ease-spring);
+}
+
+.text {
+  font-size: var(--fs-12);
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+/* The chosen card takes on its factor's colours. */
+.selected,
+button.selected:hover {
+  background: var(--wash);
+  border-color: var(--edge);
+}
+
+.selected .check {
+  opacity: 1;
+  transform: none;
+}
+
+/* A flash factor's colours run round its border too: a band painted under a washed face. */
+.flash.selected,
+button.flash.selected:hover {
+  border-color: transparent;
+  background: var(--wash) padding-box, var(--edge) border-box;
+}
+
+.flash .check {
+  color: var(--maple-600);
+}
+
+@media (max-width: 759px) {
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

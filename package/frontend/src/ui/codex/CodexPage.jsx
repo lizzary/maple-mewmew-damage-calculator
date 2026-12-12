@@ -102,7 +102,7 @@ function Detail({ tab, id, catalog }) {
     case 'spirits':
       return catalog.spirit[id] ? <SpiritDetail spirit={catalog.spirit[id]} /> : null;
     case 'kibo':
-      return catalog.kiboById[id] ? <KiboDetail kibo={catalog.kiboById[id]} /> : null;
+      return catalog.kiboById[id] ? <KiboDetail kibo={catalog.kiboById[id]} catalog={catalog} /> : null;
     case 'items':
       return catalog.item[id] ? <ItemDetail item={catalog.item[id]} catalog={catalog} /> : null;
     default:

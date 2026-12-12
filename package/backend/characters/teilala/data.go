@@ -47,6 +47,15 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		// 训练木桩不攻击，角色始终满血。
+		{Name: "平原之风", Description: "忒拉拉自身生命值大于等于生命值上限80%时，自身攻击力提高12%。", Bonuses: []combat.Buff{{Attack: .12}}},
+		{Name: "林地之息", Description: "忒拉拉施放星鸣技时，额外获得1枚风印记。获得「炽腾」效果时，自身攻击力提高8%，持续15秒。"},
+		{Name: "密林之影", Description: "超限强度提高40点，火属性伤害增幅提高6%。", Overlimit: 40, Bonuses: []combat.Buff{{Element: "fire", ElementalDamage: .06}}},
+		{Name: "山地之势", Description: "忒拉拉派生重击的连续戳刺每击命中敌方时，自身额外恢复1点星决蓄能。最后一段命中敌方时，自身防御穿透提高20%，持续24秒。"},
+		{Name: "崖谷之啸", Description: "超限强度提高40点，火属性伤害增幅提高6%。", Overlimit: 40, Bonuses: []combat.Buff{{Element: "fire", ElementalDamage: .06}}},
+		{Name: "夏露露之牙", Description: "忒拉拉每次获得「炽腾」效果时，自身超限强度提升4%，可叠加3层，持续24秒。"},
+	},
 	Ascensions: ascensions,
 	ID:         "teilala", Name: "忒拉拉", Role: "猛攻", Element: "fire", Elements: []string{"fire", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -59,5 +68,7 @@ var Definition = combat.Character{
 		"q":            {ToughnessRatio: .1296 * 9},
 		"entry":        {EnergyGain: .3499 * 9, ToughnessRatio: .783},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

@@ -2,7 +2,10 @@ package nightowl
 
 import "maple/combat"
 
-type card struct{ stacks int }
+type card struct {
+	grade  int
+	stacks int
+}
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	switch sig.Kind {
@@ -12,7 +15,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		}
 	case "cast":
 		if sig.Slot == ctx.Slot() && sig.Action == combat.Q && c.stacks > 0 {
-			ctx.Buff(combat.Buff{Key: "nightowl.intuition", Name: "夜栖鸮语·直觉", Target: "team", DurationMS: 24000, OverlimitCritRate: float64(c.stacks) * critPercentPerStack / 100})
+			ctx.Buff(combat.Buff{Key: "nightowl.intuition", Name: "夜栖鸮语·直觉", Target: "team", DurationMS: 24000, OverlimitCritRate: float64(c.stacks) * critPercentPerStack[c.grade] / 100})
 			c.stacks = 0
 		}
 	}

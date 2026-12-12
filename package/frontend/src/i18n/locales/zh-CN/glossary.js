@@ -23,6 +23,13 @@ export default {
     金色: '金色',
     紫色: '紫色',
   },
+  // Kibo factor tiers: innate factors by rarity, flash factors on their own.
+  factorTier: {
+    卓越: '卓越',
+    优良: '优良',
+    普通: '普通',
+    flash: '闪光',
+  },
   itemSlot: {
     weapon: '武器',
     upper: '上装',
@@ -143,7 +150,7 @@ export default {
     },
     lily: { light: '轻击（五段合计）', exit: '星携技 · 减伤' },
     pepe: { eLight: '星鸣技 · 光伤部分', qLight: '星决技 · 光伤部分' },
-    lanxiangzi: { shock: '幽寒柩 · 冲击', qIce: '深窟幽兰 · 召棺', qSummon: '深窟幽兰 · 召棺' },
+    lanxiangzi: { qBonus: '深窟幽兰 · 全队增伤', shock: '幽寒柩 · 冲击', summonShock: '百毒不侵 · 冲击', qIce: '深窟幽兰 · 召棺', qSummon: '深窟幽兰 · 召棺' },
     ruby: { light: '轻击（三段合计）', empowered: '强化普攻（合计）', heavy: '装填' },
     misha: { thorns: '荆棘', qBonus: '森之祈愿 · 加成', qHeal: '森之祈愿 · 治疗', exit: '星携技 · 治疗' },
     abi: {
@@ -164,8 +171,8 @@ export default {
       heavy2: '重击第二型',
     },
     moyin: { lightWind: '轻击 · 风伤部分', eFollow: '星鸣技 · 追击', entryFollow: '星携技 · 追击', follow: '追击' },
-    xiaer: { spear: '流水贯石 · 投枪' },
-    falanta: { qBreak: '星决技 · 引爆削韧' },
+    xiaer: { spear: '流水贯石 · 投枪', combo: '流水贯石 · 投枪连击' },
+    falanta: { qBreak: '星决技 · 引爆削韧', qBreakEfficiency: '风暴再临 · 架势破坏效率' },
     jisebeilu: { breakAttack: '女仆的逐客令 · 破势' },
     hanyouyou: { fireworks: '焰火 · 引爆', heavy: '重击一段', heavy2: '重击二段' },
     pengpeng: { heavyFollow: '重击 · 追加', light12: '轻击一二段' },
@@ -447,12 +454,12 @@ export default {
   // Effects of holding and bursting marks (timeline/reactions.go).
   mark: {
     light: { hold: '普通命中触发「平和」，按每枚 1% 攻击打出光超限，全队共享 5 秒间隔', burst: '附加一次 30% × 枚数 攻击的真实伤害' },
-    wood: { hold: '超限会心率 +0.2%', burst: '全队超限强度 +3% × 枚数，持续 15 秒' },
-    wind: { hold: '回能效率 +0.4%', burst: '施放者回复 0.3 × 枚数 点能量' },
+    wood: { hold: '超限会心率 +0.2%', burst: '全队超限强度 +0.6% × 枚数，持续 15 秒' },
+    wind: { hold: '星决能量回复 +0.4%', burst: '施放者回复 0.3 × 枚数 点能量，不受能量回复加成影响' },
     fire: { hold: '攻击 +0.5%', burst: '6 秒内每秒一次火超限，每跳 10% × 枚数 攻击' },
     water: { hold: '通用增伤 +0.4%', burst: '敌方防御降低 0.5% × 枚数，持续 15 秒' },
     ice: { hold: '防御穿透 +0.3%', burst: '敌方获得「易碎」，持续 2.5 + 0.5 × 枚数 秒' },
-    earth: { hold: '削韧效率 +0.6%', burst: '敌方受到的削韧 +20% × 枚数，持续 15 秒' },
+    earth: { hold: '削韧效率 +0.6%', burst: '敌方受到的削韧 +0.2% × 枚数，持续 15 秒' },
     thunder: { hold: '暴击率 +0.2%，暴击伤害 +0.4%', burst: '施放者防御穿透 +0.3% × 枚数，持续 15 秒' },
     dark: { hold: '属性增伤 +0.4%', burst: '敌方受到的属性伤害 +0.4% × 枚数，持续 15 秒' },
   },
@@ -464,6 +471,8 @@ export default {
     weapon: '武器',
     set: '套装',
     affix: '词条',
+    initial: '先天因子',
+    flash: '闪光因子',
     reaction: '印记',
     unknown: '其他',
   },

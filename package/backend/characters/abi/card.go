@@ -6,12 +6,40 @@ import (
 )
 
 type card struct {
-	levels           map[string]int
-	stage, nextHeavy int
+	tuning, nextRefund, nextEnergy int
+	levels                         map[string]int
+	stage, nextHeavy               int
 }
 
 func (c *card) ratio(table string, skill combat.Action) float64 {
-	return skills[table][max(1, c.levels[string(skill)])-1] / 100
+	ratio := skills[table][max(1, c.levels[string(skill)])-1] / 100
+	if skill == combat.Heavy && c.tuning >= 4 {
+		ratio *= 1.10
+	}
+	return ratio
+}
+
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if sig.Slot != ctx.Slot() || sig.Kibo {
+		return
+	}
+	if sig.Kind == "cast" && c.tuning >= 6 && (sig.Action == combat.Heavy || sig.Action == combat.Q) {
+		ctx.Buff(combat.Buff{Key: "abi.appetite", Name: "阿比大胃王", Target: "team", HeavyDamage: .18, DurationMS: 24000})
+	}
+	if sig.Kind != "hit" {
+		return
+	}
+	if c.tuning >= 2 && sig.Overlimit && ctx.Now() >= c.nextRefund {
+		c.nextRefund = ctx.Now() + 15000
+		if left := ctx.Cooldown("e"); left > 0 {
+			combat.SetRemainingSkillCooldown(ctx, max(0, left-3000))
+		}
+		ctx.Buff(combat.Buff{Key: "abi.pounce", Name: "阿比扑过去", Target: "self", Damage: .12, DurationMS: 10000})
+	}
+	if c.tuning >= 4 && ctx.Now() >= c.nextEnergy {
+		c.nextEnergy = ctx.Now() + 20000
+		ctx.RestoreEnergy(15)
+	}
 }
 
 func markType(ctx combat.Context, minimum int) string {
@@ -72,6 +100,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}
 		return combat.Plan{Name: "阿比咆哮", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "阿比咆哮", Ratio: c.ratio("entry", action)})
+			if c.tuning >= 1 {
+				ctx.Buff(combat.Buff{Key: "abi.guard", Name: "阿比咕噜噜", Target: "self", Poise: 1, Reduction: .80, DurationMS: 8000})
+			}
 			c.stage, c.nextHeavy = 0, 3
 			ctx.SetCooldown("entry", 24000)
 		}}, nil

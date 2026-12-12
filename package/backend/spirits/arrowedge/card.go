@@ -2,7 +2,10 @@ package arrowedge
 
 import "maple/combat"
 
-type card struct{ marks map[combat.Action]bool }
+type card struct {
+	grade int
+	marks map[combat.Action]bool
+}
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Slot != ctx.Slot() || sig.Kind != "cast" {
@@ -16,7 +19,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		c.marks[sig.Action] = true
 		if len(c.marks) == 4 {
 			clear(c.marks)
-			ctx.Buff(combat.Buff{Key: "arrowedge.damage", Name: "利箭锋芒·伤害", Target: "self", Damage: damagePercent / 100.0, DurationMS: 24000})
+			ctx.Buff(combat.Buff{Key: "arrowedge.damage", Name: "利箭锋芒·伤害", Target: "self", Damage: damagePercent[c.grade] / 100, DurationMS: 24000})
 		}
 	}
 }

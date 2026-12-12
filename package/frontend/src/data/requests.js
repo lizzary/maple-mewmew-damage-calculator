@@ -7,13 +7,20 @@ import { DEFAULT_QUALITY, filledPositions } from './team.js';
 
 export function memberBuild(member) {
   const build = { id: member.id, level: member.level };
-  // Rank 0 is the backend's default and is left out, like the other defaults below.
+  // Tuning 0 and rank 0 are the backend's defaults and are left out, like the other defaults below.
+  if (member.tuning) build.tuning = member.tuning;
   if (member.ascension) build.ascension = member.ascension;
-  if (member.spirit) build.spirit = { id: member.spirit.id, level: member.spirit.level };
+  if (member.spirit) {
+    build.spirit = { id: member.spirit.id, level: member.spirit.level };
+    if (member.spirit.stars > 1) build.spirit.stars = member.spirit.stars;
+  }
   if (member.kibo) {
     build.kibo = { id: member.kibo.id, level: member.kibo.level };
     if (member.kibo.sourceLevel) build.kibo.sourceLevel = member.kibo.sourceLevel;
     if (member.kibo.skillLevel) build.kibo.skillLevel = member.kibo.skillLevel;
+    // The innate factor is always named, so a run never depends on which candidate the backend lists first.
+    if (member.kibo.initial) build.kibo.initial = member.kibo.initial;
+    if (member.kibo.flash) build.kibo.flash = member.kibo.flash;
   }
   // Pieces exist only fully reinforced (+15 gold, +12 purple weapons); leaving
   // `level` out asks the backend for exactly that tier.

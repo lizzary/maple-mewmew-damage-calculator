@@ -23,12 +23,14 @@ type Stats struct {
 	EnergyRecharge    float64 `json:"energyRecharge,omitempty"`
 	HP                float64 `json:"hp"`
 	HPBonus           float64 `json:"hpBonus,omitempty"` // fraction of base HP from character and spirit
+	HPFlat            float64 `json:"hpFlat,omitempty"`  // equipment HP, outside base HP scaling
 	Attack            float64 `json:"attack"`
 	AttackFlat        float64 `json:"attackFlat,omitempty"`  // added after percentage ATK bonuses
 	AttackBonus       float64 `json:"attackBonus,omitempty"` // fraction of character and spirit base ATK
 	BreakPower        float64 `json:"breakPower,omitempty"`  // additional flat break power
 	Defense           float64 `json:"defense"`
 	DefenseBonus      float64 `json:"defenseBonus,omitempty"`
+	DefenseFlat       float64 `json:"defenseFlat,omitempty"` // equipment DEF, outside base DEF scaling
 	Overlimit         float64 `json:"overlimit"`
 	OverlimitCritRate float64 `json:"overlimitCritRate,omitempty"`
 	CritRate          float64 `json:"critRate"`
@@ -44,11 +46,26 @@ type Character struct {
 	Element    string               `json:"element"`
 	Elements   []string             `json:"elements"`
 	Levels     map[int]Stats        `json:"levels"`
-	Ascensions []Ascension          `json:"ascensions"` // indexed by rank, including the unascended build
+	Ascensions []Ascension          `json:"ascensions"`        // indexed by rank, including the unascended build
+	Tunings    []Tuning             `json:"tunings,omitempty"` // one entry per unlock, starting at 1
 	Skills     map[string][]float64 `json:"skills"`
 	Resources  map[string]Resource  `json:"resources"`
 	BreakPower float64              `json:"breakPower"`
 	New        func(Build) Card     `json:"-"`
+}
+
+// Tuning is an incremental unlock. Flat stats join the base panel; permanent
+// bonuses use the same filters as timed effects. The card handles triggers.
+type Tuning struct {
+	Name              string  `json:"name"`
+	Description       string  `json:"description"`
+	HP                float64 `json:"hp,omitempty"`
+	Attack            float64 `json:"attack,omitempty"`
+	Defense           float64 `json:"defense,omitempty"`
+	Overlimit         float64 `json:"overlimit,omitempty"`
+	BreakPower        float64 `json:"breakPower,omitempty"`
+	CooldownReduction float64 `json:"cooldownReduction,omitempty"`
+	Bonuses           []Buff  `json:"-"`
 }
 
 // Ascension holds cumulative additions to base stats and the resulting skill
@@ -83,6 +100,8 @@ type Build struct {
 	Items        []GearBuild    `json:"items,omitempty"`
 }
 type GearBuild struct {
+	Initial     string `json:"initial,omitempty"` // kibo only; defaults to its first configured candidate
+	Flash       string `json:"flash,omitempty"`   // optional flash factor ID; kibo only
 	Quality     string `json:"quality,omitempty"` // equipment craftsmanship; omitted defaults to 传奇
 	ID          string `json:"id"`
 	Level       int    `json:"level"`
@@ -102,6 +121,7 @@ type Plan struct {
 	Action      Action // optional actual action, e.g. a heavy attack derived from a light input
 	ResourceKey string
 	DurationMS  int
+	During      *Buff // spans the action, expires before impact
 	Apply       func(Context)
 }
 type Hit struct {
@@ -119,11 +139,30 @@ type Resource struct {
 	EnergyGain     float64 `json:"energyGain"`
 	ToughnessRatio float64 `json:"toughnessRatio"`
 }
+
+// TargetCondition distinguishes actual enemy statuses from marks or damage elements.
+type TargetCondition string
+
+const (
+	BrokenTarget TargetCondition = "broken"
+	FrozenTarget TargetCondition = "frozen"
+	DOTTarget    TargetCondition = "dot"
+)
+
 type Buff struct {
+	Unique                                   bool // one shared instance across sources, refreshed by key
+	Requires                                 TargetCondition
+	Status                                   TargetCondition // enemy status supplied while this effect is active
 	Key, Name                                string
+	Loadout                                  bool   // static equipment modifiers applied before in-combat percentages
 	Target                                   string // self, team, active, or enemy
 	TargetSlot                               int    // when set, only this team member receives the effect
 	KiboOnly                                 bool
+	BossOnly                                 bool
+	PartnerOnly                              bool    // applies to the paired character, not its kibo
+	HPBonus, MoveSpeed, CooldownReduction    float64 // fractions for the kibo's own stats
+	DefenseFlat                              float64 // flat defense change on the recipient
+	ElementalVulnerability                   float64 // all-element resistance loss, not general vulnerability
 	HealingBonus, HealingReceived            float64 // outgoing and incoming healing modifiers
 	EnergyRecharge                           float64 // positive energy gains
 	Action                                   Action  // restrict damage and toughness bonuses to a direct action
@@ -131,31 +170,42 @@ type Buff struct {
 	OwnerElement                             string  // optional filter on character affinity
 	DurationMS                               int
 	Damage, Attack, Vulnerability, Overlimit float64 // additive fractions
-	OverlimitFlat                            float64 // flat strength added before percentage modifiers
+	OverlimitFlat                            float64 // static if Loadout, otherwise added after combat percentages
 	AttackFlat, Defense, HeavyDamage         float64 // fixed ATK, fractional DEF and heavy damage bonus
 	Reduction                                float64 // incoming damage reduction
+	Poise                                    float64 // interruption resistance in levels, not target toughness
 	OverlimitCritRate                        float64 // additive chance for an overlimit hit to crit
 	OverlimitDamage                          float64 // additive general damage bonus for overlimit hits of the matching element
-	FinalOverlimitDamage                     float64 // multiplier applied after the overlimit damage formula
+	FinalOverlimitDamage                     float64 // legacy label for additive overlimit damage (attribute 21)
 	CritRate, CritDamage                     float64 // ordinary critical chance and critical damage
 	DefensePenetration, DefenseReduction     float64 // attacker penetration and target defense reduction
 	ElementalDamage                          float64 // added to the elemental damage multiplier
 	BreakEfficiency, BreakTaken              float64 // outgoing / incoming toughness reduction bonuses
 	BrokenVulnerability                      float64 // extra damage received while the target is broken
+	BrokenDamage                             float64 // outgoing bonus against a broken target
+	SummonMaxHP                              float64 // summoned unit only, not the owner's HP or shield
 	Shield                                   float64 // shield HP per recipient
 	LingerMS                                 int     // active-target buff retained after leaving the field
 }
 type Context interface {
 	Now() int
 	Active() bool
+	ActiveMember() Context // current lead, including when this source is off field
+	TeamSize() int
 	Slot() int
 	HasElement(element string) bool
 	RestoreTeamEnergy(element string, points float64)
+	RestoreActiveEnergy(points float64) // resolve the active member at the time of the effect
 	Heal(Heal)
+	KiboHPFraction() float64
+	SetKiboHPFraction(name string, fraction float64)
+	RestoreKiboEnergy(points, maxFraction float64)
 	MaxHP() float64
 	BaseHP() float64
+	BaseAttack() float64 // loadout ATK for attribute conversions
 	BaseOverlimit() float64
-	Defense() float64
+	BaseDefense() float64 // loadout DEF for attribute conversions
+	Defense() float64     // live DEF for damage and shields
 	ReduceTeamSkillCooldown(ms int)
 	RestoreEnergy(points float64)
 	TargetState() TargetState
@@ -163,7 +213,8 @@ type Context interface {
 	ApplyResource(key string) // apply the owner's energy and toughness table for an extra hit
 	Buff(Buff)
 	HasBuff(key string) bool
-	RemoveBuff(key string) // remove this source's effect
+	HasActiveBuff(key string) bool // includes effects inherited by the current lead
+	RemoveBuff(key string)         // remove this source's effect
 	After(ms int, callback func(Context))
 	AtExpiry(ms int, callback func(Context)) // process effect expiry before hits scheduled at the same time
 	Marks(element string) int
@@ -179,6 +230,8 @@ type Context interface {
 }
 
 type TargetState struct {
+	Boss                               bool
+	Attack, Defense                    float64 // including flat enemy modifiers
 	HP, MaxHP, Toughness, MaxToughness float64
 	Broken                             bool
 }
@@ -186,6 +239,8 @@ type TargetState struct {
 // Heal describes nominal healing in the full-HP training encounter. A zero
 // TargetSlot heals the party. Delayed heals retain their originating Action.
 type Heal struct {
+	Kibo                        bool // passive kibo healing; signature heals use Action == Kibo
+	IncludeKibo                 bool // percentage heal also restores the recipients' own kibo
 	Name                        string
 	Action                      Action
 	TargetSlot                  int

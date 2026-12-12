@@ -1,17 +1,23 @@
 package moonritual
 
-import "maple/combat"
-
-const (
-	lightCritPercent               = 10
-	critDurationMS                 = 20000
-	lightCritDamagePercentPerStack = 6
-	maxStacks                      = 5
-	stackDurationMS                = 5000
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 10154, grade zero.
-var Definition = combat.Gear{
+const (
+	critDurationMS  = 20000
+	maxStacks       = 5
+	stackDurationMS = 5000
+)
+
+// Soul essence 10154, skill 1900240 (stars 1–5, in percent).
+var (
+	lightCritPercent               = []float64{10, 12.5, 15, 17.5, 20}
+	lightCritDamagePercentPerStack = []float64{6, 7.5, 9, 10.5, 12}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "moonritual", Name: "月下秘仪", Role: "猛攻", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 78, Defense: 18, HP: 430, CritDamage: 0.075},
@@ -27,8 +33,7 @@ var Definition = combat.Gear{
 		100: {Attack: 650, Defense: 148, HP: 3600, CritDamage: 0.5},
 	},
 	Skills: map[string][]float64{
-		"lightCritPercent":               {lightCritPercent},
-		"lightCritDamagePercentPerStack": {lightCritDamagePercentPerStack},
+		"lightCritPercent":               lightCritPercent,
+		"lightCritDamagePercentPerStack": lightCritDamagePercentPerStack,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

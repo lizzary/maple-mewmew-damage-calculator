@@ -6,6 +6,7 @@ import (
 )
 
 type card struct {
+	tuning, exposed       int
 	levels                map[string]int
 	stage, flurry, stacks int
 	empowered             bool
@@ -16,7 +17,7 @@ func (c *card) ratio(key string, a combat.Action) float64 {
 }
 
 func (c *card) light() combat.Plan {
-	if c.stage == 0 || c.flurry == 6 {
+	if c.stage == 0 || c.flurry == len(flurryHits) {
 		return combat.Plan{Name: "芃式截拳·轻击一二段", ResourceKey: "light12", DurationMS: 500, Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 2, 0
 			ctx.Hit(combat.Hit{Name: "芃式截拳·轻击1", Ratio: c.ratio("light1", combat.Light)})
@@ -32,18 +33,43 @@ func (c *card) light() combat.Plan {
 	// 第四段的 6 轮原生攻击各占一次轻击输入。至第六轮完整打完，期间随时可接派生重击。
 	round := c.flurry + 1
 	name, key := fmt.Sprintf("芃式截拳·轻击4·第%d轮", round), fmt.Sprintf("flurry%d", round)
-	return combat.Plan{Name: name, ResourceKey: key, DurationMS: 500, Apply: func(ctx combat.Context) {
+	p := combat.Plan{Name: name, ResourceKey: key, DurationMS: 500}
+	if c.tuning >= 1 {
+		p.During = &combat.Buff{Key: "pengpeng.poise", Name: "左来右往·韧性", Target: "self", Poise: 1}
+	}
+	p.Apply = func(ctx combat.Context) {
 		c.stage, c.flurry = 4, round
-		ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, combat.Light)})
+		ratio := c.ratio(key, combat.Light)
+		if c.tuning >= 4 {
+			if !ctx.HasBuff("pengpeng.exposed.fire") {
+				c.exposed = 0
+			}
+			// 每拳先结伤再减抗，后续拳可吃到本轮新叠的层数。
+			hits := flurryHits[round-1]
+			for range hits {
+				ctx.Hit(combat.Hit{Name: name, Ratio: ratio / float64(hits)})
+				c.exposed = min(8, c.exposed+1)
+				for _, element := range []string{"fire", "earth"} {
+					ctx.Buff(combat.Buff{Key: "pengpeng.exposed." + element, Name: "进退有度", Target: "enemy", Element: element, DurationMS: 24000, Vulnerability: .02 * float64(c.exposed)})
+				}
+			}
+		} else {
+			ctx.Hit(combat.Hit{Name: name, Ratio: ratio})
+		}
 		if !ctx.HasBuff("pengpeng.flurry") {
 			c.stacks = 0
 		}
 		// 每次进入第四段只触发一次「连珠拳」，连按属于同一次第四段。
 		if round == 1 {
-			c.stacks = min(3, c.stacks+1)
+			if c.tuning >= 1 {
+				c.stacks = min(6, c.stacks+2)
+			} else {
+				c.stacks = min(3, c.stacks+1)
+			}
 			ctx.Buff(combat.Buff{Key: "pengpeng.flurry", Name: "连珠拳！", Target: "team", DurationMS: 24000, HeavyDamage: .06 * float64(c.stacks)})
 		}
-	}}
+	}
+	return p
 }
 
 func elementalBuff(ctx combat.Context, key, name string, bonus float64) {
@@ -77,10 +103,17 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		}
 		return combat.Plan{Name: "蛟龙戏珠", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 0, 0
-			ctx.Hit(combat.Hit{Name: "蛟龙戏珠", Ratio: c.ratio("e", a)})
+			ratio := c.ratio("e", a)
+			if c.tuning >= 1 {
+				ratio *= 1.08
+			}
+			ctx.Hit(combat.Hit{Name: "蛟龙戏珠", Ratio: ratio})
 			if c.empowered {
 				ctx.AddMarks("earth", 2)
 				elementalBuff(ctx, "dragon", "蛟龙戏珠·强化", .10)
+				if c.tuning >= 2 {
+					elementalBuff(ctx, "softness", "刚中带柔", .08)
+				}
 				c.empowered = false
 			} else {
 				ctx.AddMarks("earth", 1)
@@ -92,6 +125,10 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			c.stage, c.flurry = 0, 0
 			ctx.Hit(combat.Hit{Name: "猛虎扑食", Ratio: c.ratio("q", a)})
 			ctx.AddMarks("earth", 3)
+			if c.tuning >= 6 {
+				ctx.AddMarks("earth", 1)
+				ctx.Buff(combat.Buff{Key: "pengpeng.balance", Name: "亦阴宜阳", Target: "self", Attack: .15, DurationMS: 24000})
+			}
 			elementalBuff(ctx, "tiger", "猛虎扑食", .20)
 		}}, nil
 	case combat.Exit:

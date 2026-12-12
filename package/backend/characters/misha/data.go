@@ -49,11 +49,21 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "根脉于幽暗中积蓄", Description: "荆棘可叠2层。重击期间自身韧性提高1级。星决技伤害倍率提高12%。"},
+		{Name: "枝叶于渴望中蔓延", Description: "普攻第四段、重击或精准防御反击使敌方受到的木、风伤害提高15%，持续24秒。星决技后可快速重击。"},
+		{Name: "新芽于光芒中萌动", Description: "生命值+800，治疗加成+12%，能量回复增幅+5%。", HP: 800, Bonuses: []combat.Buff{{HealingBonus: .12, EnergyRecharge: .05}}},
+		{Name: "树冠于风语中延展", Description: "星鸣技伤害倍率提高10%，星决技消耗印记后的全队木、风伤害增幅额外提高16%。"},
+		{Name: "花朵于静谧中盛放", Description: "防御力+60，生命值+800，治疗加成+12%。", Defense: 60, HP: 800, Bonuses: []combat.Buff{{HealingBonus: .12}}},
+		{Name: "果实于岁月中酝酿", Description: "星决技与星携技每次治疗使全队木、风伤害提高4%，至多6层，持续24秒。灵木之种每颗回复2点全队星决蓄能。"},
+	},
 	Ascensions: ascensions,
 	ID:         "misha", Name: "米砂", Role: "赋予", Element: "wood", Elements: []string{"wood", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "heavy": {EnergyGain: 3.22, ToughnessRatio: .7994}, "e": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "q": {ToughnessRatio: 1.8}, "exit": {},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

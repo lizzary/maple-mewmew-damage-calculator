@@ -6,9 +6,20 @@ import (
 )
 
 type card struct {
+	tuning, fullyChargedAt   int
 	levels                   map[string]int
 	lightStage, scorchStacks int
 	secondHeavy, extraMark   bool
+}
+
+func (c *card) ReduceRecharge(ms int) {
+	c.fullyChargedAt = max(0, c.fullyChargedAt-ms)
+}
+
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if c.tuning >= 4 && sig.Kind == "precisionDefense" && sig.Slot == ctx.Slot() && sig.Count > 0 && ctx.HasBuff("hanyouyou.scorch") {
+		ctx.RestoreEnergy(5 * float64(sig.Count))
+	}
 }
 
 func (c *card) ratio(key string, a combat.Action) float64 {
@@ -32,6 +43,10 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			c.lightStage, c.secondHeavy = stage, false
 			// 原生子弹及爆弹轨道未能还原全套五段的全部命中，按需求均分整套倍率。
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", a) / 5})
+			if c.tuning >= 4 && stage == 5 && ctx.HasBuff("hanyouyou.scorch") {
+				// 第五段的球（101003157）与三次爆弹（101003179）各回 5 点。
+				ctx.RestoreEnergy(4 * 5)
+			}
 		}}, nil
 	case combat.Heavy:
 		second := c.secondHeavy
@@ -39,12 +54,19 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if second {
 			key, name, count = "heavy2", "鸢回影·重击二段", 6
 		}
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		p := combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000}
+		if c.tuning >= 1 {
+			p.During = &combat.Buff{Key: "hanyouyou.poise", Name: "谜图指向·韧性", Target: "self", Poise: 1}
+		}
+		p.Apply = func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = 0, !second
 			ctx.Hit(combat.Hit{Name: name, Ratio: float64(count) * c.ratio("heavy", a)})
 			if ctx.HasBuff("hanyouyou.fireworks") {
 				ctx.Hit(combat.Hit{Name: "焰火·引爆", Ratio: 5 * c.ratio("fireworks", a)})
 				ctx.ApplyResource(key + "Ignite")
+				if c.tuning >= 1 {
+					ctx.Buff(combat.Buff{Key: "hanyouyou.ignite", Name: "谜图指向·火易伤", Target: "enemy", Element: "fire", Vulnerability: .12, DurationMS: 24000})
+				}
 				c.scorch(ctx, 1)
 				// 火伤加成由当前主控继承，切人后立即转给下一位主控。
 				ctx.Buff(combat.Buff{Key: "hanyouyou.fire", Name: "来点好玩的！", Target: "active", Element: "fire", Damage: .10, DurationMS: 24000})
@@ -53,7 +75,8 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 				ctx.AddMarks("fire", 1)
 				c.extraMark = false
 			}
-		}}, nil
+		}
+		return p, nil
 	case combat.E:
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("花照夜冷却还剩 %d ms", ms)
@@ -61,16 +84,37 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		return combat.Plan{Name: "花照夜", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = 0, false
 			c.extraMark = true
-			ctx.Hit(combat.Hit{Name: "花照夜", Ratio: c.ratio("e", a)})
+			ratio := c.ratio("e", a)
+			if c.tuning >= 2 {
+				ratio *= 1.08
+			}
+			ctx.Hit(combat.Hit{Name: "花照夜", Ratio: ratio})
 			ctx.AddMarks("fire", 1)
 			ctx.Buff(combat.Buff{Key: "hanyouyou.fireworks", Name: "焰火", Target: "enemy", DurationMS: 10000})
-			ctx.SetCooldown("e", 24000)
+			if c.tuning >= 4 {
+				c.scorch(ctx, 1)
+			}
+			if c.tuning >= 2 {
+				// 10100343 的两次充能顺序恢复，冷却只显示下一次可用时间。
+				recharge := combat.SkillCooldown(ctx, 24000)
+				c.fullyChargedAt = max(ctx.Now(), c.fullyChargedAt) + recharge
+				combat.SetRemainingSkillCooldown(ctx, max(0, c.fullyChargedAt-recharge-ctx.Now()))
+			} else {
+				ctx.SetCooldown("e", 24000)
+			}
 		}}, nil
 	case combat.Q:
 		return combat.Plan{Name: "沐星雨", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = 0, false
 			// 1 级由六次 40% 和一次 150% 构成，正文为七段合计倍率。
-			ctx.Hit(combat.Hit{Name: "沐星雨", Ratio: c.ratio("q", a)})
+			ratio := c.ratio("q", a)
+			if c.tuning >= 4 {
+				ratio *= 1.10
+			}
+			ctx.Hit(combat.Hit{Name: "沐星雨", Ratio: ratio})
+			if c.tuning >= 6 && ctx.HasBuff("hanyouyou.fireworks") {
+				ctx.Buff(combat.Buff{Key: "hanyouyou.treasure", Name: "宝物登场", Target: "team", Element: "fire", Damage: .16, DurationMS: 24000})
+			}
 			ctx.AddMarks("fire", 3)
 			c.scorch(ctx, 2)
 			ctx.Buff(combat.Buff{Key: "hanyouyou.starRain", Name: "沐星雨·超限强度", Target: "team", DurationMS: 15000, Overlimit: .24})

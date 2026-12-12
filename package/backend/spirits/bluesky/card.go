@@ -2,7 +2,10 @@ package bluesky
 
 import "maple/combat"
 
-type card struct{ stacks int }
+type card struct {
+	grade  int
+	stacks int
+}
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Slot != ctx.Slot() {
@@ -20,7 +23,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		c.stacks = min(2, c.stacks+1)
 		ctx.Buff(combat.Buff{
 			Key: key, Name: "碧空之下·威势", Target: "self", DurationMS: 3000,
-			BreakEfficiency: float64(c.stacks) * breakEfficiencyPercentPerStack / 100,
+			BreakEfficiency: float64(c.stacks) * breakEfficiencyPercentPerStack[c.grade] / 100,
 		})
 	case "markConsume":
 		if sig.Element != "wind" || c.stacks != 2 || !ctx.HasBuff(key) {
@@ -30,7 +33,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		ctx.RemoveBuff(key)
 		ctx.Buff(combat.Buff{
 			Key: "bluesky.attack", Name: "碧空之下·全队攻击", Target: "team",
-			Attack: teamAttackPercent / 100.0, DurationMS: 24000,
+			Attack: teamAttackPercent[c.grade] / 100, DurationMS: 24000,
 		})
 	}
 }

@@ -1,13 +1,14 @@
 package tidalwave
 
-import "maple/combat"
-
-const (
-	damagePercentPerStack = 5
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10237, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10237, skill 1901050 (stars 1–5, in percent).
+var damagePercentPerStack = []float64{5, 6.25, 7.5, 8.75, 10}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "tidalwave", Name: "碧水激浪", Rarity: "金色", Role: "爆发",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 72, Defense: 18, HP: 408, CritDamage: 0.0713},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 604, Defense: 152, HP: 3420, CritDamage: 0.475},
 	},
 	Skills: map[string][]float64{
-		"damagePercentPerStack": {damagePercentPerStack},
+		"damagePercentPerStack": damagePercentPerStack,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

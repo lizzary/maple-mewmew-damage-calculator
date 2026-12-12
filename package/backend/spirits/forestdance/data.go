@@ -1,14 +1,17 @@
 package forestdance
 
-import "maple/combat"
-
-const (
-	damagePercent    = 10
-	reductionPercent = 10
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10240, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10240, skill 1901080 (stars 1–5, in percent).
+var (
+	damagePercent    = []float64{10, 12.5, 15, 17.5, 20}
+	reductionPercent = []float64{10, 12.5, 15, 17.5, 20}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "forestdance", Name: "林间舞会", Rarity: "金色", Role: "赋予",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 72, Defense: 18, HP: 408, HPBonus: 0.0428},
@@ -24,8 +27,7 @@ var Definition = combat.Gear{
 		100: {Attack: 604, Defense: 152, HP: 3420, HPBonus: 0.285},
 	},
 	Skills: map[string][]float64{
-		"damagePercent":    {damagePercent},
-		"reductionPercent": {reductionPercent},
+		"damagePercent":    damagePercent,
+		"reductionPercent": reductionPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

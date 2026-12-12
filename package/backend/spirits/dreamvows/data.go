@@ -1,16 +1,20 @@
 package dreamvows
 
-import "maple/combat"
-
-const (
-	attackPercentPerStack = 4.4
-	maxStacks             = 5
-	durationMS            = 20000
-	intervalMS            = 2800
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 10083, grade zero.
-var Definition = combat.Gear{
+const (
+	maxStacks  = 5
+	durationMS = 20000
+	intervalMS = 2800
+)
+
+// Soul essence 10083, skill 1901000 (stars 1–5, in percent).
+var attackPercentPerStack = []float64{4.4, 5.5, 6.6, 7.7, 8.8}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "dreamvows", Name: "一梦千约", Role: "增幅", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 76, Defense: 21, HP: 417, Overlimit: 41},
@@ -26,7 +30,6 @@ var Definition = combat.Gear{
 		100: {Attack: 635, Defense: 173, HP: 3492, Overlimit: 270},
 	},
 	Skills: map[string][]float64{
-		"attackPercentPerStack": {attackPercentPerStack},
+		"attackPercentPerStack": attackPercentPerStack,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

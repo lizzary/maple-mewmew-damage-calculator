@@ -65,7 +65,7 @@ export function Popover({ trigger, children, align = 'end', side = 'bottom', wid
   );
 }
 
-export function MenuItem({ icon, title, hint, onClick, href, end }) {
+export function MenuItem({ icon, title, hint, onClick, href, end, disabled = false }) {
   const content = (
     <>
       {icon && <span className={styles.itemIcon}>{icon}</span>}
@@ -84,8 +84,13 @@ export function MenuItem({ icon, title, hint, onClick, href, end }) {
     );
   }
   return (
-    <button type="button" className={styles.item} onClick={onClick}>
+    <button type="button" className={styles.item} onClick={onClick} disabled={disabled}>
       {content}
     </button>
   );
+}
+
+/** A hairline between groups of menu items. */
+export function MenuRule() {
+  return <span className={styles.rule} role="separator" />;
 }

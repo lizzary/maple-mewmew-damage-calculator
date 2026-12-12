@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../i18n/index.js';
-import { SPIRIT_FIELDS, isMissing } from '../../data/catalog.js';
+import { SPIRIT_FIELDS, isMissing, tierValue } from '../../data/catalog.js';
 import { gearSkillLabel, roleLabel, statLabel } from '../../data/labels.js';
 import { LevelRuler } from '../kit/LevelRuler.jsx';
 import { Segmented } from '../kit/Segmented.jsx';
@@ -16,6 +16,8 @@ export function SpiritDetail({ spirit }) {
   const [level, setLevel] = useState(spirit.levels.includes(90) ? 90 : spirit.levels.at(-1));
   const [view, setView] = useState('level');
   const fields = SPIRIT_FIELDS.filter((f) => spirit.levels.some((lv) => spirit.panels[lv]?.[f]));
+  // The passive's values run from 1 star to the most the spirit reaches.
+  const stars = Array.from({ length: spirit.maxStars }, (_, i) => i + 1);
   return (
     <div className={styles.detail}>
       <DetailHeader
@@ -53,14 +55,14 @@ export function SpiritDetail({ spirit }) {
 
       {Object.keys(spirit.skills).length > 0 && (
         <Section title={t('codex.skillValues')}>
-          <ul className={styles.rows}>
-            {Object.entries(spirit.skills).map(([key, values]) => (
-              <li key={key} className={styles.row}>
-                <span className={styles.rowLabel}>{gearSkillLabel(key).label}</span>
-                <span className={styles.rowValue}>{gearValueText(key, values[0])}</span>
-              </li>
-            ))}
-          </ul>
+          <ValueTable
+            columns={[{ key: 'name', label: '' }, ...stars.map((n) => ({ key: `s${n}`, label: t('editor.starCount', { n }) }))]}
+            rows={Object.entries(spirit.skills).map(([key, values]) => ({
+              key,
+              cells: { name: gearSkillLabel(key).label, ...Object.fromEntries(stars.map((n) => [`s${n}`, gearValueText(key, tierValue(values, n))])) },
+              missing: Object.fromEntries(stars.map((n) => [`s${n}`, isMissing(tierValue(values, n))])),
+            }))}
+          />
         </Section>
       )}
     </div>

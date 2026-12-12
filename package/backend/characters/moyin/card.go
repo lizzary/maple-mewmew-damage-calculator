@@ -6,10 +6,11 @@ import (
 )
 
 type card struct {
-	skillLevels map[string]int
-	lightStage  int
-	follow      combat.Action // E、入场技的追击分别随其来源升级
-	recharge    [2]int        // 没有剩余充能时显示下一次可用时刻
+	tuning, brillianceStacks int
+	skillLevels              map[string]int
+	lightStage               int
+	follow                   combat.Action // E、入场技的追击分别随其来源升级
+	recharge                 [2]int        // 没有剩余充能时显示下一次可用时刻
 }
 
 func (c *card) ReduceRecharge(ms int) {
@@ -23,8 +24,35 @@ func (c *card) ratio(table string, skill combat.Action) float64 {
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind == "equip" && sig.Slot == ctx.Slot() {
-		ctx.Buff(combat.Buff{Key: "moyin.glory", Name: "哈库茵之耀", Target: "self", FinalOverlimitDamage: 0.20})
+	if sig.Slot != ctx.Slot() || sig.Kibo {
+		return
+	}
+	switch sig.Kind {
+	case "equip":
+		ctx.Buff(combat.Buff{Key: "moyin.glory", Name: "哈库茵之耀", Target: "self", OverlimitDamage: 0.20})
+	case "hit":
+		if c.tuning >= 2 && sig.Overlimit {
+			ctx.Buff(combat.Buff{Key: "moyin.cut", Name: "劈割", Target: "self", Overlimit: .20, DurationMS: 15000})
+			ctx.RestoreEnergy(3)
+		}
+	case "markConsume":
+		if c.tuning >= 4 && (sig.Element == "wind" || sig.Element == "thunder") {
+			ctx.Buff(combat.Buff{Key: "moyin.shape." + sig.Element, Name: "成型", Target: "self", Element: sig.Element, ElementalDamage: .20, DurationMS: 10000})
+		}
+		if c.tuning >= 6 && sig.Element == "thunder" {
+			ctx.Buff(combat.Buff{Key: "moyin.dazzle", Name: "夺目·超限会心", Target: "self", OverlimitCritRate: .20, DurationMS: 12000})
+		}
+	}
+}
+
+func (c *card) brilliance(ctx combat.Context) {
+	ctx.Buff(combat.Buff{Key: "moyin.brilliance", Name: "璀璨", Target: "self", DurationMS: 8000})
+	if c.tuning >= 6 {
+		if !ctx.HasBuff("moyin.radiance") {
+			c.brillianceStacks = 0
+		}
+		c.brillianceStacks = min(3, c.brillianceStacks+1)
+		ctx.Buff(combat.Buff{Key: "moyin.radiance", Name: "夺目·超限强度", Target: "self", Overlimit: .10 * float64(c.brillianceStacks), DurationMS: 8000})
 	}
 }
 
@@ -37,13 +65,17 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				c.follow = ""
 				c.lightStage = 3
 				ctx.Hit(combat.Hit{Name: "哈库茵剑舞·追击", Ratio: c.ratio(string(origin)+"Follow", origin)})
-				ctx.Buff(combat.Buff{Key: "moyin.brilliance", Name: "璀璨", Target: "self", DurationMS: 8000})
+				c.brilliance(ctx)
 				ctx.Burst("thunder", ctx.ConsumeMarks("thunder", 1))
 			}}, nil
 		}
 		stage := c.lightStage%5 + 1
 		name := fmt.Sprintf("哈库茵剑舞·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
+		p := combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500}
+		if c.tuning >= 1 && stage >= 4 {
+			p.During = &combat.Buff{Key: "moyin.poise", Name: "标记", Target: "self", Poise: 2}
+		}
+		p.Apply = func(ctx combat.Context) {
 			c.lightStage = stage
 			// 公测原生五段雷伤共 363%、风伤共 203%；分别按各段占比分配该等级的总倍率。
 			ctx.Hit(combat.Hit{Name: name + "·雷", Ratio: c.ratio("light", action) * lightThunder[stage-1] / 363})
@@ -54,7 +86,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			if stage == 5 {
 				ctx.AddMarks("thunder", 1)
 			}
-		}}, nil
+		}
+		return p, nil
 	case combat.Heavy:
 		return combat.Plan{Name: "哈库茵剑舞·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.follow = 0, ""
@@ -80,6 +113,10 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.Hit(combat.Hit{Name: "绽华章之舞", Ratio: c.ratio("q", action)})
 			for _, el := range []string{"thunder", "wind"} {
 				ctx.BurstOnce(el, ctx.ConsumeMarks(el, 2))
+			}
+			if c.tuning >= 6 {
+				ctx.RemoveBuff("moyin.radiance")
+				c.brillianceStacks = 0
 			}
 			c.recharge = [2]int{}
 			ctx.SetCooldown("e", 0)

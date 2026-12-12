@@ -1,9 +1,27 @@
 // React bindings for the data layer's session. Components import state and
 // actions from here; they never reach into the HTTP client or raw responses.
 import { useSyncExternalStore } from 'react';
-import { session, isStale, currentRequest } from '../data/session.js';
+import { session, isStale, currentRequest, transferActions } from '../data/session.js';
+import { useIsMobile } from './ui.js';
 
 export { start, compute, teamActions, sequenceActions, prefActions } from '../data/session.js';
+
+/** Save the working team and its rotation as a team file; false while the team is empty. */
+export function exportTeamFile() {
+  const file = transferActions.exportTeam();
+  if (!file) return false;
+  const url = URL.createObjectURL(new Blob([file.text], { type: 'application/json' }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: file.name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Some browsers start reading the file only after the click returns.
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return true;
+}
+
+/** Load a team file into the editor: resolves to {undo} or {failure: 'unreadable' | 'expired'}. */
+export const importTeamFile = (file) => transferActions.importTeam(file).catch(() => ({ failure: 'unreadable' }));
 
 /** Subscribe to one slice of the session. The selector must return a stable value. */
 export function useSession(selector) {
@@ -23,3 +41,10 @@ export const useCanRedo = () => useSession((s) => s.history.future.length > 0);
 export const useInvalidInputs = () => useSession((s) => currentRequest(s).invalid);
 /** How many saved teams have failed to load since the page opened. */
 export const useLoadFailures = () => useSession((s) => s.loadFailures);
+
+/** Columns in the equipment pickers: the user's choice, otherwise two on wider screens and one on phones. */
+export function useItemColumns() {
+  const chosen = useSession((s) => s.prefs.itemColumns);
+  const mobile = useIsMobile();
+  return chosen === 1 || chosen === 2 ? chosen : mobile ? 1 : 2;
+}

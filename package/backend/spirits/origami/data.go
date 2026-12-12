@@ -1,13 +1,14 @@
 package origami
 
-import "maple/combat"
-
-const (
-	windDamagePercent = 5
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10121, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10121, skill 1900580 (stars 1–5, in percent).
+var windDamagePercent = []float64{5, 6.25, 7.5, 8.75, 10}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "origami", Name: "折纸寄情", Rarity: "紫色", Role: "猛攻",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 13, HP: 322, Overlimit: 31},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 108, HP: 2700, Overlimit: 205},
 	},
 	Skills: map[string][]float64{
-		"windDamagePercent": {windDamagePercent},
+		"windDamagePercent": windDamagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

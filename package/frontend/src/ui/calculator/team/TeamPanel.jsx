@@ -2,12 +2,14 @@ import { useId, useRef, useState } from 'react';
 import { Reorder } from 'motion/react';
 import { t } from '../../../i18n/index.js';
 import { filledPositions } from '../../../data/team.js';
-import { useCatalogModel, useComposer, useTeam, teamActions } from '../../../bridge/session.js';
-import { Popover, MenuItem } from '../../kit/Popover.jsx';
+import { useCatalogModel, useComposer, useTeam, teamActions, exportTeamFile } from '../../../bridge/session.js';
+import { Popover, MenuItem, MenuRule } from '../../kit/Popover.jsx';
 import { IconButton } from '../../kit/Button.jsx';
 import { SectionTitle } from '../../kit/Bits.jsx';
 import { useConfirm } from '../../kit/Confirm.jsx';
+import { toast } from '../../kit/Toast.jsx';
 import { Icon } from '../../icons/Icon.jsx';
+import { useTeamFilePicker } from '../../transfer/TeamTransfer.jsx';
 import { SlotCard } from './SlotCard.jsx';
 import { TargetCard } from './TargetCard.jsx';
 import { LoadoutEditor } from './LoadoutEditor.jsx';
@@ -27,6 +29,7 @@ export function TeamPanel({ layout = 'rail' }) {
   const composer = useComposer();
   const [editor, setEditor] = useState(null);
   const [ask, confirmDialog] = useConfirm();
+  const [pickFile, filePicker] = useTeamFilePicker();
   const hintId = useId();
   const filled = filledPositions(team);
   const active = composer.model?.cursor?.active ?? filled[0] ?? null;
@@ -67,9 +70,28 @@ export function TeamPanel({ layout = 'rail' }) {
     <section className={`${styles.panel} ${styles[layout]}`} aria-label={t('team.title')}>
       <SectionTitle
         aside={
-          <Popover width={220} trigger={({ toggle, ref, open }) => <IconButton ref={ref} icon="more" size="sm" label={t('nav.more')} onClick={toggle} active={open} />}>
+          <Popover width={236} trigger={({ toggle, ref, open }) => <IconButton ref={ref} icon="more" size="sm" label={t('nav.more')} onClick={toggle} active={open} />}>
             {(close) => (
               <>
+                <MenuItem
+                  icon={<Icon name="fileImport" size={17} />}
+                  title={t('team.import')}
+                  hint={t('team.importHint')}
+                  onClick={() => {
+                    close();
+                    pickFile();
+                  }}
+                />
+                <MenuItem
+                  icon={<Icon name="fileExport" size={17} />}
+                  title={t('team.export')}
+                  disabled={filled.length === 0}
+                  onClick={() => {
+                    close();
+                    if (exportTeamFile()) toast(t('team.exported'), { tone: 'good' });
+                  }}
+                />
+                <MenuRule />
                 <MenuItem
                   icon={<Icon name="sparkle" size={17} />}
                   title={t('team.sample')}
@@ -120,6 +142,7 @@ export function TeamPanel({ layout = 'rail' }) {
       <TargetCard target={team.target} catalog={catalog} wide={layout === 'strip'} />
       <LoadoutEditor state={editor} onTab={(tab) => setEditor((e) => e && { ...e, tab })} onClose={() => setEditor(null)} />
       {confirmDialog}
+      {filePicker}
     </section>
   );
 }

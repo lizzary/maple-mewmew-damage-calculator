@@ -18,20 +18,23 @@ var levels = map[int]combat.Stats{
 }
 
 var skills = map[string][]float64{
-	"light":   {209, 230, 251, 272, 293, 314, 334, 355, 376, 397, 418, 439},
-	"heavy":   {60, 66, 72, 78, 84, 90, 96, 102, 108, 114, 120, 126},
-	"e":       {135, 149, 162, 176, 189, 203, 216, 230, 243, 257, 270, 284},
-	"coffin1": {18, 20, 22, 23, 25, 27, 29, 31, 32, 34, 36, 38},
-	"coffin2": {36, 40, 43, 47, 50, 54, 58, 61, 65, 68, 72, 76},
-	"coffin3": {81, 89, 97, 105, 113, 122, 130, 138, 146, 154, 162, 170},
-	"shock":   {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
-	"q":       {164, 180, 197, 213, 230, 246, 262, 279, 295, 312, 328, 344},
-	"qIce":    {150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315},
-	"exit":    {81, 89, 97, 105, 113, 122, 130, 138, 146, 154, 162, 170},
-	"light1":  {15, 16.5, 18, 19.5, 21, 22.5, 24, 25.5, 27, 28.5, 30, 31.5},
-	"light2":  {35, 38.5, 42, 45.5, 49, 52.5, 56, 59.5, 63, 66.5, 70, 73.5},
-	"light3":  {54, 59.4, 64.8, 70.2, 75.6, 81, 86.4, 91.8, 97.2, 102.6, 108, 113.4},
-	"light4":  {105, 115.5, 126, 136.5, 147, 157.5, 168, 178.5, 189, 199.5, 210, 220.5},
+	"light":       {209, 230, 251, 272, 293, 314, 334, 355, 376, 397, 418, 439},
+	"heavy":       {60, 66, 72, 78, 84, 90, 96, 102, 108, 114, 120, 126},
+	"e":           {135, 149, 162, 176, 189, 203, 216, 230, 243, 257, 270, 284},
+	"coffin1":     {18, 20, 22, 23, 25, 27, 29, 31, 32, 34, 36, 38},
+	"coffin2":     {36, 40, 43, 47, 50, 54, 58, 61, 65, 68, 72, 76},
+	"coffin3":     {81, 89, 97, 105, 113, 122, 130, 138, 146, 154, 162, 170},
+	"shock":       {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
+	"summonShock": {150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315},
+	"q":           {164, 180, 197, 213, 230, 246, 262, 279, 295, 312, 328, 344},
+	// 101014142：按星决等级取战斗覆盖值，保留半个百分点。
+	"qBonus": {15, 16.5, 18, 19.5, 21, 22.5, 24, 25.5, 27, 28.5, 30, 31.5},
+	"qIce":   {150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315},
+	"exit":   {81, 89, 97, 105, 113, 122, 130, 138, 146, 154, 162, 170},
+	"light1": {15, 16.5, 18, 19.5, 21, 22.5, 24, 25.5, 27, 28.5, 30, 31.5},
+	"light2": {35, 38.5, 42, 45.5, 49, 52.5, 56, 59.5, 63, 66.5, 70, 73.5},
+	"light3": {54, 59.4, 64.8, 70.2, 75.6, 81, 86.4, 91.8, 97.2, 102.6, 108, 113.4},
+	"light4": {105, 115.5, 126, 136.5, 147, 157.5, 168, 178.5, 189, 199.5, 210, 220.5},
 }
 
 // CN_PC_3217420 hero 101014, numeric.ranks. Each row includes the five runes of
@@ -53,19 +56,30 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "邪祟勿扰", Description: "每次木棺冲击全队回复2点星决蓄能；星鸣技伤害倍率提高10%。"},
+		{Name: "百毒不侵", Description: "召唤木棺时冲击一次，造成150%攻击力伤害，全队超限会心率提高15%，持续24秒。"},
+		{Name: "天地正气", Description: "攻击力+50，能量回复增幅+5%，冰属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{EnergyRecharge: .05}, {Element: "ice", ElementalDamage: .08}}},
+		{Name: "灵光护体", Description: "星鸣技直接召唤第二型木棺，额外获得1枚冰印记。"},
+		{Name: "清净归位", Description: "防御力+60，生命值+800，冰属性伤害+8%。", Defense: 60, HP: 800, Bonuses: []combat.Buff{{Element: "ice", ElementalDamage: .08}}},
+		{Name: "魂安身宁", Description: "鼓起勇气每层全属性伤害额外提高10%。魂影命中后降低目标4%防御力，至多3层，持续24秒。"},
+	},
 	Ascensions: ascensions,
 	ID:         "lanxiangzi", Name: "兰香子", Role: "增幅", Element: "ice", Elements: []string{"ice", "dark"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light1":  {EnergyGain: 0.5699, ToughnessRatio: 0.1416},
-		"light2":  {EnergyGain: 1.2597, ToughnessRatio: 0.3165},
-		"light3":  {EnergyGain: 1.35, ToughnessRatio: 0.333},
-		"light4":  {EnergyGain: 2.1196, ToughnessRatio: 0.5332},
-		"heavy":   {EnergyGain: 2.0293, ToughnessRatio: 0.4998},
-		"e":       {EnergyGain: 2, ToughnessRatio: 0.5},
-		"q":       {EnergyGain: 0, ToughnessRatio: 2.1502},
-		"qSummon": {EnergyGain: 0, ToughnessRatio: 4.4666},
-		"exit":    {EnergyGain: 3.97, ToughnessRatio: 0.9916},
+		"summonShock": {EnergyGain: .28, ToughnessRatio: .0722},
+		"light1":      {EnergyGain: 0.5699, ToughnessRatio: 0.1416},
+		"light2":      {EnergyGain: 1.2597, ToughnessRatio: 0.3165},
+		"light3":      {EnergyGain: 1.35, ToughnessRatio: 0.333},
+		"light4":      {EnergyGain: 2.1196, ToughnessRatio: 0.5332},
+		"heavy":       {EnergyGain: 2.0293, ToughnessRatio: 0.4998},
+		"e":           {EnergyGain: 2, ToughnessRatio: 0.5},
+		"q":           {EnergyGain: 0, ToughnessRatio: 2.1502},
+		"qSummon":     {EnergyGain: 0, ToughnessRatio: 4.4666},
+		"exit":        {EnergyGain: 3.97, ToughnessRatio: 0.9916},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}
+	},
 }

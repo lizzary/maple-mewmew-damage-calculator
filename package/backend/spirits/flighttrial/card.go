@@ -3,11 +3,10 @@ package flighttrial
 import "maple/combat"
 
 type card struct {
+	grade   int
 	stacks  int
 	expires int
 }
-
-func newCard(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Damage <= 0 || sig.Overlimit || sig.Action != combat.Heavy || ctx.Marks("thunder") < 2 {
@@ -20,6 +19,6 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	c.expires = ctx.Now() + 12000
 	ctx.Buff(combat.Buff{
 		Key: "flighttrial.damage", Name: "飞行试验", Target: "team", DurationMS: 12000,
-		Element: "thunder", Damage: float64(c.stacks) * thunderDamagePercentPerStack / 100.0,
+		Element: "thunder", Damage: float64(c.stacks) * thunderDamagePercentPerStack[c.grade] / 100,
 	})
 }

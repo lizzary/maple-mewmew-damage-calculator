@@ -4,7 +4,7 @@ import { ARMOR_SLOTS, ELEMENTS, ITEM_RARITIES, WEAPON_SLOT } from '../../../data
 import { elementBonusLabel, elementLabel, itemSlotLabel, rarityLabel, statLabel } from '../../../data/labels.js';
 import { itemElementBonus, itemMainStats, memberAffixes, setBonuses, setsByWorn, weaponFits } from '../../../data/team.js';
 import { percent } from '../../../data/format.js';
-import { teamActions } from '../../../bridge/session.js';
+import { teamActions, prefActions, useItemColumns } from '../../../bridge/session.js';
 import { Segmented } from '../../kit/Segmented.jsx';
 import { Stars } from '../../kit/Stars.jsx';
 import { Button } from '../../kit/Button.jsx';
@@ -48,6 +48,7 @@ export function RarityTag({ rarity }) {
 
 export function ItemsTab({ position, member, catalog }) {
   const [picking, setPicking] = useState(null);
+  const columns = useItemColumns();
   const sets = setBonuses(member, catalog).filter((s) => s.two);
   const affixes = memberAffixes(member, catalog);
   const character = catalog.character[member.id];
@@ -60,6 +61,7 @@ export function ItemsTab({ position, member, catalog }) {
       character={character}
       catalog={catalog}
       picking={picking === key}
+      columns={columns}
       onPick={(open) => setPicking(open ? key : null)}
     />
   );
@@ -101,7 +103,7 @@ export function ItemsTab({ position, member, catalog }) {
   );
 }
 
-function ItemSlot({ slot, position, member, character, catalog, picking, onPick }) {
+function ItemSlot({ slot, position, member, character, catalog, picking, columns, onPick }) {
   const piece = member.items[slot];
   const item = piece && catalog.item[piece.id];
   const color = item ? (QUALITY_COLOR[piece.quality] ?? QUALITY_COLOR.传奇) : null;
@@ -128,6 +130,7 @@ function ItemSlot({ slot, position, member, character, catalog, picking, onPick 
         </div>
         <div className={styles.itemActions}>
           {item && <Button variant="ghost" size="sm" icon="close" onClick={() => teamActions.setItem(position, slot, null)} aria-label={t('editor.unequip')} />}
+          {picking && <ColumnsToggle value={columns} />}
           <Button variant={item ? 'secondary' : 'soft'} size="sm" icon={picking ? 'chevronUp' : item ? 'swap' : 'plus'} onClick={() => onPick(!picking)}>
             {picking ? t('common.less') : item ? t('editor.change') : t('editor.pick', { slot: itemSlotLabel(slot) })}
           </Button>
@@ -164,50 +167,110 @@ function ItemSlot({ slot, position, member, character, catalog, picking, onPick 
       )}
       {picking &&
         (slot === WEAPON_SLOT ? (
-          <WeaponPicker position={position} current={piece?.id} character={character} catalog={catalog} onDone={() => onPick(false)} />
+          <WeaponPicker position={position} current={piece?.id} character={character} catalog={catalog} columns={columns} onDone={() => onPick(false)} />
         ) : (
-          <ItemPicker slot={slot} position={position} member={member} catalog={catalog} onDone={() => onPick(false)} />
+          <ItemPicker slot={slot} position={position} member={member} catalog={catalog} columns={columns} onDone={() => onPick(false)} />
         ))}
     </section>
   );
 }
 
+/** One column or two in the pickers; the choice holds for every slot and is remembered. */
+function ColumnsToggle({ value }) {
+  const option = (columns, icon, label) => ({ value: columns, icon: <Icon name={icon} size={15} />, label: <span className="visually-hidden">{label}</span>, title: label });
+  return (
+    <Segmented
+      size="sm"
+      value={value}
+      onChange={prefActions.setItemColumns}
+      ariaLabel={t('editor.layout')}
+      className={styles.columnsToggle}
+      options={[option(1, 'columnsOne', t('editor.layoutSingle')), option(2, 'columnsTwo', t('editor.layoutDouble'))]}
+    />
+  );
+}
+
+/**
+ * A group of pieces under a heading. In two columns, a group of one piece takes half a
+ * row, so sets with one piece for the slot sit side by side.
+ */
+function PickGroup({ title, count, children }) {
+  return (
+    <div className={`${styles.pickGroup} ${count === 1 ? styles.pickLone : ''}`}>
+      <div className={styles.pickSet}>{title}</div>
+      {children}
+    </div>
+  );
+}
+
+/** A piece to pick: one line in a single column, a two-line tile in two. */
+function PickItem({ item, stat, fits = false, selected, tile, onPick }) {
+  const affixes = Object.keys(item.affixes).join(' · ');
+  if (tile) {
+    return (
+      <button type="button" className={`${styles.pickTile} ${selected ? styles.selected : ''}`} onClick={onPick} aria-pressed={selected}>
+        <span className={styles.tileArt}>
+          <ItemPortrait item={item} size={34} />
+          {/* On a phone the tile is narrow: the tag becomes a check on the picture's corner. */}
+          {fits && (
+            <span className={styles.tileArtFit} aria-hidden="true">
+              <Icon name="check" size={10} strokeWidth={2.6} />
+            </span>
+          )}
+        </span>
+        <span className={styles.tileText}>
+          <span className={styles.tileTitle}>
+            <span className={styles.pickName}>{item.name}</span>
+            {item.element && <ElementIcon element={item.element} size={13} />}
+            {fits && <span className={`${styles.fitTag} ${styles.tileFit}`}>{t('editor.sameElement')}</span>}
+          </span>
+          <span className={styles.tileDetail}>
+            {stat && <span className={styles.pickStat}>{stat}</span>}
+            <span className={styles.pickAffixes}>{affixes}</span>
+          </span>
+        </span>
+      </button>
+    );
+  }
+  return (
+    <button type="button" className={`${styles.pickRow} ${selected ? styles.selected : ''}`} onClick={onPick} aria-pressed={selected}>
+      <ItemPortrait item={item} size={30} />
+      <span className={styles.pickName}>{item.name}</span>
+      {item.element && <ElementIcon element={item.element} size={13} />}
+      {stat && <span className={styles.pickStat}>{stat}</span>}
+      {fits && <span className={styles.fitTag}>{t('editor.sameElement')}</span>}
+      <span className={styles.pickAffixes}>{affixes}</span>
+    </button>
+  );
+}
+
 /** Pieces for an armour slot by set, the sets the member already wears first. */
-function ItemPicker({ slot, position, member, catalog, onDone }) {
+function ItemPicker({ slot, position, member, catalog, columns, onDone }) {
   const current = member.items[slot]?.id;
   return (
-    <div className={styles.itemPicker}>
+    <div className={`${styles.itemPicker} ${columns === 2 ? styles.double : ''}`}>
       {setsByWorn(member, catalog).map((set) => {
         const items = set.bySlot[slot];
         if (!items?.length) return null;
         return (
-          <div key={set.name} className={styles.pickGroup}>
-            <div className={styles.pickSet}>{set.name}</div>
+          <PickGroup key={set.name} title={set.name} count={items.length}>
             {items.map((item) => {
               const main = Object.entries(item.main).filter(([, v]) => v)[0];
               return (
-                <button
+                <PickItem
                   key={item.id}
-                  type="button"
-                  className={`${styles.pickRow} ${current === item.id ? styles.selected : ''}`}
-                  onClick={() => {
+                  item={item}
+                  stat={main ? `${statLabel(main[0])} ${statText(main[0], main[1])}` : null}
+                  selected={current === item.id}
+                  tile={columns === 2}
+                  onPick={() => {
                     teamActions.setItem(position, slot, item.id);
                     onDone();
                   }}
-                >
-                  <ItemPortrait item={item} size={30} />
-                  <span className={styles.pickName}>{item.name}</span>
-                  {item.element && <ElementIcon element={item.element} size={13} />}
-                  {main && (
-                    <span className={styles.pickStat}>
-                      {statLabel(main[0])} {statText(main[0], main[1])}
-                    </span>
-                  )}
-                  <span className={styles.pickAffixes}>{Object.keys(item.affixes).join(' · ')}</span>
-                </button>
+                />
               );
             })}
-          </div>
+          </PickGroup>
         );
       })}
     </div>
@@ -218,7 +281,7 @@ function ItemPicker({ slot, position, member, catalog, onDone }) {
  * Weapons by rarity. Those whose element the character has come first in each
  * group, since only their element damage bonus applies to the wearer's own hits.
  */
-function WeaponPicker({ position, current, character, catalog, onDone }) {
+function WeaponPicker({ position, current, character, catalog, columns, onDone }) {
   const [element, setElement] = useState(null);
   const elements = ELEMENTS.filter((el) => catalog.weapons.some((w) => w.element === el));
   const groups = ITEM_RARITIES.map((rarity) => ({
@@ -229,7 +292,7 @@ function WeaponPicker({ position, current, character, catalog, onDone }) {
       .sort((a, b) => Number(b.fits) - Number(a.fits)),
   })).filter((group) => group.rows.length);
   return (
-    <div className={styles.itemPicker}>
+    <div className={`${styles.itemPicker} ${columns === 2 ? styles.double : ''}`}>
       <div className={styles.pickFilter}>
         <FilterChips
           iconOnly
@@ -240,27 +303,22 @@ function WeaponPicker({ position, current, character, catalog, onDone }) {
         />
       </div>
       {groups.map(({ rarity, rows }) => (
-        <div key={rarity} className={styles.pickGroup}>
-          <div className={styles.pickSet}>{t('editor.rarityWeapons', { rarity: rarityLabel(rarity) })}</div>
+        <PickGroup key={rarity} title={t('editor.rarityWeapons', { rarity: rarityLabel(rarity) })} count={rows.length}>
           {rows.map(({ item, fits }) => (
-            <button
+            <PickItem
               key={item.id}
-              type="button"
-              className={`${styles.pickRow} ${current === item.id ? styles.selected : ''}`}
-              onClick={() => {
+              item={item}
+              stat={mainStatSummary(item)}
+              fits={fits}
+              selected={current === item.id}
+              tile={columns === 2}
+              onPick={() => {
                 teamActions.setItem(position, WEAPON_SLOT, item.id);
                 onDone();
               }}
-            >
-              <ItemPortrait item={item} size={30} />
-              <span className={styles.pickName}>{item.name}</span>
-              {item.element && <ElementIcon element={item.element} size={13} />}
-              <span className={styles.pickStat}>{mainStatSummary(item)}</span>
-              {fits && <span className={styles.fitTag}>{t('editor.sameElement')}</span>}
-              <span className={styles.pickAffixes}>{Object.keys(item.affixes).join(' · ')}</span>
-            </button>
+            />
           ))}
-        </div>
+        </PickGroup>
       ))}
     </div>
   );

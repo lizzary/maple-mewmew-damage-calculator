@@ -6,6 +6,7 @@ import (
 )
 
 type card struct {
+	tuning     int
 	levels     map[string]int
 	stage      int
 	nextTalent int
@@ -21,7 +22,22 @@ func shielded(ctx combat.Context) bool {
 }
 
 func (c *card) grantShield(ctx combat.Context, key, name string, ratio float64) {
-	ctx.Buff(combat.Buff{Key: key, Name: name, Target: "active", Shield: ctx.Defense() * ratio, DurationMS: 24000})
+	shield := combat.Buff{Key: key, Name: name, Target: "active", Shield: ctx.Defense() * ratio, DurationMS: 24000}
+	if c.tuning >= 1 {
+		shield.DurationMS = 0
+	}
+	ctx.Buff(shield)
+	// 木桩不消耗护盾。两种永久盾共用一份主控增益，刷新护盾不重复叠加。
+	if c.tuning >= 1 && !ctx.HasBuff("katalu.protection") {
+		bonus := combat.Buff{Key: "katalu.protection", Name: "弯角初露·持盾", Target: "active", BreakEfficiency: .10}
+		if c.tuning >= 2 {
+			bonus.Damage = .10
+		}
+		if c.tuning >= 4 {
+			bonus.Reduction = .20
+		}
+		ctx.Buff(bonus)
+	}
 	if ctx.Now() >= c.nextTalent {
 		ctx.ReduceTeamSkillCooldown(1000)
 		ctx.Log("立于伙伴之前")
@@ -60,7 +76,11 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				for _, elem := range []string{"fire", "earth"} {
 					if ctx.ConsumeMarks(elem, 1) > 0 {
 						ctx.Burst(elem, 1)
-						ctx.Buff(combat.Buff{Key: "katalu.exposed", Name: "掩身冲锋·易伤", Target: "enemy", Vulnerability: c.ratio("vulnerability", action), DurationMS: 24000})
+						vulnerability := c.ratio("vulnerability", action)
+						if c.tuning >= 6 {
+							vulnerability = .20
+						}
+						ctx.Buff(combat.Buff{Key: "katalu.exposed", Name: "掩身冲锋·易伤", Target: "enemy", Vulnerability: vulnerability, DurationMS: 24000})
 						break
 					}
 				}
@@ -83,7 +103,11 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "不屈者", Flat: ctx.Defense() * c.ratio("exit", action)})
 			if shielded(ctx) {
-				ctx.Buff(combat.Buff{Key: "katalu.unyielding", Name: "不屈者·攻击", Target: "active", AttackFlat: ctx.Defense() * c.ratio("exitAttack", action), DurationMS: 24000})
+				ratio := c.ratio("exitAttack", action)
+				if c.tuning >= 6 {
+					ratio = .40
+				}
+				ctx.Buff(combat.Buff{Key: "katalu.unyielding", Name: "不屈者·攻击", Target: "active", AttackFlat: ctx.BaseDefense() * ratio, DurationMS: 24000})
 			}
 			ctx.SetCooldown("exit", 24000)
 		}}, nil

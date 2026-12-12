@@ -1,13 +1,14 @@
 package wildflight
 
-import "maple/combat"
-
-const (
-	overlimitPercent = 7
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10149, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10149, skill 1900220 (stars 1–5, in percent).
+var overlimitPercent = []float64{7, 8.75, 10.5, 12.25, 14}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "wildflight", Name: "失控飞行", Rarity: "紫色", Role: "增幅",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 14, HP: 309, Overlimit: 31},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 120, HP: 2592, Overlimit: 205},
 	},
 	Skills: map[string][]float64{
-		"overlimitPercent": {overlimitPercent},
+		"overlimitPercent": overlimitPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

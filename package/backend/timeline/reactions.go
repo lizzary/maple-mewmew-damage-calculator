@@ -70,11 +70,13 @@ func (a *actor) BurstOnce(element string, marks int) {
 	b := combat.Buff{Key: "burst." + element, Name: name, DurationMS: 15000}
 	switch element {
 	case "wind":
-		a.gainEnergy(0.3 * n)
+		a.addEnergy(0.3 * n) // 793: fixed recovery, not affected by recharge.
 	case "light":
 		a.Hit(combat.Hit{Name: "暴晒·真实伤害", Element: element, Ratio: 0.3 * n, True: true})
 	case "fire":
-		for second := 1; second <= 6; second++ {
+		const ticks = 6
+		a.dotUntil = max(a.dotUntil, a.now+ticks*1000)
+		for second := 1; second <= ticks; second++ {
 			a.After(second*1000, func(ctx combat.Context) {
 				ctx.Hit(combat.Hit{Name: "烈焰·持续伤害", Element: element, Ratio: 0.1 * n, Overlimit: true})
 			})
@@ -86,13 +88,13 @@ func (a *actor) BurstOnce(element string, marks int) {
 		b.Target, b.DefenseReduction = "enemy", 0.005*n
 		a.Buff(b)
 	case "wood":
-		b.Target, b.Overlimit = "team", 0.03*n
+		b.Target, b.Overlimit = "team", 0.006*n // 595: 60 per 10,000 per mark
 		a.Buff(b)
 	case "thunder":
 		b.Target, b.DefensePenetration = "self", 0.003*n
 		a.Buff(b)
 	case "earth":
-		b.Target, b.BreakTaken = "enemy", 0.2*n
+		b.Target, b.BreakTaken = "enemy", 0.002*n // 695: 20 per 10,000 per mark
 		a.Buff(b)
 	case "dark":
 		b.Target, b.ElementalDamage = "enemy", 0.004*n

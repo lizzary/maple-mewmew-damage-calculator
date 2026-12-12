@@ -1,13 +1,14 @@
 package thrift
 
-import "maple/combat"
-
-const (
-	earthDamagePerStack = 3.2
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10248, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10248, skill 1900940 (stars 1–5, in percent).
+var earthDamagePerStack = []float64{3.2, 4, 4.8, 5.6, 6.4}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "thrift", Name: "精打细算", Rarity: "紫色", Role: "爆发",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 57, Defense: 14, HP: 322, AttackBonus: 0.027},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 477, Defense: 120, HP: 2700, AttackBonus: 0.18},
 	},
 	Skills: map[string][]float64{
-		"earthDamagePerStack": {earthDamagePerStack},
+		"earthDamagePerStack": earthDamagePerStack,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

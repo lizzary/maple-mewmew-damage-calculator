@@ -10,7 +10,7 @@ import (
 )
 
 // MaxActions caps one rotation, switches and kibo inputs included.
-const MaxActions = 50
+const MaxActions = 100
 
 var (
 	errTooManyActions = fmt.Errorf("排轴最多 %d 个操作", MaxActions)
@@ -23,29 +23,31 @@ type Input struct {
 	Slot   int           `json:"slot,omitempty"` // one-based, only for switch
 }
 type Request struct {
-	Team    []combat.Build `json:"team"`
-	Target  dummy.Config   `json:"target"`
-	Actions []Input        `json:"actions"`
+	WeatherMS int            `json:"weatherMs,omitempty"` // weather active from battle start; zero means clear
+	Team      []combat.Build `json:"team"`
+	Target    dummy.Config   `json:"target"`
+	Actions   []Input        `json:"actions"`
 }
 type Event struct {
-	TimeMS     int     `json:"timeMs"`
-	Kind       string  `json:"kind"`
-	Slot       int     `json:"slot"`
-	Name       string  `json:"name"`
-	Damage     float64 `json:"damage,omitempty"`
-	BuffKey    string  `json:"buffKey,omitempty"`
-	DurationMS int     `json:"durationMs,omitempty"`
-	Target     string  `json:"target,omitempty"`
-	TargetSlot int     `json:"targetSlot,omitempty"`
-	Shield     float64 `json:"shield,omitempty"`  // shield HP granted to each recipient
-	Healing    float64 `json:"healing,omitempty"` // nominal heal before the full-HP cap
-	EffectID   int     `json:"effectId,omitempty"`
-	Element    string  `json:"element,omitempty"`   // hit element or mark element
-	Overlimit  bool    `json:"overlimit,omitempty"` // overlimit hit
-	True       bool    `json:"true,omitempty"`      // true-damage hit
-	Kibo       bool    `json:"kibo,omitempty"`      // hit dealt by the partner
-	Count      int     `json:"count,omitempty"`     // marks held after a mark event
-	Delta      int     `json:"delta,omitempty"`     // marks gained (positive) or spent (negative)
+	KiboHPFraction float64 `json:"kiboHpFraction,omitempty"`
+	TimeMS         int     `json:"timeMs"`
+	Kind           string  `json:"kind"`
+	Slot           int     `json:"slot"`
+	Name           string  `json:"name"`
+	Damage         float64 `json:"damage,omitempty"`
+	BuffKey        string  `json:"buffKey,omitempty"`
+	DurationMS     int     `json:"durationMs,omitempty"`
+	Target         string  `json:"target,omitempty"`
+	TargetSlot     int     `json:"targetSlot,omitempty"`
+	Shield         float64 `json:"shield,omitempty"`  // shield HP granted to each recipient
+	Healing        float64 `json:"healing,omitempty"` // nominal heal before the full-HP cap
+	EffectID       int     `json:"effectId,omitempty"`
+	Element        string  `json:"element,omitempty"`   // hit element or mark element
+	Overlimit      bool    `json:"overlimit,omitempty"` // overlimit hit
+	True           bool    `json:"true,omitempty"`      // true-damage hit
+	Kibo           bool    `json:"kibo,omitempty"`      // hit dealt by the partner
+	Count          int     `json:"count,omitempty"`     // marks held after a mark event
+	Delta          int     `json:"delta,omitempty"`     // marks gained (positive) or spent (negative)
 }
 type Member struct {
 	ID        string         `json:"id"`
@@ -71,6 +73,8 @@ type Result struct {
 }
 
 type simulation struct {
+	weatherMS   int
+	dotUntil    int // last expiry of independent fire reaction ticks
 	now, active int
 	started     bool
 	queue       eventQueue
@@ -84,12 +88,14 @@ type simulation struct {
 	stepIndex int  // input being executed
 }
 type actor struct {
+	kiboEnergy, kiboMaxEnergy float64
 	*simulation
 	slot            int
 	build           combat.Build
 	def             combat.Character
 	kiboSkill       string
 	kiboCooldownMS  int
+	kiboHP          float64 // fraction of the kibo's own max HP, independent of its missing base panel
 	stats           combat.Stats
 	card            combat.Card
 	resolvingAction combat.Action // set only while applying direct hits
@@ -121,12 +127,16 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 	if len(req.Actions) > actionLimit {
 		return nil, errTooManyActions
 	}
+	if req.WeatherMS < 0 {
+		return nil, fmt.Errorf("天气持续时间不能为负")
+	}
 	target, err := dummy.New(req.Target)
 	if err != nil {
 		return nil, err
 	}
 	s := &simulation{marks: map[string]int{}, recording: recording, result: Result{Target: target, Events: []Event{}, Warnings: []string{},
 		Steps: []Step{}, Casts: []Cast{}, Effects: []EffectRecord{}, Frames: []Frame{}}}
+	s.weatherMS = req.WeatherMS
 	seen := map[string]bool{}
 	for i, b := range req.Team {
 		if seen[b.ID] {
@@ -136,6 +146,7 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		if b.Level == 0 {
 			b.Level = 1
 		}
+		b = registry.WithKiboDefaults(b)
 		card, gear, err := registry.Load(b)
 		if err != nil {
 			return nil, &TeamError{i + 1, err}
@@ -146,7 +157,12 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 			cooldowns: map[string]int{}, cooldownFrom: map[string]int{}, warned: map[string]bool{}, energy: 100}
 		a.attachments = append(a.attachments, item.SetBonuses(registry.Items, b.Items)...)
 		if b.Kibo != nil {
+			a.kiboHP = 1
 			def := registry.Kibo[b.Kibo.ID]
+			a.kiboMaxEnergy = def.KiboMaxEnergy
+			if a.kiboMaxEnergy <= 0 {
+				a.kiboMaxEnergy = 100
+			}
 			a.kiboSkill = def.ActiveSkill
 			a.kiboCooldownMS = def.EffectiveKiboCooldownMS()
 		}
@@ -157,6 +173,19 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		a.stats.Attack += rank.Attack
 		a.stats.Defense += rank.Defense
 		a.stats.Overlimit += rank.Overlimit
+		for i, node := range d.Tunings[:b.Tuning] {
+			a.stats.HP += node.HP
+			a.stats.Attack += node.Attack
+			a.stats.Defense += node.Defense
+			a.stats.Overlimit += node.Overlimit
+			a.stats.BreakPower += node.BreakPower
+			a.stats.CooldownReduction += node.CooldownReduction
+			for j, bonus := range node.Bonuses {
+				bonus.Key = fmt.Sprintf("%s.tuning.%d.%d", b.ID, i+1, j+1)
+				bonus.Name, bonus.Target = node.Name, "self"
+				a.Buff(bonus)
+			}
+		}
 		if b.Spirit != nil {
 			warnings := spirit.ApplyPanel(&a.stats, registry.Spirits[b.Spirit.ID], b.Spirit.EffectiveLevel())
 			s.result.Warnings = append(s.result.Warnings, warnings...)
@@ -248,6 +277,10 @@ func (s *simulation) step(input Input) error {
 	if !s.started {
 		s.started = true
 		s.broadcast(combat.Signal{Kind: "battleStart", Slot: a.slot})
+		if s.weatherMS > 0 {
+			s.broadcast(combat.Signal{Kind: "weatherStart"})
+			s.schedule(s.weatherMS, 0, func() { s.broadcast(combat.Signal{Kind: "weatherEnd"}) })
+		}
 	}
 	switch input.Action {
 	case combat.Kibo:
@@ -263,7 +296,9 @@ func (s *simulation) step(input Input) error {
 		}
 		a.event("kibo", name, 0)
 		a.cast(combat.Kibo, combat.Kibo, name, a.now)
+		a.resolvingAction = combat.Kibo
 		s.broadcast(combat.Signal{Kind: "kibo", Slot: a.slot, Action: combat.Kibo, Name: name, Build: a.build})
+		a.resolvingAction = ""
 		return nil
 	case combat.Light, combat.Heavy, combat.E, combat.Q:
 		return a.perform(input.Action)
@@ -283,6 +318,11 @@ func (a *actor) perform(action combat.Action) error {
 		return nil
 	}
 	start := a.now
+	if p.During != nil && p.DurationMS > 0 {
+		b := *p.During
+		b.DurationMS = p.DurationMS
+		a.Buff(b)
+	}
 	a.advance(a.now + p.DurationMS)
 	if action == combat.Q {
 		a.energy -= 100
@@ -347,12 +387,15 @@ func (a *actor) resolveMissing() {
 		}
 	}
 }
-func (a *actor) Now() int                     { return a.now }
-func (a *actor) Slot() int                    { return a.slot }
-func (a *actor) Active() bool                 { return a.active+1 == a.slot }
-func (a *actor) MaxHP() float64               { return a.stats.HP * (1 + a.stats.HPBonus) }
-func (a *actor) BaseHP() float64              { return a.stats.HP }
-func (a *actor) RestoreEnergy(points float64) { a.gainEnergy(points) }
+func (a *actor) ActiveMember() combat.Context       { return a.actors[a.active] }
+func (a *actor) TeamSize() int                      { return len(a.actors) }
+func (a *actor) Now() int                           { return a.now }
+func (a *actor) Slot() int                          { return a.slot }
+func (a *actor) Active() bool                       { return a.active+1 == a.slot }
+func (a *actor) MaxHP() float64                     { return a.stats.HP*(1+a.stats.HPBonus) + a.stats.HPFlat }
+func (a *actor) BaseHP() float64                    { return a.MaxHP() }
+func (a *actor) RestoreEnergy(points float64)       { a.gainEnergy(points) }
+func (a *actor) RestoreActiveEnergy(points float64) { a.actors[a.active].gainEnergy(points) }
 func (a *actor) event(kind, name string, damage float64) {
 	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: kind, Slot: a.slot, Name: name, Damage: damage})
 }
@@ -361,6 +404,9 @@ func (a *actor) Cooldown(key string) int { return max(0, a.cooldowns[key]-a.now)
 func (a *actor) SetCooldown(key string, ms int) {
 	if key == "e" {
 		ms = a.SkillCooldownMS(ms)
+	} else if key == "kibo" || key == combat.KiboSkill {
+		// Attribute 115 is a negative cooldown modifier, not an energy rate.
+		ms = int(math.Round(float64(ms) * max(0, 1-a.kiboPanel().CooldownReduction)))
 	}
 	a.cooldowns[key] = a.now + ms
 	a.cooldownFrom[key] = a.now
@@ -390,12 +436,16 @@ func (a *actor) gainEnergy(points float64) {
 	if points > 0 {
 		recharge := a.stats.EnergyRecharge + 0.004*float64(a.Marks("wind"))
 		for _, effect := range a.buffs {
-			if effect.applies(a) {
+			if !effect.KiboOnly && effect.applies(a) {
 				recharge += effect.EnergyRecharge
 			}
 		}
 		points *= 1 + recharge
 	}
+	a.addEnergy(points)
+}
+
+func (a *actor) addEnergy(points float64) {
 	a.energy = min(100, max(0, a.energy+points))
 }
 func (a *actor) RestoreTeamEnergy(element string, points float64) {
@@ -407,5 +457,14 @@ func (a *actor) RestoreTeamEnergy(element string, points float64) {
 }
 func (a *actor) TargetState() combat.TargetState {
 	d := a.result.Target
-	return combat.TargetState{HP: d.HP, MaxHP: d.MaxHP, Toughness: d.Toughness, MaxToughness: d.MaxToughness, Broken: d.ToughnessMode == dummy.Broken}
+	t := combat.TargetState{HP: d.HP, MaxHP: d.MaxHP, Toughness: d.Toughness, MaxToughness: d.MaxToughness,
+		Broken: d.ToughnessMode == dummy.Broken, Boss: d.Boss, Attack: d.Attack, Defense: d.Defense}
+	for _, e := range a.buffs {
+		if e.Target == "enemy" && e.applies(a) {
+			t.Attack += e.AttackFlat
+			t.Defense += e.DefenseFlat
+		}
+	}
+	t.Attack, t.Defense = max(0, t.Attack), max(0, t.Defense)
+	return t
 }

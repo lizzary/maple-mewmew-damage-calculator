@@ -1,13 +1,14 @@
 package starseed
 
-import "maple/combat"
-
-const (
-	fireDamagePercent = 7
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10198, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10198, skill 1900760 (stars 1–5, in percent).
+var fireDamagePercent = []float64{7, 8.75, 10.5, 12.25, 14}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "starseed", Name: "星之种", Rarity: "紫色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 53, Defense: 13, HP: 301, CritRate: 0.0263},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 445, Defense: 112, HP: 2520, CritRate: 0.175},
 	},
 	Skills: map[string][]float64{
-		"fireDamagePercent": {fireDamagePercent},
+		"fireDamagePercent": fireDamagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

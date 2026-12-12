@@ -6,6 +6,7 @@ import (
 )
 
 type card struct {
+	tuning                                    int
 	skillLevels                               map[string]int
 	lightStage, heavyStage, penetrationStacks int
 }
@@ -20,6 +21,14 @@ func earthFactor(ctx combat.Context, bonus float64) float64 {
 		return 1 + bonus
 	}
 	return 1
+}
+
+func (c *card) gatherQi(ctx combat.Context) {
+	b := combat.Buff{Key: "pepe.qi", Name: "阴阳聚气", Target: "self", DurationMS: 15000}
+	if c.tuning >= 4 {
+		b.Defense, b.CritDamage = .30, .50
+	}
+	ctx.Buff(b)
 }
 
 func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
@@ -45,8 +54,12 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		name := fmt.Sprintf("佩式拳掌·强化重击%d", stage)
 		return combat.Plan{Name: name, DurationMS: 1000, ResourceKey: fmt.Sprintf("empowered%d", stage), Apply: func(ctx combat.Context) {
 			c.heavyStage = stage
-			ctx.Hit(combat.Hit{Name: name + "·地", Ratio: c.ratio(fmt.Sprintf("heavyEarth%d", stage), a) * earthFactor(ctx, .2)})
-			ctx.Hit(combat.Hit{Name: name + "·光", Element: "light", Ratio: c.ratio(fmt.Sprintf("heavyLight%d", stage), a)})
+			factor := 1.0
+			if c.tuning >= 6 {
+				factor = 1.35
+			}
+			ctx.Hit(combat.Hit{Name: name + "·地", Ratio: c.ratio(fmt.Sprintf("heavyEarth%d", stage), a) * earthFactor(ctx, .2) * factor})
+			ctx.Hit(combat.Hit{Name: name + "·光", Element: "light", Ratio: c.ratio(fmt.Sprintf("heavyLight%d", stage), a) * factor})
 			if !ctx.HasBuff("pepe.penetration") {
 				c.penetrationStacks = 0
 			}
@@ -65,8 +78,12 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.Hit(combat.Hit{Name: name + "·地", Ratio: c.ratio(key, a) * earthFactor(ctx, bonus)})
 			ctx.Hit(combat.Hit{Name: name + "·光", Ratio: c.ratio(key+"Light", a), Element: "light"})
 			ctx.AddMarks("earth", 1)
-			ctx.Buff(combat.Buff{Key: "pepe.qi", Name: "阴阳聚气", Target: "self", DurationMS: 15000})
+			c.gatherQi(ctx)
 			if a == combat.E {
+				if c.tuning >= 1 {
+					ctx.Buff(combat.Buff{Key: "pepe.bamboo.attack", Name: "抱竹吐纳·攻击", Target: "self", Attack: .20, DurationMS: 10000})
+					ctx.Buff(combat.Buff{Key: "pepe.bamboo.defense", Name: "抱竹吐纳·减防", Target: "enemy", DefenseReduction: .20, DurationMS: 10000})
+				}
 				ctx.SetCooldown("e", 12000)
 			}
 		}}, nil
@@ -77,6 +94,10 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		return combat.Plan{Name: "侠佩掌", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "侠佩掌", Ratio: c.ratio("entry", a)})
 			ctx.AddMarks("earth", 1)
+			if c.tuning >= 2 {
+				c.gatherQi(ctx)
+				ctx.Buff(combat.Buff{Key: "pepe.pine", Name: "松心调气", Target: "self", CritRate: .20, DurationMS: 10000})
+			}
 			ctx.SetCooldown("entry", 24000)
 		}}, nil
 	case combat.Exit:

@@ -1,13 +1,14 @@
 package starwill
 
-import "maple/combat"
-
-const (
-	energy = 1.6
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10253, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10253, skill 1901020 (stars 1–5, in energy points).
+var energy = []float64{1.6, 2, 2.4, 2.8, 3.2}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "starwill", Name: "星之意志", Rarity: "紫色", Role: "增幅",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 57, Defense: 12, HP: 288, AttackBonus: 0.0252},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 475, Defense: 100, HP: 2412, AttackBonus: 0.168},
 	},
 	Skills: map[string][]float64{
-		"energy": {energy},
+		"energy": energy,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

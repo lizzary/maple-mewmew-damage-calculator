@@ -54,23 +54,26 @@ type Cast struct {
 
 // EffectRecord is one buff instance. EndMS stays nil while it outlives the run.
 type EffectRecord struct {
-	ID           int                `json:"id"`
-	Key          string             `json:"key"`
-	Name         string             `json:"name"`
-	Slot         int                `json:"slot"`
-	Target       string             `json:"target"`
-	TargetSlot   int                `json:"targetSlot,omitempty"`
-	Linger       bool               `json:"linger,omitempty"`
-	StartMS      int                `json:"startMs"`
-	EndMS        *int               `json:"endMs"`
-	End          string             `json:"end,omitempty"` // expire, remove or replace
-	DurationMS   int                `json:"durationMs,omitempty"`
-	Element      string             `json:"element,omitempty"`
-	OwnerElement string             `json:"ownerElement,omitempty"`
-	ActionFilter combat.Action      `json:"actionFilter,omitempty"`
-	KiboOnly     bool               `json:"kiboOnly,omitempty"`
-	Shield       float64            `json:"shield,omitempty"`
-	Modifiers    map[string]float64 `json:"modifiers,omitempty"`
+	Requires     combat.TargetCondition `json:"requires,omitempty"`
+	Status       combat.TargetCondition `json:"status,omitempty"`
+	ID           int                    `json:"id"`
+	Key          string                 `json:"key"`
+	Name         string                 `json:"name"`
+	Slot         int                    `json:"slot"`
+	Target       string                 `json:"target"`
+	TargetSlot   int                    `json:"targetSlot,omitempty"`
+	Linger       bool                   `json:"linger,omitempty"`
+	StartMS      int                    `json:"startMs"`
+	EndMS        *int                   `json:"endMs"`
+	End          string                 `json:"end,omitempty"` // expire, remove or replace
+	DurationMS   int                    `json:"durationMs,omitempty"`
+	Element      string                 `json:"element,omitempty"`
+	OwnerElement string                 `json:"ownerElement,omitempty"`
+	ActionFilter combat.Action          `json:"actionFilter,omitempty"`
+	KiboOnly     bool                   `json:"kiboOnly,omitempty"`
+	PartnerOnly  bool                   `json:"partnerOnly,omitempty"`
+	Shield       float64                `json:"shield,omitempty"`
+	Modifiers    map[string]float64     `json:"modifiers,omitempty"`
 }
 
 // Frame is the observable state after everything scheduled at TimeMS resolved.
@@ -92,6 +95,7 @@ type Cooldown struct {
 }
 
 type MemberFrame struct {
+	Kibo      *KiboPanel          `json:"kibo,omitempty"`
 	Energy    float64             `json:"energy"`
 	Damage    float64             `json:"damage"`
 	Cooldowns map[string]Cooldown `json:"cooldowns"`
@@ -124,72 +128,38 @@ type Panel struct {
 }
 
 func (a *actor) panel() Panel {
-	thunder := float64(a.Marks("thunder"))
-	p := Panel{
-		MaxHP:             a.MaxHP(),
-		BaseAttack:        a.stats.Attack,
-		Defense:           a.Defense(),
-		Overlimit:         a.overlimit(),
-		CritRate:          a.stats.CritRate + 0.002*thunder,
-		CritDamage:        a.stats.CritDamage + 0.004*thunder,
-		OverlimitCritRate: a.stats.OverlimitCritRate + 0.002*float64(a.Marks("wood")),
-		DamageBonus:       0.004 * float64(a.Marks("water")),
-		ElementalBonus:    0.004 * float64(a.Marks("dark")),
-		Penetration:       0.003 * float64(a.Marks("ice")),
-		EnergyRecharge:    a.stats.EnergyRecharge + 0.004*float64(a.Marks("wind")),
-		HealingBonus:      a.stats.HealingBonus,
-		BreakEfficiency:   0.006 * float64(a.Marks("earth")),
-		CooldownReduction: a.stats.CooldownReduction,
-	}
-	attack := a.stats.AttackBonus + 0.005*float64(a.Marks("fire"))
-	flatAttack := a.stats.AttackFlat
-	broken := a.TargetState().Broken
+	p := a.hitPanel(combat.Hit{Element: a.def.Element}, "")
+	p.MaxHP = a.MaxHP()
+	p.Defense = a.Defense()
+	p.EnergyRecharge = a.stats.EnergyRecharge + 0.004*float64(a.Marks("wind"))
+	p.HealingBonus = a.stats.HealingBonus
+	p.BreakEfficiency = 0.006 * float64(a.Marks("earth"))
+	p.CooldownReduction = a.stats.CooldownReduction
 	for _, e := range a.buffs {
-		if !e.applies(a) {
+		if !e.affects(a, false) {
 			continue
 		}
-		// Recovery, healing and toughness sums in the engine do not filter by element.
+		// The replay panel reports toughness for the main element, as for damage.
 		p.EnergyRecharge += e.EnergyRecharge
 		p.HealingBonus += e.HealingBonus
 		if e.Shield > 0 {
 			p.Shield += e.Shield
 		}
-		if e.KiboOnly || e.Action != "" {
-			continue
-		}
-		p.BreakEfficiency += e.BreakEfficiency
-		p.BreakTaken += e.BreakTaken
-		if e.Element != "" && e.Element != a.def.Element {
-			continue
-		}
-		attack += e.Attack
-		flatAttack += e.AttackFlat
-		p.CritRate += e.CritRate
-		p.CritDamage += e.CritDamage
-		p.Penetration += e.DefensePenetration
-		p.DefenseReduction += e.DefenseReduction
-		p.ElementalBonus += e.ElementalDamage
-		p.Vulnerability += e.Vulnerability
-		if broken {
-			p.Vulnerability += e.BrokenVulnerability
-		}
-		p.OverlimitCritRate += e.OverlimitCritRate
-		if e.Element == "" {
-			p.DamageBonus += e.Damage
-		} else {
-			p.ElementalBonus += e.Damage
+		if e.Action == "" && (e.Element == "" || e.Element == a.def.Element) {
+			p.BreakEfficiency += e.BreakEfficiency
+			p.BreakTaken += e.BreakTaken
 		}
 	}
-	p.Attack = a.stats.Attack*(1+attack) + flatAttack
 	return p
 }
 
 func (s *simulation) startRecord(e *effect) {
 	b := e.Buff
 	record := EffectRecord{
+		Requires: b.Requires, Status: b.Status,
 		ID: len(s.result.Effects) + 1, Key: b.Key, Name: b.Name, Slot: e.source.slot, Target: b.Target,
 		TargetSlot: max(e.lingerSlot, b.TargetSlot), Linger: e.lingerSlot != 0, StartMS: s.now, DurationMS: b.DurationMS,
-		Element: b.Element, OwnerElement: b.OwnerElement, ActionFilter: b.Action, KiboOnly: b.KiboOnly, Modifiers: modifiers(b),
+		Element: b.Element, OwnerElement: b.OwnerElement, ActionFilter: b.Action, KiboOnly: b.KiboOnly, PartnerOnly: b.PartnerOnly, Modifiers: modifiers(b),
 	}
 	if e.grantsShield() {
 		record.Shield = b.Shield
@@ -209,14 +179,17 @@ func (s *simulation) endRecord(e *effect, reason string) {
 // modifiers lists the non-zero numeric fields of a buff by their JSON-style names.
 func modifiers(b combat.Buff) map[string]float64 {
 	fields := map[string]float64{
+		"hpBonus": b.HPBonus, "moveSpeed": b.MoveSpeed, "cooldownReduction": b.CooldownReduction,
+		"defenseFlat": b.DefenseFlat, "elementalVulnerability": b.ElementalVulnerability,
 		"healingBonus": b.HealingBonus, "healingReceived": b.HealingReceived, "energyRecharge": b.EnergyRecharge,
 		"damage": b.Damage, "attack": b.Attack, "vulnerability": b.Vulnerability, "overlimit": b.Overlimit,
 		"overlimitFlat": b.OverlimitFlat, "attackFlat": b.AttackFlat, "defense": b.Defense, "heavyDamage": b.HeavyDamage,
-		"reduction": b.Reduction, "overlimitCritRate": b.OverlimitCritRate, "overlimitDamage": b.OverlimitDamage,
+		"reduction": b.Reduction, "poise": b.Poise, "overlimitCritRate": b.OverlimitCritRate, "overlimitDamage": b.OverlimitDamage,
 		"finalOverlimitDamage": b.FinalOverlimitDamage, "critRate": b.CritRate, "critDamage": b.CritDamage,
 		"defensePenetration": b.DefensePenetration, "defenseReduction": b.DefenseReduction,
 		"elementalDamage": b.ElementalDamage, "breakEfficiency": b.BreakEfficiency, "breakTaken": b.BreakTaken,
 		"brokenVulnerability": b.BrokenVulnerability,
+		"brokenDamage":        b.BrokenDamage, "summonMaxHp": b.SummonMaxHP,
 	}
 	maps.DeleteFunc(fields, func(_ string, v float64) bool { return v == 0 })
 	if len(fields) == 0 {
@@ -242,6 +215,10 @@ func (s *simulation) capture() {
 	}
 	for _, a := range s.actors {
 		m := MemberFrame{Energy: a.energy, Damage: a.damage, Cooldowns: map[string]Cooldown{}, Panel: a.panel(), Effects: []int{}}
+		if a.build.Kibo != nil {
+			p := a.kiboPanel()
+			m.Kibo = &p
+		}
 		for key, until := range a.cooldowns {
 			if until > s.now {
 				m.Cooldowns[key] = Cooldown{a.cooldownFrom[key], until}

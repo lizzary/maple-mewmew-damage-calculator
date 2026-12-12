@@ -1,17 +1,23 @@
 package flowerdance
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/spirits/public"
+)
 
 const (
-	overlimitPercent    = 20
-	critPercentPerStack = 6.5
 	maxStacks           = 3
 	stackDurationMS     = 4000
 	overlimitDurationMS = 8000
 )
 
-// Level tiers and grade-zero skill values from client soul essence 10122.
-var Definition = combat.Gear{
+// Soul essence 10122, skill 1900570 (stars 1–5, in percent).
+var (
+	overlimitPercent    = []float64{20, 25, 30, 35, 40}
+	critPercentPerStack = []float64{6.5, 8.13, 9.75, 11.38, 13}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "flowerdance", Name: "花之舞", Role: "猛攻", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {HP: 430, Attack: 78, Defense: 18, Overlimit: 41},
@@ -27,8 +33,7 @@ var Definition = combat.Gear{
 		100: {HP: 3600, Attack: 650, Defense: 148, Overlimit: 270},
 	},
 	Skills: map[string][]float64{
-		"overlimitPercent":             {overlimitPercent},
-		"overlimitCritPercentPerStack": {critPercentPerStack},
+		"overlimitPercent":             overlimitPercent,
+		"overlimitCritPercentPerStack": critPercentPerStack,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

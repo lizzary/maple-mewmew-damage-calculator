@@ -48,6 +48,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "阿比咕噜噜", Description: "星携技后韧性提高1级，受到伤害降低80%，持续8秒。架势破坏效率提高20%。", Bonuses: []combat.Buff{{BreakEfficiency: .20}}},
+		{Name: "阿比扑过去", Description: "超限命中后星鸣技冷却减少3秒，伤害提高12%，持续10秒，15秒内至多触发1次。"},
+		{Name: "阿比咔嚓咔嚓", Description: "攻击力+50，破韧值+50，架势破坏效率+8%。", Attack: 50, BreakPower: 50, Bonuses: []combat.Buff{{BreakEfficiency: .08}}},
+		{Name: "阿比肚肚圆滚滚", Description: "攻击命中后回复15点星决蓄能，20秒内至多触发1次。重击伤害倍率提高10%。"},
+		{Name: "阿比吃饱了", Description: "攻击力+50，能量回复增幅+5%，水属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{EnergyRecharge: .05}, {Element: "water", ElementalDamage: .08}}},
+		{Name: "阿比大胃王", Description: "施放重击或星决技时全队重击伤害提高18%，持续24秒。"},
+	},
 	Ascensions: ascensions,
 	ID:         "abi", Name: "阿比", Role: "破坏", Element: "water", Elements: []string{"water", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 770,
@@ -62,5 +70,7 @@ var Definition = combat.Character{
 		"q": {ToughnessRatio: 11*.184 + .184}, "qBreak": {ToughnessRatio: 11*.184 + 2.4356},
 		"entry": {EnergyGain: 2.5196, ToughnessRatio: .6248},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

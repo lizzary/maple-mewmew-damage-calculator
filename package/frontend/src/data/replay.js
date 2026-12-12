@@ -11,6 +11,9 @@ export function classifySource(key, catalog) {
     const item = catalog.item[second];
     return { kind: item?.weapon ? 'weapon' : 'item', id: second, name: item?.name ?? second };
   }
+  // A kibo's factors: "initial.<factorId>…" and "flash.<factorId>…".
+  if (prefix === 'initial') return { kind: 'initial', id: second, name: catalog.initialFactor[second]?.name ?? second };
+  if (prefix === 'flash') return { kind: 'flash', id: second, name: catalog.flashFactor[second]?.name ?? second };
   if (catalog.character[prefix]) return { kind: 'character', id: prefix, name: catalog.character[prefix].name };
   if (catalog.spirit[prefix]) return { kind: 'spirit', id: prefix, name: catalog.spirit[prefix].name };
   if (catalog.kiboById[prefix]) return { kind: 'kibo', id: prefix, name: catalog.kiboById[prefix].name };

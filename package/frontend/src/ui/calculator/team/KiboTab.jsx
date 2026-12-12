@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../../i18n/index.js';
-import { kiboSkillLevel, tierValue } from '../../../data/catalog.js';
+import { factorChoices, kiboSkillLevel, tierValue } from '../../../data/catalog.js';
 import { gearSkillLabel } from '../../../data/labels.js';
 import { trim } from '../../../data/format.js';
 import { teamActions } from '../../../bridge/session.js';
@@ -10,6 +10,7 @@ import { Button } from '../../kit/Button.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Chip, SearchField } from '../../kit/Bits.jsx';
 import { Block, EmptyNote } from './editorParts.jsx';
+import { FactorPicker } from './Factor.jsx';
 import { gearValueText } from './values.js';
 import { ROMAN } from './quality.js';
 import styles from './GearTabs.module.css';
@@ -80,9 +81,44 @@ export function KiboTab({ position, member, catalog }) {
       ) : (
         <EmptyNote>{t('common.none')}</EmptyNote>
       )}
+      {kibo && <Factors position={position} member={member} kibo={kibo} catalog={catalog} />}
       <Block title={t('editor.kibo')}>
         <KiboPicker position={position} member={member} catalog={catalog} />
       </Block>
+    </>
+  );
+}
+
+/**
+ * The kibo's factors: exactly one innate factor, its first candidate until another is
+ * picked, and at most one flash factor, none until one is picked.
+ */
+function Factors({ position, member, kibo, catalog }) {
+  const initial = factorChoices(kibo, 'initial', catalog);
+  const flash = factorChoices(kibo, 'flash', catalog);
+  const set = (slot) => (factorId) => teamActions.setKiboFactor(position, slot, factorId);
+  return (
+    <>
+      {initial.length > 0 && (
+        <Block title={t('editor.initialFactor')}>
+          <FactorPicker factors={initial} value={member.kibo.initial} onChange={set('initial')} />
+        </Block>
+      )}
+      {flash.length > 0 && (
+        <Block
+          title={t('editor.flashFactor')}
+          className={styles.factorBlock}
+          aside={
+            member.kibo.flash && (
+              <Button variant="ghost" size="sm" icon="close" onClick={() => set('flash')(null)}>
+                {t('editor.unequip')}
+              </Button>
+            )
+          }
+        >
+          <FactorPicker optional factors={flash} value={member.kibo.flash} onChange={set('flash')} />
+        </Block>
+      )}
     </>
   );
 }

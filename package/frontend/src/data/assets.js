@@ -18,6 +18,17 @@ const PET = {
   suibingtu: 500081, liyahu: 500256, senfufu: 500518, lierankuangsha: 500295, heibaiwuan: 500558,
   luoxingmao: 500118, liuguangjinmiexingmiao: 500753, zuanshanxi: 500053, mokongqiu: 500371,
   yinbawa: 500370, jingjingying: 500367, tuotuolong: 500206,
+  luoguanlinghu: 500260, lieyanjiaoniu: 500246, helidashi: 500263, caiji: 500024, laji: 500818,
+  murongtu: 500093, yanlingou: 500007, lanlingou: 500128, shuanglingou: 500116, dianyinhua: 500166,
+  huolieying: 500158, fengjianying: 500065, senjinglu: 500209, leileiyun: 500820, yanzhuojiaoyang: 500039,
+  qiurishouwangzhe: 500470, yanjingjia: 500140, fuyun: 500399, shuiyanwei: 500098, lanyuxigeni: 500187,
+  gululu: 500213, manlingou: 500149, dianlingou: 500175, lanyinhua: 500125, manyinhua: 500048,
+  wuqiuwa: 500096, rongrongyun: 500358, shuangrenlang: 500022, zhongyanti: 500468, yanlinglong: 500058,
+  feixinque: 500606, anyeshouwangzhe: 500816, rongyishu: 500249, rongyanqiu: 500085, xingyao: 500068,
+  yemaoxiao: 500355, xiaomianfu: 500181, huangyuaerbi: 500933, yuguimian: 500321, yulinxuanlong: 500871,
+  dulu: 500132, suanniao: 500897, xilingou: 500004, hajia: 500120, yeguantuo: 500035, xunlang: 500001,
+  jiadu: 500134, huanyinghou: 500131, baoxiangguai: 500602, panjiashou: 500137, lanjingci: 500715,
+  liebao: 500216, yangmianhanlang: 500601, huoyanwei: 500212, lilidawang: 500421,
 };
 
 export const characterPortrait = (id) => (Object.hasOwn(HERO, id) ? `${portraits}/characters/${HERO[id]}.webp` : null);

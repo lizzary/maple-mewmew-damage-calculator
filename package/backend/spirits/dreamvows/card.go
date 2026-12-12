@@ -3,6 +3,7 @@ package dreamvows
 import "maple/combat"
 
 type card struct {
+	grade                int
 	stacks               int
 	nextTrigger, expires int
 }
@@ -19,6 +20,6 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	c.nextTrigger, c.expires = now+intervalMS, now+durationMS
 	ctx.Buff(combat.Buff{
 		Key: "dreamvows.attack", Name: "一梦千约·全队攻击", Target: "team",
-		DurationMS: durationMS, Attack: float64(c.stacks) * attackPercentPerStack / 100,
+		DurationMS: durationMS, Attack: float64(c.stacks) * attackPercentPerStack[c.grade] / 100,
 	})
 }

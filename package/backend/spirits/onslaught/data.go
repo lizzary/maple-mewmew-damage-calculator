@@ -1,13 +1,14 @@
 package onslaught
 
-import "maple/combat"
-
-const (
-	overlimitPercent = 15
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10239, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10239, skill 1901070 (stars 1–5, in percent).
+var overlimitPercent = []float64{15, 18.75, 22.5, 26.25, 30}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "onslaught", Name: "猛攻对决", Rarity: "金色", Role: "猛攻",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 72, Defense: 18, HP: 408, Overlimit: 38},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 604, Defense: 152, HP: 3420, Overlimit: 255},
 	},
 	Skills: map[string][]float64{
-		"overlimitPercent": {overlimitPercent},
+		"overlimitPercent": overlimitPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

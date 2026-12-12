@@ -1,14 +1,17 @@
 package herbharvest
 
-import "maple/combat"
-
-const (
-	critDamagePercent = 12
-	maxHPHealPercent  = 6
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10107, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10107, skill 1900350 (stars 1–5, in percent).
+var (
+	critDamagePercent = []float64{12, 15, 18, 21, 24}
+	maxHPHealPercent  = []float64{6, 7.5, 9, 10.5, 12}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "herbharvest", Name: "药草大丰收", Rarity: "紫色", Role: "赋予",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 57, Defense: 13, HP: 335, HPBonus: 0.0338},
@@ -24,8 +27,7 @@ var Definition = combat.Gear{
 		100: {Attack: 477, Defense: 108, HP: 2808, HPBonus: 0.225},
 	},
 	Skills: map[string][]float64{
-		"critDamagePercent": {critDamagePercent},
-		"maxHPHealPercent":  {maxHPHealPercent},
+		"critDamagePercent": critDamagePercent,
+		"maxHPHealPercent":  maxHPHealPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

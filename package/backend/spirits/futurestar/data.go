@@ -1,12 +1,17 @@
 package futurestar
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/spirits/public"
+)
 
 const (
-	attackPercent = 5.4
-	durationMS    = 15000
-	maxStacks     = 2
+	durationMS = 15000
+	maxStacks  = 2
 )
+
+// Soul essence 10200, skill 1900960 (stars 1–5, in percent).
+var attackPercent = []float64{5.4, 6.75, 8.1, 9.45, 10.8}
 
 // 公测 3217420 的灵子 10200。生命加成以小数存储。
 var levels = map[int]combat.Stats{
@@ -23,9 +28,10 @@ var levels = map[int]combat.Stats{
 	100: {HP: 2808, Attack: 477, Defense: 108, HPBonus: 0.2250},
 }
 
-var Definition = combat.Gear{
+var Definition = public.Starred(combat.Gear{
 	ID: "futurestar", Name: "未来之星", Role: "增幅", Rarity: "紫色",
 	Levels: levels,
-	Skills: map[string][]float64{"attack": {attackPercent}},
-	New:    func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+	Skills: map[string][]float64{
+		"attack": attackPercent,
+	},
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

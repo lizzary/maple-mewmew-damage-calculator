@@ -1,15 +1,19 @@
 package newlife
 
-import "maple/combat"
-
-const (
-	attackPercent = 18
-	markWindowMS  = 6000
-	durationMS    = 20000
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 10146, grade zero.
-var Definition = combat.Gear{
+const (
+	markWindowMS = 6000
+	durationMS   = 20000
+)
+
+// Soul essence 10146, skill 1900420 (stars 1–5, in percent).
+var attackPercent = []float64{18, 22.5, 27, 31.5, 36}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "newlife", Name: "新生", Role: "赋予", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 74, Defense: 19, HP: 443, HPBonus: 0.045},
@@ -25,7 +29,6 @@ var Definition = combat.Gear{
 		100: {Attack: 620, Defense: 160, HP: 3708, HPBonus: 0.3},
 	},
 	Skills: map[string][]float64{
-		"attackPercent": {attackPercent},
+		"attackPercent": attackPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

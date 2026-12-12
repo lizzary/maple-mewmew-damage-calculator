@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { t } from '../../../i18n/index.js';
-import { ROLES, SPIRIT_FIELDS } from '../../../data/catalog.js';
+import { ROLES, SPIRIT_FIELDS, tierValue } from '../../../data/catalog.js';
 import { gearSkillLabel, roleLabel } from '../../../data/labels.js';
 import { spiritPassiveActive } from '../../../data/team.js';
 import { teamActions } from '../../../bridge/session.js';
 import { LevelRuler } from '../../kit/LevelRuler.jsx';
+import { Stars } from '../../kit/Stars.jsx';
 import { Button } from '../../kit/Button.jsx';
 import { Chip, SearchField } from '../../kit/Bits.jsx';
 import { SpiritPortrait } from '../../kit/Portrait.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { RoleIcon } from '../../icons/ElementIcon.jsx';
-import { Block, FilterChips, StatGrid, EmptyNote } from './editorParts.jsx';
+import { Block, FilterChips, Moving, StatGrid, EmptyNote } from './editorParts.jsx';
 import { gearValueText, statRows } from './values.js';
 import styles from './GearTabs.module.css';
 
@@ -47,14 +48,26 @@ export function SpiritTab({ position, member, catalog }) {
           </div>
           <LevelRuler values={spirit.levels} value={member.spirit.level} onChange={(level) => teamActions.updateSpirit(position, { level })} label={t('editor.level')} format={(v) => `Lv.${v}`} accent="var(--el-thunder)" />
           <StatGrid rows={statRows(spirit.panels[member.spirit.level], SPIRIT_FIELDS)} columns={3} />
+          {spirit.maxStars > 1 && (
+            <div className={styles.controlRow}>
+              <span className={styles.controlLabel}>{t('editor.stars')}</span>
+              <Stars value={member.spirit.stars} min={1} max={spirit.maxStars} onChange={(stars) => teamActions.setSpiritStars(position, stars)} label={t('editor.stars')} />
+            </div>
+          )}
           {Object.keys(spirit.skills).length > 0 && (
             <ul className={styles.values}>
-              {Object.entries(spirit.skills).map(([key, values]) => (
-                <li key={key}>
-                  <span>{gearSkillLabel(key).label}</span>
-                  <strong>{gearValueText(key, values[0])}</strong>
-                </li>
-              ))}
+              {Object.entries(spirit.skills).map(([key, values]) => {
+                // Each passive value has one entry per star.
+                const value = tierValue(values, member.spirit.stars);
+                return (
+                  <li key={key}>
+                    <span>{gearSkillLabel(key).label}</span>
+                    <strong>
+                      <Moving value={value}>{gearValueText(key, value)}</Moving>
+                    </strong>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Block>

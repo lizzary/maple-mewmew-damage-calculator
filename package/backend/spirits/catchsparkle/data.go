@@ -1,13 +1,14 @@
 package catchsparkle
 
-import "maple/combat"
-
-const (
-	attackPercent = 16
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10220, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10220, skill 1901120 (stars 1–5, in percent).
+var attackPercent = []float64{16, 20, 24, 28, 32}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "catchsparkle", Name: "捕捉「闪亮」", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 66, Defense: 16, HP: 352, AttackBonus: 0.0308},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 555, Defense: 136, HP: 2952, AttackBonus: 0.205},
 	},
 	Skills: map[string][]float64{
-		"attackPercent": {attackPercent},
+		"attackPercent": attackPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

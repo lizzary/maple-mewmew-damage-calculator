@@ -1,13 +1,14 @@
 package companionship
 
-import "maple/combat"
-
-const (
-	heavyDamagePercent = 12.5
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10094, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10094, skill 1900660 (stars 1–5, in percent).
+var heavyDamagePercent = []float64{12.5, 15.63, 18.75, 21.88, 25}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "companionship", Name: "陪伴", Rarity: "紫色", Role: "爆发",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 14, HP: 309, AttackBonus: 0.027},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 120, HP: 2592, AttackBonus: 0.18},
 	},
 	Skills: map[string][]float64{
-		"heavyDamagePercent": {heavyDamagePercent},
+		"heavyDamagePercent": heavyDamagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

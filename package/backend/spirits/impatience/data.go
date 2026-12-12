@@ -1,13 +1,14 @@
 package impatience
 
-import "maple/combat"
-
-const (
-	overlimitPercent = 10
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10219, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10219, skill 1901110 (stars 1–5, in percent).
+var overlimitPercent = []float64{10, 12.5, 15, 17.5, 20}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "impatience", Name: "迫不及待", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 66, Defense: 15, HP: 365, Overlimit: 35},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 555, Defense: 124, HP: 3060, Overlimit: 230},
 	},
 	Skills: map[string][]float64{
-		"overlimitPercent": {overlimitPercent},
+		"overlimitPercent": overlimitPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

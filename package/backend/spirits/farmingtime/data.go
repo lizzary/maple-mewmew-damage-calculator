@@ -1,8 +1,13 @@
 package farmingtime
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/spirits/public"
+)
 
-const shieldPercent = 6.5 // 定弦 0，按携带者最大生命计算。
+// Soul essence 10216, skill 1900780 (stars 1–5, in percent).
+// 护盾按战斗表的万分比结算，技能文案只显示一位小数。
+var shieldPercent = []float64{6.5, 8.13, 9.75, 11.38, 13}
 
 // 客户端 3217420，灵子 10216。HPBonus 为生命加成的小数值。
 var levels = map[int]combat.Stats{
@@ -19,9 +24,10 @@ var levels = map[int]combat.Stats{
 	100: {Attack: 445, Defense: 100, HP: 2628, HPBonus: 0.21},
 }
 
-var Definition = combat.Gear{
+var Definition = public.Starred(combat.Gear{
 	ID: "farmingtime", Name: "耕种之时", Rarity: "紫色",
 	Levels: levels,
-	Skills: map[string][]float64{"shieldPercent": {shieldPercent}},
-	New:    func(combat.GearBuild) (combat.Attachment, error) { return card{}, nil },
-}
+	Skills: map[string][]float64{
+		"shieldPercent": shieldPercent,
+	},
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

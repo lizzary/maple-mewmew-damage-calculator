@@ -10,6 +10,7 @@ import { Portrait } from '../kit/Portrait.jsx';
 import { Chip } from '../kit/Bits.jsx';
 import { ElementIcon, RoleIcon } from '../icons/ElementIcon.jsx';
 import { StatGrid } from '../calculator/team/editorParts.jsx';
+import { TuningNodes } from '../calculator/team/Tuning.jsx';
 import { rankIncrement, statRows, statText } from '../calculator/team/values.js';
 import { DetailHeader, Section, Spark, ValueTable } from './parts.jsx';
 import styles from './Detail.module.css';
@@ -103,6 +104,12 @@ export function CharacterDetail({ character }) {
           }))}
         />
       </Section>
+
+      {character.tunings.length > 0 && (
+        <Section title={t('codex.tunings')}>
+          <TuningNodes nodes={character.tunings} />
+        </Section>
+      )}
 
       <Section
         title={t('codex.skillTables')}

@@ -8,12 +8,13 @@ import (
 // The attack step is chosen on input. Hits, marks and self-buffs take effect
 // when that attack finishes. Each call to New owns a fresh copy of this state.
 type card struct {
-	levels              map[string]int
-	gauge, attackStacks int
-	nextLight           int // zero starts a fresh chain
-	previous            combat.Action
-	afterFinisher       bool
-	comboBonded         bool
+	tuning, bondGeneration int
+	levels                 map[string]int
+	gauge, attackStacks    int
+	nextLight              int // zero starts a fresh chain
+	previous               combat.Action
+	afterFinisher          bool
+	comboBonded            bool
 }
 
 func (c *card) resetChain() {
@@ -27,13 +28,23 @@ func (c *card) ratio(table string, skill combat.Action) float64 {
 	return skills[table][level-1] / 100
 }
 
-func (c *card) applyAttackBuff(ctx combat.Context) {
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if c.tuning >= 6 && sig.Kind == "hit" && sig.Slot == ctx.Slot() && sig.Overlimit && !sig.Kibo {
+		ctx.Buff(combat.Buff{Key: "xiaoyu.longing", Name: "千里寄相思", Target: "self", OverlimitCritRate: .15, DurationMS: 15000})
+	}
+}
+
+func (c *card) applyAttackBuff(ctx combat.Context, stacks int) {
 	if !ctx.HasBuff(attackKey) {
 		c.attackStacks = 0
 	}
 	// A new qualifying attack refreshes the shared eight-second stack timer.
-	c.attackStacks = min(maxAttackStacks, c.attackStacks+1)
-	ctx.Buff(combat.Buff{Key: attackKey, Name: "玉未央", Target: "self", DurationMS: attackDurationMS, Attack: float64(c.attackStacks) * attackPerStack})
+	c.attackStacks = min(maxAttackStacks, c.attackStacks+stacks)
+	perStack := attackPerStack
+	if c.tuning >= 2 {
+		perStack = .12
+	}
+	ctx.Buff(combat.Buff{Key: attackKey, Name: "玉未央", Target: "self", DurationMS: attackDurationMS, Attack: float64(c.attackStacks) * perStack})
 }
 
 func (c *card) bond(ctx combat.Context) {
@@ -42,7 +53,26 @@ func (c *card) bond(ctx combat.Context) {
 	}
 	c.gauge = 0
 	c.resetChain()
-	ctx.Buff(combat.Buff{Key: bondKey, Name: "与君结缘", Target: "self", DurationMS: bondDurationMS, Overlimit: bondedOverlimit})
+	b := combat.Buff{Key: bondKey, Name: "与君结缘", Target: "self", DurationMS: bondDurationMS, Overlimit: bondedOverlimit}
+	if c.tuning >= 1 {
+		b.Damage = .20
+	}
+	if c.tuning >= 6 {
+		b.OverlimitDamage = .30
+	}
+	ctx.Buff(b)
+	if c.tuning >= 4 {
+		// Refresh cancels the old series. The last completed second still pays out.
+		c.bondGeneration++
+		generation := c.bondGeneration
+		for ms := 1000; ms <= bondDurationMS; ms += 1000 {
+			ctx.After(ms, func(ctx combat.Context) {
+				if generation == c.bondGeneration {
+					ctx.RestoreEnergy(3)
+				}
+			})
+		}
+	}
 }
 
 func (c *card) gainGauge(ctx combat.Context, amount int) {
@@ -93,11 +123,15 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}}, nil
 	case combat.Q:
 		return combat.Plan{Name: "世间缘", DurationMS: 1000, Apply: func(ctx combat.Context) {
+			// 101010221 is granted before the three light-mark checks.
+			if c.tuning >= 4 {
+				ctx.AddMarks("light", 1)
+			}
 			ctx.Hit(combat.Hit{Name: "世间缘", Ratio: c.ratio("q", combat.Q)})
 			burstMarks(ctx, "wind", 3)
 			burstMarks(ctx, "light", 3)
 			c.bond(ctx)
-			c.applyAttackBuff(ctx)
+			c.applyAttackBuff(ctx, 1)
 			c.comboBonded = true
 			c.previous = combat.Q
 		}}, nil
@@ -109,7 +143,12 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.resetChain()
 			ctx.Hit(combat.Hit{Name: "驭仙风", Ratio: c.ratio("entry", combat.Entry)})
 			burstMarks(ctx, "wind", 1)
-			c.applyAttackBuff(ctx)
+			if c.tuning >= 2 {
+				c.applyAttackBuff(ctx, maxAttackStacks)
+				ctx.AddMarks("wind", 1)
+			} else {
+				c.applyAttackBuff(ctx, 1)
+			}
 			ctx.SetCooldown("entry", entryCooldownMS)
 		}}, nil
 	case combat.Exit:
@@ -152,9 +191,13 @@ func (c *card) heavy(bonded bool) combat.Plan {
 		ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(table, combat.Heavy)})
 		c.resetChain()
 		if !bonded {
-			c.gainGauge(ctx, heavyGauge)
+			gauge := heavyGauge
+			if c.tuning >= 1 {
+				gauge += 7 * 3 // 七次普通重击接触；特殊重击另走固定的40点。
+			}
+			c.gainGauge(ctx, gauge)
 		}
-		c.applyAttackBuff(ctx)
+		c.applyAttackBuff(ctx, 1)
 	}}
 }
 
@@ -165,12 +208,21 @@ func (c *card) special(bonded bool) combat.Plan {
 	}
 	return combat.Plan{Name: name, Action: combat.Heavy, DurationMS: 1000, Apply: func(ctx combat.Context) {
 		ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(table, combat.Heavy)})
-		burstMarks(ctx, "wind", 1)
+		limit := 1
+		if c.tuning >= 6 {
+			limit = 2
+		}
+		if spent := ctx.ConsumeMarks("wind", limit); spent > 0 {
+			ctx.Burst("wind", spent)
+			if spent == 2 {
+				ctx.AddMarks("wind", 1)
+			}
+		}
 		c.resetChain()
 		if !bonded {
 			c.nextLight, c.comboBonded = 3, false
 			c.gainGauge(ctx, specialGauge)
 		}
-		c.applyAttackBuff(ctx)
+		c.applyAttackBuff(ctx, 1)
 	}}
 }

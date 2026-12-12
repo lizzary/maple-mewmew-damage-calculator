@@ -2,7 +2,10 @@ package onslaught
 
 import "maple/combat"
 
-type card struct{ totalMarks int }
+type card struct {
+	grade      int
+	totalMarks int
+}
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	before := c.totalMarks
@@ -14,7 +17,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	default:
 		return
 	}
-	b := combat.Buff{Key: "onslaught.overlimit", Name: "猛攻对决·超限强度", Target: "self", Overlimit: overlimitPercent / 100.0}
+	b := combat.Buff{Key: "onslaught.overlimit", Name: "猛攻对决·超限强度", Target: "self", Overlimit: overlimitPercent[c.grade] / 100}
 	switch {
 	case before < 3 && c.totalMarks >= 3:
 		ctx.Buff(b)

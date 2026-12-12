@@ -1,5 +1,5 @@
 // Pieces shared by the loadout editor tabs.
-import { Icon } from '../../icons/Icon.jsx';
+import { useState } from 'react';
 import { useIsMobile } from '../../../bridge/ui.js';
 import styles from './editorParts.module.css';
 
@@ -60,12 +60,26 @@ export function StatGrid({ rows, columns: wanted = 3 }) {
   );
 }
 
-export function Locked({ label, value, hint }) {
+/**
+ * Which way a value last moved, 'up' or 'down'; null until it first changes, so
+ * opening the editor plays nothing.
+ */
+function useMoved(value) {
+  const [seen, setSeen] = useState(value);
+  const [moved, setMoved] = useState(null);
+  if (value !== seen) {
+    setSeen(value);
+    setMoved(value > seen ? 'up' : 'down');
+  }
+  return moved;
+}
+
+/** A number another control sets: it rises or settles as that control moves it. */
+export function Moving({ value, children, className = '' }) {
+  const moved = useMoved(value);
   return (
-    <span className={styles.locked} title={hint}>
-      <Icon name="lock" size={14} />
-      {label}
-      <strong>{value}</strong>
+    <span key={value} className={`${styles.moving} ${moved ? styles[moved] : ''} ${className}`}>
+      {children ?? value}
     </span>
   );
 }

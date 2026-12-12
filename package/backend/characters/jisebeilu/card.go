@@ -6,9 +6,10 @@ import (
 )
 
 type card struct {
-	levels                map[string]int
-	lightStage, nextHeavy int
-	breakDeadline         int
+	tuning, serviceStacks, breakStacks int
+	levels                             map[string]int
+	lightStage, nextHeavy              int
+	breakDeadline                      int
 }
 
 func (c *card) ratio(table string, action combat.Action) float64 {
@@ -32,10 +33,37 @@ func react(ctx combat.Context, limit int) int {
 	return n
 }
 
+// 一次符合条件的动作只加一层，不按多段命中或消耗印记的数量重复触发。
+func (c *card) service(ctx combat.Context) {
+	if c.tuning < 2 {
+		return
+	}
+	if !ctx.HasBuff("jisebeilu.service") {
+		c.serviceStacks = 0
+	}
+	c.serviceStacks = min(3, c.serviceStacks+1)
+	n := float64(c.serviceStacks)
+	ctx.Buff(combat.Buff{Key: "jisebeilu.service", Name: "有什么可以帮您？", Target: "self", Element: "thunder", ElementalDamage: .09 * n, DurationMS: 15000})
+	ctx.Buff(combat.Buff{Key: "jisebeilu.guard", Name: "有什么可以帮您？·减伤", Target: "self", Reduction: .25 * n, DurationMS: 15000})
+}
+
 func (c *card) OnEvent(ctx combat.Context, s combat.Signal) {
 	if s.Kind == "toughnessReset" && c.breakDeadline > ctx.Now() {
 		ctx.Buff(combat.Buff{Key: "jisebeilu.breakAttack", Name: "女仆的逐客令·破势", Target: "team", DurationMS: 15000, Attack: c.ratio("breakAttack", combat.Q)})
 		c.breakDeadline = 0
+	}
+	if s.Slot != ctx.Slot() || s.Kibo {
+		return
+	}
+	if c.tuning >= 4 && s.Kind == "hit" && s.Overlimit {
+		if !ctx.HasBuff("jisebeilu.cleanup") {
+			c.breakStacks = 0
+		}
+		c.breakStacks = min(3, c.breakStacks+1)
+		ctx.Buff(combat.Buff{Key: "jisebeilu.cleanup", Name: "我会负责善后", Target: "enemy", BreakTaken: .06 * float64(c.breakStacks), DurationMS: 24000})
+	}
+	if c.tuning >= 6 && s.Kind == "markConsume" && s.Action == combat.Q && s.Count > 0 {
+		ctx.Buff(combat.Buff{Key: "jisebeilu.dinner", Name: "请·用·餐", Target: "team", CritRate: .08, CritDamage: .16, DurationMS: 24000})
 	}
 }
 
@@ -68,6 +96,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			c.lightStage, c.nextHeavy = 0, 0
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
 			if limit > 0 {
+				c.service(ctx)
 				n := react(ctx, limit)
 				ctx.Buff(combat.Buff{Key: "jisebeilu.might", Name: "怪力", Target: "team", DurationMS: 12000, BreakEfficiency: .30})
 				for range n {
@@ -82,7 +111,11 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		}
 		return combat.Plan{Name: "女仆的问候礼", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 2
+			if c.tuning >= 1 {
+				c.nextHeavy = 3 // 112001281 将 E 后的重击输入从分轨 10 切至 11。
+			}
 			ctx.Hit(combat.Hit{Name: "女仆的问候礼", Ratio: c.ratio("e", a)})
+			c.service(ctx)
 			ctx.AddMarks("thunder", 1)
 			ctx.AddMarks("dark", 1)
 			ctx.SetCooldown("e", 16000)
@@ -104,6 +137,10 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		return combat.Plan{Name: "女仆的心得", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 2
 			ctx.Hit(combat.Hit{Name: "女仆的心得", Ratio: c.ratio("entry", a)})
+			if c.tuning >= 1 {
+				ctx.Buff(combat.Buff{Key: "jisebeilu.greeting", Name: "向您致以问候", Target: "self", BreakEfficiency: .20, DurationMS: 15000})
+			}
+			c.service(ctx)
 			ctx.SetCooldown("entry", 24000)
 		}}, nil
 	case combat.Exit:

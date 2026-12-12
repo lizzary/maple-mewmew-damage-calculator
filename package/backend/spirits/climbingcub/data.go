@@ -1,13 +1,14 @@
 package climbingcub
 
-import "maple/combat"
-
-const (
-	attackPercent = 10
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10170, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10170, skill 1900740 (stars 1–5, in percent).
+var attackPercent = []float64{10, 12.5, 15, 17.5, 20}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "climbingcub", Name: "攀高的幼崽", Rarity: "紫色", Role: "赋予",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 13, HP: 322, DefenseBonus: 0.027},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 108, HP: 2700, DefenseBonus: 0.18},
 	},
 	Skills: map[string][]float64{
-		"attackPercent": {attackPercent},
+		"attackPercent": attackPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

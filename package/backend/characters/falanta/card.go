@@ -6,11 +6,14 @@ import (
 )
 
 type card struct {
-	skillLevels map[string]int
-	lightStage  int
-	chaseStage  int
-	chaseUntil  int
-	wingStacks  int
+	tuning                 int
+	skillLevels            map[string]int
+	lightStage             int
+	chaseStage             int
+	chaseUntil             int
+	wingStacks             int
+	guaranteed, nextShield int
+	nextWind, nextThunder  int
 }
 
 func (c *card) ratio(table string, skill combat.Action) float64 {
@@ -49,12 +52,39 @@ func (c *card) openChase(ctx combat.Context) {
 	c.chaseUntil = ctx.Now() + 2000
 }
 
+func (c *card) guarantee(ctx combat.Context) {
+	if c.tuning >= 1 {
+		c.guaranteed = 6
+		ctx.Buff(combat.Buff{Key: "falanta.guarantee", Name: "风起，羽翼展开", Target: "self", DurationMS: 20000})
+	}
+}
+
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if c.tuning < 6 || sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Kibo || !sig.Overlimit {
+		return
+	}
+	// 111001569/570：风、雷分别维护五个独立到期的效果；满层时只替换最早的一层。
+	var next *int
+	switch sig.Element {
+	case "wind":
+		next = &c.nextWind
+	case "thunder":
+		next = &c.nextThunder
+	default:
+		return
+	}
+	key := fmt.Sprintf("falanta.resolve.%s.%d", sig.Element, *next)
+	*next = (*next + 1) % 5
+	ctx.Buff(combat.Buff{Key: key, Name: "霍克加尔的决心", Target: "enemy", Element: sig.Element, Vulnerability: .04, DurationMS: 20000})
+}
+
 func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, error) {
 	switch action {
 	case combat.Light:
 		// 本项目没有按键帧输入，连续轻击视作满足追击时机，E 窗口采用文案的 2 秒。
-		if c.chaseStage != 0 && ctx.Now() < c.chaseUntil {
-			stage := c.chaseStage
+		guaranteed := c.guaranteed > 0 && ctx.HasBuff("falanta.guarantee")
+		if guaranteed || c.chaseStage != 0 && ctx.Now() < c.chaseUntil {
+			stage := max(1, c.chaseStage)
 			key := fmt.Sprintf("chase%d", stage)
 			resource := key
 			if stage >= 2 && markType(ctx, 1) != "" {
@@ -63,14 +93,32 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			name := fmt.Sprintf("疾风投羽·追击%d", stage)
 			return combat.Plan{Name: name, ResourceKey: resource, DurationMS: 500, Apply: func(ctx combat.Context) {
 				c.wings(ctx)
-				ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, action)})
+				ratio := c.ratio(key, action)
+				if c.tuning >= 1 {
+					ratio *= 1.20
+				}
+				ctx.Hit(combat.Hit{Name: name, Ratio: ratio})
+				if c.tuning >= 2 && ctx.Now() >= c.nextShield {
+					c.nextShield = ctx.Now() + 10000
+					ctx.Buff(combat.Buff{Key: "falanta.shield", Name: "孤鹰穿越峡谷", Target: "self", Shield: .10 * ctx.MaxHP(), BreakEfficiency: .20})
+				}
 				if stage >= 2 {
 					c.spend(ctx, markType(ctx, 1), 1)
 				}
 				if stage == 3 {
 					c.chaseStage = 0
+					// 111001554 只在追击第三段扣除一层，非每一击都扣。
+					if guaranteed {
+						c.guaranteed--
+						if c.guaranteed == 0 {
+							ctx.RemoveBuff("falanta.guarantee")
+						}
+					}
 				} else {
 					c.chaseStage = stage + 1
+					if guaranteed {
+						c.chaseUntil = ctx.Now() + 2000
+					}
 				}
 			}}, nil
 		}
@@ -96,6 +144,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.Hit(combat.Hit{Name: "斩彻裂空", Ratio: c.ratio("e", action)})
 			ctx.AddMarks("wind", 2)
 			c.openChase(ctx)
+			c.guarantee(ctx)
 			ctx.Buff(combat.Buff{Key: "falanta.brand", Name: "烙印", Target: "enemy", BrokenVulnerability: 0.15, DurationMS: 15000})
 			ctx.SetCooldown("e", 18000)
 		}}, nil
@@ -108,9 +157,13 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		return combat.Plan{Name: "风暴再临", ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.chaseStage = 0, 0
 			ctx.Hit(combat.Hit{Name: "风暴再临", Ratio: c.ratio("q", action)})
+			if c.tuning >= 4 {
+				ctx.Buff(combat.Buff{Key: "falanta.blade", Name: "锋刃被风雕琢", Target: "enemy", Vulnerability: .15, DurationMS: 24000})
+			}
 			c.spend(ctx, markType(ctx, 2), 2)
+			c.guarantee(ctx)
 			if el != "" {
-				ctx.Buff(combat.Buff{Key: "falanta.break", Name: "风暴再临·架势破坏效率", Target: "self", DurationMS: 15000, BreakEfficiency: 0.20})
+				ctx.Buff(combat.Buff{Key: "falanta.break", Name: "风暴再临·架势破坏效率", Target: "self", DurationMS: 15000, BreakEfficiency: c.ratio("qBreakEfficiency", action)})
 			}
 		}}, nil
 	case combat.Entry:

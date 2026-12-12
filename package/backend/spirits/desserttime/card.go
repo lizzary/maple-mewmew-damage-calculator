@@ -2,9 +2,10 @@ package desserttime
 
 import "maple/combat"
 
-type card struct{ guardUntil int }
-
-func newCard(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil }
+type card struct {
+	grade      int
+	guardUntil int
+}
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	switch sig.Kind {
@@ -15,7 +16,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		}
 	case "markGain":
 		if sig.Element == "wind" && ctx.Now() < c.guardUntil {
-			ctx.Buff(combat.Buff{Key: "desserttime.attack", Name: "甜点时光", Target: "team", DurationMS: 16000, Attack: teamAttackPercent / 100.0})
+			ctx.Buff(combat.Buff{Key: "desserttime.attack", Name: "甜点时光", Target: "team", DurationMS: 16000, Attack: teamAttackPercent[c.grade] / 100})
 		}
 	}
 }

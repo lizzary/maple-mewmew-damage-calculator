@@ -33,23 +33,55 @@ export function emptyTeam() {
 
 const preferredLevel = (levels) => (levels?.includes(DEFAULT_LEVEL) ? DEFAULT_LEVEL : (levels?.at(-1) ?? 1));
 
+/** A character with nothing configured, as on first joining the team. */
 export function newMember(character) {
   return {
     id: character.id,
     level: preferredLevel(character.levels),
     ascension: 0,
+    tuning: 0,
     spirit: null,
     kibo: null,
     items: noItems(),
   };
 }
 
-export function newSpirit(spirit) {
-  return { id: spirit.id, level: preferredLevel(spirit.levels) };
+/** Whether a member still has nothing configured. */
+export function isUnconfigured(member, character) {
+  return (
+    member.level === preferredLevel(character.levels) &&
+    member.ascension === 0 &&
+    member.tuning === 0 &&
+    !member.spirit &&
+    !member.kibo &&
+    ITEM_SLOTS.every((slot) => !member.items[slot])
+  );
 }
 
+/** A spirit as it is picked: at 1 star. */
+export function newSpirit(spirit) {
+  return { id: spirit.id, level: preferredLevel(spirit.levels), stars: 1 };
+}
+
+/** A kibo as it is picked: with its first innate factor and no flash factor. */
 export function newKibo(kibo) {
-  return { id: kibo.id, level: preferredLevel(kibo.levels), sourceLevel: 0, skillLevel: null };
+  return { id: kibo.id, level: preferredLevel(kibo.levels), sourceLevel: 0, skillLevel: null, initial: kibo.initialCandidates[0] ?? null, flash: null };
+}
+
+/** A spirit at another star count, kept between 1 and the most stars it reaches. */
+export function setSpiritStars(build, spirit, stars) {
+  const next = Math.max(1, Math.min(spirit.maxStars, Math.round(stars)));
+  return next === build.stars ? build : { ...build, stars: next };
+}
+
+/**
+ * A kibo with another factor in a slot: 'initial' takes one of the kibo's innate
+ * candidates (it always has one), 'flash' one of its flash candidates or null for none.
+ * Any other choice leaves the kibo as it was.
+ */
+export function setKiboFactor(build, kibo, slot, factorId) {
+  const allowed = slot === 'initial' ? kibo.initialCandidates.includes(factorId) : slot === 'flash' && (factorId === null || kibo.flashCandidates.includes(factorId));
+  return allowed && build[slot] !== factorId ? { ...build, [slot]: factorId } : build;
 }
 
 /**
@@ -69,15 +101,18 @@ export function tuneItem(piece, item, values) {
 
 const withSlots = (team, update) => ({ ...team, slots: update([...team.slots]) });
 
-/** Put a character at a position. If it already sits elsewhere, the two positions swap. */
-export function placeCharacter(team, position, character) {
+/**
+ * Put a character at a position, as `member` (by default with nothing configured). If
+ * it already sits elsewhere, the two positions swap.
+ */
+export function placeCharacter(team, position, character, member = null) {
   const current = team.slots.findIndex((m) => m?.id === character.id);
   if (current === position) return team;
   return withSlots(team, (slots) => {
     if (current >= 0) {
       [slots[current], slots[position]] = [slots[position], slots[current]];
     } else {
-      slots[position] = newMember(character);
+      slots[position] = member ?? newMember(character);
     }
     return slots;
   });
@@ -94,6 +129,8 @@ export function updateMember(team, position, update) {
   const member = team.slots[position];
   if (!member) return team;
   const next = typeof update === 'function' ? update(member) : { ...member, ...update };
+  // An update that changes nothing leaves the team as it was.
+  if (next === member) return team;
   return withSlots(team, (slots) => {
     slots[position] = next;
     return slots;
@@ -103,6 +140,12 @@ export function updateMember(team, position, update) {
 /** The member at another rank (临阶, kept within the character's ranks), which sets their skill levels and adds to their base stats. */
 export function setAscension(member, character, rank) {
   return { ...member, ascension: Math.max(0, Math.min(character.ascensions.length - 1, Math.round(rank))) };
+}
+
+/** The member at another tuning (定弦): 0, or up to the character's last tuning node. */
+export function setTuning(member, character, tuning) {
+  const next = Math.max(0, Math.min(character.tunings.length, Math.round(tuning)));
+  return next === member.tuning ? member : { ...member, tuning: next };
 }
 
 /** Every skill the character has, at the level the member's rank sets. */
@@ -243,13 +286,29 @@ export function loadTeam(saved, catalog) {
   }
 }
 
+/**
+ * A character's loadout saved in this browser (loadouts.js), exactly as saved, or null
+ * when there is none or it no longer fits, for instance after a version changed its
+ * fields. Unlike a saved team, a loadout that does not load is not reported: the
+ * character simply joins with nothing configured.
+ */
+export function loadLoadout(saved, character, catalog) {
+  try {
+    need(saved.id === character.id);
+    return loadMember(saved, catalog);
+  } catch {
+    return null;
+  }
+}
+
 function loadMember(member, catalog) {
   const character = catalog.character[member.id];
-  need(character?.levels.includes(member.level) && whole(member.ascension, 0, character.ascensions.length - 1));
+  need(character?.levels.includes(member.level) && whole(member.ascension, 0, character.ascensions.length - 1) && whole(member.tuning, 0, character.tunings.length));
   return {
     id: member.id,
     level: member.level,
     ascension: member.ascension,
+    tuning: member.tuning,
     spirit: member.spirit === null ? null : loadSpirit(member.spirit, catalog),
     kibo: member.kibo === null ? null : loadKibo(member.kibo, catalog),
     items: Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, member.items[slot] === null ? null : loadPiece(member.items[slot], slot, catalog)])),
@@ -257,15 +316,19 @@ function loadMember(member, catalog) {
 }
 
 function loadSpirit(spirit, catalog) {
-  need(catalog.spirit[spirit.id]?.levels.includes(spirit.level));
-  return { id: spirit.id, level: spirit.level };
+  const card = catalog.spirit[spirit.id];
+  need(card?.levels.includes(spirit.level) && whole(spirit.stars, 1, card.maxStars));
+  return { id: spirit.id, level: spirit.level, stars: spirit.stars };
 }
 
 function loadKibo(kibo, catalog) {
   const card = catalog.kiboById[kibo.id];
   const sources = card?.skillLevelBySource ?? [];
   need(card?.levels.includes(kibo.level) && whole(kibo.sourceLevel, 0, sources.length - 1) && (kibo.skillLevel === null || whole(kibo.skillLevel, 1, Math.max(...sources))));
-  return { id: kibo.id, level: kibo.level, sourceLevel: kibo.sourceLevel, skillLevel: kibo.skillLevel };
+  // One innate factor whenever the kibo has any to choose from; a flash factor or null.
+  need(card.initialCandidates.length ? card.initialCandidates.includes(kibo.initial) : kibo.initial === null);
+  need(kibo.flash === null || card.flashCandidates.includes(kibo.flash));
+  return { id: kibo.id, level: kibo.level, sourceLevel: kibo.sourceLevel, skillLevel: kibo.skillLevel, initial: kibo.initial, flash: kibo.flash };
 }
 
 function loadPiece(piece, slot, catalog) {

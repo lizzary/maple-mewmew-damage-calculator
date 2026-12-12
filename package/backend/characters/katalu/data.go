@@ -52,6 +52,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "弯角初露", Description: "因卡塔露技能获得的护盾，其持续时间变为永久。拥有因卡塔露技能获得的护盾时，架势破坏效率提高10%。"},
+		{Name: "蹄印轻踏", Description: "拥有因卡塔露技能获得的护盾时，主控角色伤害提高10%。"},
+		{Name: "尾梢颤动", Description: "防御力提高50点，能量回复增幅提高4%。", Defense: 50, Bonuses: []combat.Buff{{EnergyRecharge: .04}}},
+		{Name: "耳尖微探", Description: "拥有因卡塔露技能获得的护盾时，主控角色受到的伤害降低20%。"},
+		{Name: "脊背挺立", Description: "防御力提高50点，生命值提高600点。", Defense: 50, HP: 600},
+		{Name: "眼眸闪亮", Description: "星鸣技提供的使敌方所受伤害提高的效果，提升至20%。星携技提供的攻击力增幅，提升至卡塔露基础防御力的40%。"},
+	},
 	Ascensions: ascensions,
 	ID:         "katalu", Name: "卡塔露", Role: "赋予", Element: "earth", Elements: []string{"earth", "fire"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -64,5 +72,7 @@ var Definition = combat.Character{
 		"q":      {ToughnessRatio: 2.1},
 		"exit":   {EnergyGain: 2.01, ToughnessRatio: .4998},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

@@ -2,7 +2,7 @@
 export const ACTIONS = ['light', 'heavy', 'e', 'q', 'kibo'];
 
 /** Most inputs one rotation may hold, switches included. The backend refuses longer ones. */
-export const MAX_ACTIONS = 50;
+export const MAX_ACTIONS = 100;
 
 export const isFull = (sequence) => sequence.items.length >= MAX_ACTIONS;
 

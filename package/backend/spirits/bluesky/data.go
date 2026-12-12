@@ -1,14 +1,17 @@
 package bluesky
 
-import "maple/combat"
-
-const (
-	breakEfficiencyPercentPerStack = 10
-	teamAttackPercent              = 10
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Level tiers and grade-zero skill values from client soul essence 10076.
-var Definition = combat.Gear{
+// Soul essence 10076, skill 1900190 (stars 1–5, in percent).
+var (
+	breakEfficiencyPercentPerStack = []float64{10, 12.5, 15, 17.5, 20}
+	teamAttackPercent              = []float64{10, 12.5, 15, 17.5, 20}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "bluesky", Name: "碧空之下", Role: "破坏", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {HP: 443, Attack: 76, Defense: 18, BreakPower: 27},
@@ -24,8 +27,7 @@ var Definition = combat.Gear{
 		100: {HP: 3708, Attack: 635, Defense: 148, BreakPower: 180},
 	},
 	Skills: map[string][]float64{
-		"breakEfficiencyPercentPerStack": {breakEfficiencyPercentPerStack},
-		"teamAttackPercent":              {teamAttackPercent},
+		"breakEfficiencyPercentPerStack": breakEfficiencyPercentPerStack,
+		"teamAttackPercent":              teamAttackPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

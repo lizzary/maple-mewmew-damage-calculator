@@ -1,13 +1,14 @@
 package arrowedge
 
-import "maple/combat"
-
-const (
-	damagePercent = 16
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10221, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10221, skill 1901130 (stars 1–5, in percent).
+var damagePercent = []float64{16, 20, 24, 28, 32}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "arrowedge", Name: "利箭锋芒", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 66, Defense: 16, HP: 352, CritDamage: 0.0638},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 555, Defense: 136, HP: 2952, CritDamage: 0.425},
 	},
 	Skills: map[string][]float64{
-		"damagePercent": {damagePercent},
+		"damagePercent": damagePercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

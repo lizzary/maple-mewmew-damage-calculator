@@ -1,13 +1,14 @@
 package morefirepower
 
-import "maple/combat"
-
-const (
-	breakPercent = 6
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10224, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10224, skill 1901170 (stars 1–5, in percent).
+var breakPercent = []float64{6, 7.5, 9, 10.5, 12}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "morefirepower", Name: "加大火力", Rarity: "紫色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 53, Defense: 13, HP: 301, BreakPower: 19},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 445, Defense: 112, HP: 2520, BreakPower: 126},
 	},
 	Skills: map[string][]float64{
-		"breakPercent": {breakPercent},
+		"breakPercent": breakPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

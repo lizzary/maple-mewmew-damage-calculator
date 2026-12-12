@@ -1,13 +1,14 @@
 package sleeptight
 
-import "maple/combat"
-
-const (
-	kiboDamagePercent = 14
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10197, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10197, skill 1900770 (stars 1–5, in percent).
+var kiboDamagePercent = []float64{14, 17.5, 21, 24.5, 28}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "sleeptight", Name: "安睡吧，宝贝", Rarity: "紫色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 55, Defense: 12, HP: 301, AttackBonus: 0.0252},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 460, Defense: 100, HP: 2520, AttackBonus: 0.168},
 	},
 	Skills: map[string][]float64{
-		"kiboDamagePercent": {kiboDamagePercent},
+		"kiboDamagePercent": kiboDamagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

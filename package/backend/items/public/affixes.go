@@ -44,11 +44,11 @@ func ApplyAffixes(stats *combat.Stats, build []combat.GearBuild, catalog map[str
 		effect := namedAffix{name, level, v}
 		switch name {
 		case "生息":
-			stats.HP += v.first
+			stats.HPFlat += v.first
 		case "丰体":
 			stats.HPBonus += v.first
 		case "壁立":
-			stats.Defense += v.first
+			stats.DefenseFlat += v.first
 		case "坚守":
 			stats.DefenseBonus += v.first
 		case "猛击":
@@ -63,7 +63,7 @@ func ApplyAffixes(stats *combat.Stats, build []combat.GearBuild, catalog map[str
 		case "劲贯伤害":
 			stats.CritDamage += v.first
 		case "锐守":
-			stats.Defense += v.first
+			stats.DefenseFlat += v.first
 			stats.CritDamage += v.second
 		case "殊死":
 			stats.DefenseBonus -= v.first
@@ -172,7 +172,7 @@ func (e namedAffix) equip(ctx combat.Context) {
 	b := e.buff()
 	switch e.name {
 	case "累势":
-		b.AttackFlat = e.first
+		b.Loadout, b.AttackFlat = true, e.first
 	case "凶蚀":
 		b.DefensePenetration = e.second
 	case "超限会心率":

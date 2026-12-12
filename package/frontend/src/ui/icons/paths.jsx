@@ -163,6 +163,21 @@ export const ICONS = {
     </>
   ),
   list: <path d="M9 6.5h10.5M9 12h10.5M9 17.5h10.5M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />,
+  // A list laid out in one column, or in two.
+  columnsOne: (
+    <>
+      <rect x="4.5" y="5" width="15" height="5.6" rx="1.6" />
+      <rect x="4.5" y="13.4" width="15" height="5.6" rx="1.6" />
+    </>
+  ),
+  columnsTwo: (
+    <>
+      <rect x="4.5" y="5" width="6" height="5.6" rx="1.6" />
+      <rect x="13.5" y="5" width="6" height="5.6" rx="1.6" />
+      <rect x="4.5" y="13.4" width="6" height="5.6" rx="1.6" />
+      <rect x="13.5" y="13.4" width="6" height="5.6" rx="1.6" />
+    </>
+  ),
   chart: (
     <>
       <path {...soft} d="M4.5 19.5V14l4-3 4 2.5 7-6.5v12.5z" />
@@ -250,6 +265,32 @@ export const ICONS = {
       <path {...soft} d="M15.4 5.2a1.9 1.9 0 0 1 2.7 0l.7.7a1.9 1.9 0 0 1 0 2.7L9.1 18.3l-4.1 1 1-4.1z" />
       <path d="M15.4 5.2a1.9 1.9 0 0 1 2.7 0l.7.7a1.9 1.9 0 0 1 0 2.7L9.1 18.3l-4.1 1 1-4.1z" />
       <path d="M13.6 7l3.4 3.4" />
+    </>
+  ),
+  // A team file coming in from the device, and going out to it.
+  fileImport: (
+    <>
+      <path {...soft} d="M13.4 3.8H7.6A1.6 1.6 0 0 0 6 5.4v13.2a1.6 1.6 0 0 0 1.6 1.6h8.8a1.6 1.6 0 0 0 1.6-1.6V8.4z" />
+      <path d="M13.4 3.8H7.6A1.6 1.6 0 0 0 6 5.4v13.2a1.6 1.6 0 0 0 1.6 1.6h8.8a1.6 1.6 0 0 0 1.6-1.6V8.4z" />
+      <path d="M13.4 3.8v3a1.6 1.6 0 0 0 1.6 1.6h3" />
+      <path d="M12 17.2v-6.4M9.4 13.4l2.6-2.6 2.6 2.6" />
+    </>
+  ),
+  fileExport: (
+    <>
+      <path {...soft} d="M13.4 3.8H7.6A1.6 1.6 0 0 0 6 5.4v13.2a1.6 1.6 0 0 0 1.6 1.6h8.8a1.6 1.6 0 0 0 1.6-1.6V8.4z" />
+      <path d="M13.4 3.8H7.6A1.6 1.6 0 0 0 6 5.4v13.2a1.6 1.6 0 0 0 1.6 1.6h8.8a1.6 1.6 0 0 0 1.6-1.6V8.4z" />
+      <path d="M13.4 3.8v3a1.6 1.6 0 0 0 1.6 1.6h3" />
+      <path d="M12 10.8v6.4M9.4 14.6l2.6 2.6 2.6-2.6" />
+    </>
+  ),
+  // Clearing a character's configuration back to nothing set.
+  eraser: (
+    <>
+      <path {...soft} d="M4.9 13.6l3.7-3.7 5 5-3.7 3.7z" />
+      <path d="M14.1 4.4l5 5-9.2 9.2-5-5z" />
+      <path d="M8.6 9.9l5 5" />
+      <path d="M13.6 19.8h6" />
     </>
   ),
   sparkle: (
@@ -520,6 +561,14 @@ export const ICONS = {
       <path {...soft} d="M12 3.6l7.3 4.2v8.4L12 20.4l-7.3-4.2V7.8z" />
       <path d="M12 3.6l7.3 4.2v8.4L12 20.4l-7.3-4.2V7.8z" />
       <path d="M12 8.6v6.8M9 10.3l6 3.4M15 10.3l-6 3.4" />
+    </>
+  ),
+  // Two strands and their rungs: a kibo's factor (因子).
+  factor: (
+    <>
+      <path d="M8 3.5c0 4.2 8 4.3 8 8.5s-8 4.3-8 8.5" />
+      <path d="M16 3.5c0 4.2-8 4.3-8 8.5s8 4.3 8 8.5" />
+      <path d="M9.3 5.6h5.4M8.6 12h6.8M9.3 18.4h5.4" />
     </>
   ),
   reaction: (

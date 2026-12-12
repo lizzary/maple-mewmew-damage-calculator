@@ -1,14 +1,17 @@
 package nightmemory
 
-import "maple/combat"
-
-const (
-	heavyCritPercent   = 10
-	heavyDamagePercent = 20
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Level tiers and grade-zero skill values from client soul essence 10071.
-var Definition = combat.Gear{
+// Soul essence 10071, skill 1900650 (stars 1–5, in percent).
+var (
+	heavyCritPercent   = []float64{10, 12.5, 15, 17.5, 20}
+	heavyDamagePercent = []float64{20, 25, 30, 35, 40}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "nightmemory", Name: "羽夜的思念", Role: "爆发", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {HP: 430, Attack: 78, Defense: 18, AttackBonus: 0.036},
@@ -24,8 +27,7 @@ var Definition = combat.Gear{
 		100: {HP: 3600, Attack: 650, Defense: 148, AttackBonus: 0.24},
 	},
 	Skills: map[string][]float64{
-		"heavyCritPercent":   {heavyCritPercent},
-		"heavyDamagePercent": {heavyDamagePercent},
+		"heavyCritPercent":   heavyCritPercent,
+		"heavyDamagePercent": heavyDamagePercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

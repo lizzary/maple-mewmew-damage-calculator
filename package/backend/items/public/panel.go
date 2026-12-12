@@ -14,8 +14,8 @@ func reinforcementLevel(gear combat.Gear) int {
 func ApplyMainPanel(stats *combat.Stats, gear combat.Gear, build combat.GearBuild) {
 	p := gear.Levels[reinforcementLevel(gear)]
 	factor := QualityFactor(build.Quality)
-	stats.HP += p.HP * factor
-	stats.Defense += p.Defense * factor
+	stats.HPFlat += p.HP * factor
+	stats.DefenseFlat += p.Defense * factor
 	stats.BreakPower += p.BreakPower * factor
 	stats.HealingBonus += p.HealingBonus * factor
 	stats.AttackBonus += p.AttackBonus * factor

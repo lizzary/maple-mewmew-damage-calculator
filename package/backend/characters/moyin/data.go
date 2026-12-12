@@ -50,6 +50,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "标记", Description: "雷属性伤害提高25%。普攻第四、五段期间韧性提高。", Bonuses: []combat.Buff{{Element: "thunder", ElementalDamage: .25}}},
+		{Name: "劈割", Description: "造成超限伤害时，超限强度提高20%，持续15秒，并恢复3点星决蓄能。"},
+		{Name: "锯切", Description: "超限强度+50，超限会心率+5%，雷属性伤害+8%。", Overlimit: 50, Bonuses: []combat.Buff{{OverlimitCritRate: .05}, {Element: "thunder", ElementalDamage: .08}}},
+		{Name: "成型", Description: "消耗风或雷印记时，对应属性伤害增幅提高20%，持续10秒。"},
+		{Name: "抛光", Description: "超限强度+50，受到伤害-5%，风属性伤害+8%。", Overlimit: 50, Bonuses: []combat.Buff{{Reduction: .05}, {Element: "wind", ElementalDamage: .08}}},
+		{Name: "夺目", Description: "消耗雷印记时超限会心率提高20%，持续12秒。获得璀璨时超限强度提高10%，持续8秒，至多3层，星决技后清空。"},
+	},
 	Ascensions: ascensions,
 	ID:         "moyin", Name: "末音", Role: "猛攻", Element: "thunder", Elements: []string{"thunder", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -65,5 +73,7 @@ var Definition = combat.Character{
 		"q":      {EnergyGain: 0, ToughnessRatio: 1.9572},
 		"entry":  {EnergyGain: 3.5996, ToughnessRatio: 0.9},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}
+	},
 }

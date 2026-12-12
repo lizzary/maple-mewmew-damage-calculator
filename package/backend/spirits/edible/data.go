@@ -1,13 +1,14 @@
 package edible
 
-import "maple/combat"
-
-const (
-	breakEfficiencyPercent = 15
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10008, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10008, skill 1900120 (stars 1–5, in percent).
+var breakEfficiencyPercent = []float64{15, 18.75, 22.5, 26.25, 30}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "edible", Name: "可以吃吗", Rarity: "紫色", Role: "破坏",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 57, Defense: 13, HP: 335, BreakPower: 20},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 477, Defense: 108, HP: 2808, BreakPower: 135},
 	},
 	Skills: map[string][]float64{
-		"breakEfficiencyPercent": {breakEfficiencyPercent},
+		"breakEfficiencyPercent": breakEfficiencyPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

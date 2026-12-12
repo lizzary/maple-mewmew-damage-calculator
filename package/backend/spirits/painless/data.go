@@ -1,13 +1,14 @@
 package painless
 
-import "maple/combat"
-
-const (
-	attackPercent = 10
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10175, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10175, skill 1900140 (stars 1–5, in percent).
+var attackPercent = []float64{10, 12.5, 15, 17.5, 20}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "painless", Name: "一点都不痛", Rarity: "紫色", Role: "赋予",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 57, Defense: 14, HP: 322, HPBonus: 0.0338},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 477, Defense: 120, HP: 2700, HPBonus: 0.225},
 	},
 	Skills: map[string][]float64{
-		"attackPercent": {attackPercent},
+		"attackPercent": attackPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

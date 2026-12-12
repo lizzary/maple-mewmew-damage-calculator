@@ -58,6 +58,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "抱竹吐纳", Description: "星鸣技命中后，目标防御力降低20%，自身攻击力提高20%，持续10秒。"},
+		{Name: "松心调气", Description: "星携技后获得阴阳聚气，并提高20%暴击率，持续10秒。"},
+		{Name: "伏身守势", Description: "攻击力+50，受到伤害-5%，地属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{Reduction: .05}, {Element: "earth", ElementalDamage: .08}}},
+		{Name: "圆腹纳元", Description: "阴阳聚气期间防御力提高30%，暴击伤害提高50%。"},
+		{Name: "一炁两色", Description: "攻击力+50，暴击率+4%，光属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{CritRate: .04}, {Element: "light", ElementalDamage: .08}}},
+		{Name: "黑白合息", Description: "强化重击伤害倍率提高35%。"},
+	},
 	Ascensions: ascensions,
 	ID:         "pepe", Name: "佩佩", Role: "爆发", Element: "earth", Elements: []string{"earth", "light"},
 	Levels: levels, Skills: skills, BreakPower: 560,
@@ -75,5 +83,7 @@ var Definition = combat.Character{
 		"q":          {EnergyGain: 0, ToughnessRatio: combat.Missing},
 		"entry":      {EnergyGain: 3.5196, ToughnessRatio: 0.8748},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}
+	},
 }

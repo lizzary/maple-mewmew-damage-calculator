@@ -1,9 +1,29 @@
 package xingyunyio
 
-import "maple/kibo/public"
+import (
+	"maple/kibo/factor/flash/chaofan"
+	"maple/kibo/factor/flash/gancuililuo"
+	"maple/kibo/factor/flash/lingqiaoconghui"
+	"maple/kibo/factor/flash/xingyun"
+	"maple/kibo/factor/flash/xinjirufen"
+	"maple/kibo/factor/initial/xingguangyinli"
+	"maple/kibo/public"
+)
 
 var extraAttackCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
 var vulnerabilityPercent = []float64{0.8, 1, 1.2, 1.4, 1.6}
+
+var initialCandidates = []string{
+	xingguangyinli.ID, // 星光引力
+}
+
+var flashCandidates = []string{
+	gancuililuo.ID,     // 干脆利落
+	lingqiaoconghui.ID, // 灵巧聪慧
+	xinjirufen.ID,      // 心急如焚
+	xingyun.ID,         // 幸运
+	chaofan.ID,         // 超凡
+}
 
 var Definition = public.Definition("xingyunyio", "星云伊欧", public.ActiveSkill{Name: "星云连射", CooldownMS: 18_000}, "9星", map[string][]float64{
 	"missileDamagePercent":     {77.3, 92.7, 115.9, 139.1, 154.6},
@@ -16,4 +36,4 @@ var Definition = public.Definition("xingyunyio", "星云伊欧", public.ActiveSk
 	"maxNebulaStacks":          {10},
 	"partnerDarkDamagePercent": {14},
 	"chaosChancePercent":       {20},
-}, newCard, "幽暗氛围", "混沌星云")
+}, newCard, initialCandidates, flashCandidates, "幽暗氛围", "混沌星云")

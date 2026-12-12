@@ -6,6 +6,7 @@ import (
 )
 
 type card struct {
+	tuning      int
 	skillLevels map[string]int
 	lightStage  int
 }
@@ -19,9 +20,35 @@ func (c *card) ratio(action combat.Action) float64 {
 	return skills[key][level-1] / 100
 }
 
-// 木桩不会攻击。「意志」可以在主控之间继承，精准防御及反击的受击条件不会触发。
-func grantWill(ctx combat.Context) {
-	ctx.Buff(combat.Buff{Key: "lily.will", Name: "意志", Target: "active", DurationMS: windDuration})
+func (c *card) grantWill(ctx combat.Context) {
+	duration := windDuration
+	if c.tuning >= 1 {
+		duration = 0
+	}
+	ctx.Buff(combat.Buff{Key: "lily.will", Name: "意志", Target: "active", DurationMS: duration})
+}
+
+// 意志可由队友继承，永久只取消超时，不取消成功防御后的消耗。木桩不主动攻击。
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if sig.Kind != "precisionDefense" && sig.Kind != "perfectParry" {
+		return
+	}
+	if !ctx.HasActiveBuff("lily.will") {
+		return
+	}
+	ctx.RemoveBuff("lily.will")
+	ctx.AddMarks("wind", 2)
+	ctx.Buff(combat.Buff{Key: "lily.poise", Name: "意志·韧性", Target: "active", Poise: 1, DurationMS: 7000})
+	if c.tuning >= 1 {
+		ctx.Buff(combat.Buff{Key: "lily.oath", Name: "巡礼初誓", Target: "enemy", Element: "wind", Vulnerability: .15, DurationMS: 15000})
+	}
+	if c.tuning >= 4 {
+		bonus := .10
+		if c.tuning >= 6 {
+			bonus = .15
+		}
+		ctx.Buff(combat.Buff{Key: "lily.radiance", Name: "意志·攻击力", Target: "active", Attack: bonus, DurationMS: 24000})
+	}
 }
 
 func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, error) {
@@ -44,9 +71,16 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}
 		return combat.Plan{Name: "不屈之心", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
-			ctx.Hit(combat.Hit{Name: "不屈之心", Ratio: c.ratio(action)})
+			multiplier := 1.0
+			if c.tuning >= 4 {
+				multiplier += .20
+			}
+			if c.tuning >= 6 {
+				multiplier += .20
+			}
+			ctx.Hit(combat.Hit{Name: "不屈之心", Ratio: c.ratio(action) * multiplier})
 			ctx.AddMarks("wind", 1)
-			grantWill(ctx)
+			c.grantWill(ctx)
 			ctx.Buff(combat.Buff{Key: "lily.wind", Name: "不屈之心·风伤提升", Target: "team", Element: "wind", DurationMS: windDuration, Damage: windBonus})
 			ctx.SetCooldown("e", skillCooldown)
 		}}, nil
@@ -55,7 +89,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "绝境高墙", Ratio: c.ratio(action)})
 			ctx.AddMarks("wind", 3)
-			grantWill(ctx)
+			c.grantWill(ctx)
 		}}, nil
 	case combat.Exit:
 		if ctx.Cooldown("exit") > 0 {
@@ -65,6 +99,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.lightStage = 0
 			ctx.SetCooldown("exit", 24000)
 			ctx.Buff(combat.Buff{Key: "lily.guard", Name: "守护", Target: "team", DurationMS: guardDuration, Reduction: c.ratio(action)})
+			if c.tuning >= 2 {
+				ctx.Buff(combat.Buff{Key: "lily.feather", Name: "随风绒羽", Target: "team", Element: "wind", Damage: .15, DurationMS: 15000})
+			}
 		}}, nil
 	case combat.Entry, combat.Kibo:
 		return combat.Plan{}, nil

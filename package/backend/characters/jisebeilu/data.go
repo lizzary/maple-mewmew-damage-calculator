@@ -52,6 +52,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "向您致以问候", Description: "星携技后架势破坏效率提高20%，持续15秒。星鸣技后可派生重击第三型。"},
+		{Name: "有什么可以帮您？", Description: "星携技、完美招架、星鸣技或派生重击命中后，雷属性伤害提高9%，受到伤害降低25%，持续15秒，至多3层。"},
+		{Name: "还有什么吩咐吗？", Description: "攻击力+50，破韧值+50，架势破坏效率+8%。", Attack: 50, BreakPower: 50, Bonuses: []combat.Buff{{BreakEfficiency: .08}}},
+		{Name: "我会负责善后", Description: "每次超限命中使目标架势被破坏效率提高6%，持续24秒，至多3层。"},
+		{Name: "如您所愿", Description: "攻击力+50，受到伤害-5%，雷属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{Reduction: .05}, {Element: "thunder", ElementalDamage: .08}}},
+		{Name: "请·用·餐", Description: "星决技消耗印记时全队暴击率提高8%，暴击伤害提高16%，持续24秒。"},
+	},
 	Ascensions: ascensions,
 	ID:         "jisebeilu", Name: "姬瑟贝露", Role: "破坏", Element: "thunder", Elements: []string{"thunder", "dark"},
 	Levels: levels, Skills: skills, BreakPower: 770,
@@ -74,5 +82,7 @@ var Definition = combat.Character{
 		"qBreak": {ToughnessRatio: 1.2293 - .2175},
 		"entry":  {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }

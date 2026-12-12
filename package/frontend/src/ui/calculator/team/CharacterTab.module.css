@@ -40,29 +40,9 @@
 }
 
 .levelValue {
-  display: inline-block;
   font-size: var(--fs-18);
   line-height: 1.2;
   color: var(--ink-1);
-}
-
-.up {
-  animation: levelUp 0.52s var(--ease-out) both;
-}
-
-.down {
-  animation: levelDown 0.36s var(--ease-out) both;
-}
-
-@keyframes levelUp {
-  0% { opacity: 0; transform: translateY(7px) scale(0.8); color: var(--maple-500); }
-  45% { opacity: 1; transform: translateY(-2px) scale(1.14); color: var(--maple-600); }
-  100% { opacity: 1; transform: none; color: var(--ink-1); }
-}
-
-@keyframes levelDown {
-  0% { opacity: 0; transform: translateY(-6px); color: var(--ink-3); }
-  100% { opacity: 1; transform: none; color: var(--ink-1); }
 }
 
 .skillName {
@@ -172,4 +152,11 @@
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
   }
+}
+
+/* The tuning heading's 0–6 picker: narrow, even numbers. */
+.tuningPicker [role='radio'] {
+  min-width: 26px;
+  padding: 0 7px;
+  font-variant-numeric: tabular-nums;
 }

@@ -7,6 +7,7 @@ import (
 )
 
 type card struct {
+	tuning, stacks int
 	levels         map[string]int
 	stage          int
 	empoweredUntil int
@@ -21,6 +22,16 @@ func (c *card) empower(ctx combat.Context) {
 	ctx.Log("获得炽腾")
 	ctx.RestoreEnergy(3)
 	ctx.Buff(combat.Buff{Key: "teilala.hunter", Name: "最强猎人", Target: "self", DurationMS: 15000, Defense: .30})
+	if c.tuning >= 2 {
+		ctx.Buff(combat.Buff{Key: "teilala.forest", Name: "林地之息", Target: "self", DurationMS: 15000, Attack: .08})
+	}
+	if c.tuning >= 6 {
+		if !ctx.HasBuff("teilala.fang") {
+			c.stacks = 0
+		}
+		c.stacks = min(3, c.stacks+1)
+		ctx.Buff(combat.Buff{Key: "teilala.fang", Name: "夏露露之牙", Target: "self", DurationMS: 24000, Overlimit: .04 * float64(c.stacks)})
+	}
 }
 
 func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, error) {
@@ -47,6 +58,11 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				// 未知命中段数，保留治疗触发和受益槽位。
 				ctx.Heal(combat.Heal{Name: "狼行焰影·派生重击", Action: action, TargetSlot: ctx.Slot(), Amount: combat.Missing})
 				ctx.Burst("fire", ctx.ConsumeMarks("fire", 1))
+				if c.tuning >= 4 {
+					// 108001287 只监听 185/187：第 19 至 118 帧每 9 帧一次，不含收尾。
+					ctx.RestoreEnergy(12)
+					ctx.Buff(combat.Buff{Key: "teilala.pierce", Name: "山地之势", Target: "self", DurationMS: 24000, DefensePenetration: .20})
+				}
 			}}, nil
 		}
 		return combat.Plan{Name: "狼行焰影·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
@@ -61,6 +77,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "跃空行枪", Ratio: c.ratio("e", action)})
 			ctx.AddMarks("fire", 1)
+			if c.tuning >= 2 {
+				ctx.AddMarks("wind", 1)
+			}
 			c.empower(ctx)
 			ctx.SetCooldown("e", 16000)
 		}}, nil

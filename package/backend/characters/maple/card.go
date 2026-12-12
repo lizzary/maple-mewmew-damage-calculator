@@ -9,11 +9,14 @@ import (
 const comboKey = "maple.combo"
 
 type card struct {
+	tuning          int
 	skillLevels     map[string]int
 	lightStage      int
 	secondSpinUntil int
 	passiveUntil    int
 	passiveStacks   int
+	nextExplosion   int
+	spinStacks      int
 }
 
 func (c *card) ratio(table string, action combat.Action) float64 {
@@ -21,15 +24,53 @@ func (c *card) ratio(table string, action combat.Action) float64 {
 	return skills[table][level-1] / 100
 }
 
-func grantCombo(ctx combat.Context) {
-	ctx.Buff(combat.Buff{Key: comboKey, Name: "喵喵连击", Target: "self", DurationMS: comboDuration})
+func (c *card) grantCombo(ctx combat.Context) {
+	b := combat.Buff{Key: comboKey, Name: "喵喵连击", Target: "self", DurationMS: comboDuration}
+	if c.tuning >= 1 {
+		b.Target, b.DurationMS = "active", 24000
+	}
+	if c.tuning >= 2 {
+		// 199008405 使用公式 123，按枫糖局外面板取值，不递归计入连击自身。
+		b.AttackFlat = ctx.BaseAttack() * .08
+	}
+	ctx.Buff(b)
 }
 
-func hit(ctx combat.Context, name string, ratio float64) {
+func (c *card) hit(ctx combat.Context, name string, ratio float64) {
 	ctx.Hit(combat.Hit{Name: name, Ratio: ratio})
-	if ctx.HasBuff(comboKey) {
+	// 零弦连击跟随枫糖，离场后的法阵仍可触发。一弦起改由主控命中触发。
+	if c.tuning == 0 && ctx.HasBuff(comboKey) {
 		ctx.Hit(combat.Hit{Name: "喵喵连击", True: true, Ratio: trueRatio})
 	}
+}
+
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if c.tuning < 1 || sig.Kind != "hit" || sig.Kibo || sig.Overlimit || sig.True {
+		return
+	}
+	lead := ctx.ActiveMember()
+	if sig.Slot != lead.Slot() || !lead.HasBuff(comboKey) {
+		return
+	}
+	lead.Hit(combat.Hit{Name: "喵喵连击", True: true, Ratio: trueRatio * 1.5})
+	if c.tuning >= 2 && ctx.Now() >= c.nextExplosion {
+		c.nextExplosion = ctx.Now() + 10000
+		// 19900842 的四次 199008412 归属枫糖，合计 250%，共用一次触发。
+		for range 4 {
+			ctx.Hit(combat.Hit{Name: "喵喵连击·爆炸", True: true, Ratio: .625})
+		}
+	}
+}
+
+func (c *card) boostSpin(ctx combat.Context) {
+	if c.tuning < 6 {
+		return
+	}
+	if !ctx.HasBuff("maple.spin.strength") {
+		c.spinStacks = 0
+	}
+	c.spinStacks = min(2, c.spinStacks+1)
+	ctx.Buff(combat.Buff{Key: "maple.spin.strength", Name: "握紧！星星的连结", Target: "team", Overlimit: .06 * float64(c.spinStacks), DurationMS: 20000})
 }
 
 // 天赋技「喵呜斗志」的两种元素加成共享层数和刷新时间。
@@ -51,15 +92,15 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		name := fmt.Sprintf("星喵舞步·轻击%d", stage)
 		return combat.Plan{Name: name, DurationMS: 500, Apply: func(ctx combat.Context) {
 			c.lightStage = stage
-			hit(ctx, name, c.ratio("light", action)/lightStages)
+			c.hit(ctx, name, c.ratio("light", action)/lightStages)
 		}}, nil
 	case combat.Heavy:
 		return combat.Plan{Name: "星喵舞步·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
-			grantCombo(ctx)
+			c.grantCombo(ctx)
 			// 满额重击按五次接触结算，Lv.1 总倍率 30%，单次接触 6%。
 			for i := 0; i < heavyHits; i++ {
-				hit(ctx, "星喵舞步·重击", c.ratio("heavy", action)/heavyHits)
+				c.hit(ctx, "星喵舞步·重击", c.ratio("heavy", action)/heavyHits)
 			}
 		}}, nil
 	case combat.E:
@@ -68,16 +109,16 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		hadCombo := ctx.HasBuff(comboKey)
 		return combat.Plan{Name: "肉垫冲击", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
-			hit(ctx, "肉垫冲击", c.ratio("q", action))
+			c.hit(ctx, "肉垫冲击", c.ratio("q", action))
 			ctx.AddMarks("light", 2)
 			ctx.AddMarks("wood", 1)
 			if hadCombo {
 				c.grantPassive(ctx)
 			}
-			grantCombo(ctx)
+			c.grantCombo(ctx)
 			ctx.Buff(combat.Buff{Key: "maple.field", Name: "肉垫冲击·法阵", Target: "active", Overlimit: fieldBoost, DurationMS: fieldSeconds * 1000, LingerMS: fieldLinger})
 			for second := 1; second <= fieldSeconds; second++ {
-				ctx.After(second*1000, func(ctx combat.Context) { hit(ctx, "肉垫冲击·法阵", c.ratio("qField", action)) })
+				ctx.After(second*1000, func(ctx combat.Context) { c.hit(ctx, "肉垫冲击·法阵", c.ratio("qField", action)) })
 			}
 		}}, nil
 	case combat.Exit:
@@ -87,7 +128,10 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}
 		return combat.Plan{Name: "元气鼓舞", Apply: func(ctx combat.Context) {
 			c.lightStage = 0
-			hit(ctx, "元气鼓舞", c.ratio("exit", action))
+			c.hit(ctx, "元气鼓舞", c.ratio("exit", action))
+			if c.tuning >= 4 {
+				ctx.Buff(combat.Buff{Key: "maple.exposed", Name: "喵呜！尾尖的旋律", Target: "enemy", Element: "light", Vulnerability: .08, DurationMS: 24000})
+			}
 			ctx.AddMarks("light", 1)
 			ctx.SetCooldown("exit", exitCooldown)
 		}}, nil
@@ -106,8 +150,9 @@ func (c *card) spin(ctx combat.Context) (combat.Plan, error) {
 			c.secondSpinUntil = 0
 			// 原生动作有七次命中，每次都可以触发一次喵喵连击。
 			for i := 0; i < spinHits; i++ {
-				hit(ctx, "闪亮旋风·第二段", c.ratio("e", combat.E)/spinHits)
+				c.hit(ctx, "闪亮旋风·第二段", c.ratio("e", combat.E)/spinHits)
 			}
+			c.boostSpin(ctx)
 			ctx.Buff(combat.Buff{Key: "maple.spin.damage", Name: "闪亮旋风·增伤", Target: "team", Damage: spinBoost, DurationMS: boostDuration})
 			ctx.AddMarks("light", 1)
 			if hadCombo {
@@ -121,6 +166,7 @@ func (c *card) spin(ctx combat.Context) (combat.Plan, error) {
 	return combat.Plan{Name: "闪亮旋风", DurationMS: 1000, Apply: func(ctx combat.Context) {
 		c.lightStage = 0
 		ctx.SetCooldown("e", skillCooldown)
+		c.boostSpin(ctx)
 		ctx.Buff(combat.Buff{Key: "maple.spin.attack", Name: "闪亮旋风·攻击提升", Target: "team", Attack: spinBoost, DurationMS: boostDuration})
 		ctx.AddMarks("light", 1)
 		if hadCombo {

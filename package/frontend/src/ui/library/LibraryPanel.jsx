@@ -78,6 +78,7 @@ export function LibraryPanel() {
       playback.disarm();
       // A team that no longer loads is reported by the app, as at start-up.
       if (failure === 'gone') toast(t('library.restoreFailed'), { tone: 'bad' });
+      if (failure === 'migration') ask(t('library.migrationFailed'));
       return;
     }
     hideLibrary();
@@ -94,6 +95,7 @@ export function LibraryPanel() {
   const toggleFavorite = async (entry) => {
     const was = favorites.has(entry.hash);
     const undo = await libraryActions.toggleFavorite(entry.id);
+    if (undo?.failure === 'migration') return ask(t('library.migrationFailed'));
     if (was && undo) toast(t('library.unfavorited'), { action: { label: t('library.undo'), onClick: undo } });
     else if (!was) toast(t('library.favorited'), { tone: 'good', action: { label: t('library.view'), onClick: () => setLibraryTab('favorites') } });
   };

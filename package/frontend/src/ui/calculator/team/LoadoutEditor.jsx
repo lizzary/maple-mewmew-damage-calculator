@@ -1,10 +1,14 @@
 import { useRef } from 'react';
 import { t } from '../../../i18n/index.js';
 import { useCatalogModel, useTeam, teamActions } from '../../../bridge/session.js';
+import { useIsMobile } from '../../../bridge/ui.js';
 import { roleLabel } from '../../../data/labels.js';
+import { isUnconfigured } from '../../../data/team.js';
 import { Dialog } from '../../kit/Dialog.jsx';
 import { Tabs } from '../../kit/Tabs.jsx';
-import { Button } from '../../kit/Button.jsx';
+import { Button, IconButton } from '../../kit/Button.jsx';
+import { Popover, MenuItem } from '../../kit/Popover.jsx';
+import { useConfirm } from '../../kit/Confirm.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { ElementIcon, RoleIcon } from '../../icons/ElementIcon.jsx';
@@ -63,20 +67,7 @@ export function LoadoutEditor({ state, onTab, onClose }) {
     <Dialog open={Boolean(state)} onClose={onClose} placement="left" width={640} title={title} className={styles.dialog}>
       <div className={styles.tabsRow}>
         <Tabs tabs={member ? tabs : tabs.slice(0, 1)} value={tab} onChange={onTab} />
-        {member && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="trash"
-            className={styles.remove}
-            onClick={() => {
-              teamActions.remove(position);
-              onClose();
-            }}
-          >
-            {t('team.remove')}
-          </Button>
-        )}
+        {member && character && <MemberActions position={position} member={member} character={character} onRemoved={onClose} />}
       </div>
       <div className={styles.content} key={`${position}-${tab}`}>
         {tab === 'character' && <CharacterTab position={position} member={member} catalog={catalog} team={team} />}
@@ -85,5 +76,59 @@ export function LoadoutEditor({ state, onTab, onClose }) {
         {tab === 'items' && member && <ItemsTab position={position} member={member} catalog={catalog} />}
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * Clearing a member's configuration and taking them out of the team. Phones keep the tabs
+ * room to breathe and fold both into a menu.
+ */
+function MemberActions({ position, member, character, onRemoved }) {
+  const mobile = useIsMobile();
+  const [ask, confirmDialog] = useConfirm();
+  const blank = isUnconfigured(member, character);
+  const clear = () => ask(t('team.clearConfigConfirm', { name: character.name }), () => teamActions.clearConfig(position), { tone: 'danger', confirmLabel: t('team.clearConfig') });
+  const remove = () => {
+    teamActions.remove(position);
+    onRemoved();
+  };
+  return (
+    <>
+      {mobile ? (
+        <Popover width={200} trigger={({ toggle, ref, open }) => <IconButton ref={ref} icon="more" size="sm" label={t('nav.more')} onClick={toggle} active={open} className={styles.more} />}>
+          {(close) => (
+            <>
+              <MenuItem
+                icon={<Icon name="eraser" size={17} />}
+                title={t('team.clearConfig')}
+                disabled={blank}
+                onClick={() => {
+                  close();
+                  clear();
+                }}
+              />
+              <MenuItem
+                icon={<Icon name="trash" size={17} />}
+                title={t('team.remove')}
+                onClick={() => {
+                  close();
+                  remove();
+                }}
+              />
+            </>
+          )}
+        </Popover>
+      ) : (
+        <div className={styles.actions}>
+          <Button variant="ghost" size="sm" icon="eraser" className={styles.action} disabled={blank} onClick={clear}>
+            {t('team.clearConfig')}
+          </Button>
+          <Button variant="ghost" size="sm" icon="trash" className={styles.action} onClick={remove}>
+            {t('team.remove')}
+          </Button>
+        </div>
+      )}
+      {confirmDialog}
+    </>
   );
 }

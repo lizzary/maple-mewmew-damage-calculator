@@ -48,6 +48,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "火焰在黎明前低语", Description: "消耗印记后短时间内强化普攻从第七段起算，暴击伤害提高20%，持续15秒。"},
+		{Name: "光与影交错的誓言", Description: "星决技末击命中后攻击力提高10%，持续30秒。每枚印记的无限弹药时间延长2秒。"},
+		{Name: "子弹穿越梦境", Description: "攻击力+50，暴击伤害+8%，火属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{CritDamage: .08}, {Element: "fire", ElementalDamage: .08}}},
+		{Name: "与夜色共饮", Description: "星决技额外获得3层红温，上限升至9层，每层额外提高2%造成伤害。"},
+		{Name: "流星划过玻璃森林", Description: "攻击力+50，防御穿透+4%，造成伤害+3%。", Attack: 50, Bonuses: []combat.Buff{{DefensePenetration: .04, Damage: .03}}},
+		{Name: "未尽的橘红色诗篇", Description: "强化普攻伤害倍率提高15%，每次强化普攻后防御穿透提高0.6%，至多50层，持续至战斗结束。"},
+	},
 	Ascensions: ascensions,
 	ID:         "ruby", Name: "红宝石", Role: "猛攻", Element: "fire", Elements: []string{"fire", "thunder"},
 	Levels: levels, Skills: skills, BreakPower: 560,
@@ -61,5 +69,7 @@ var Definition = combat.Character{
 		"q":         {EnergyGain: 0, ToughnessRatio: 2.74},
 		"entry":     {EnergyGain: 2.6495, ToughnessRatio: 0.6665},
 	},
-	New: func(b combat.Build) combat.Card { return &card{skillLevels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}
+	},
 }

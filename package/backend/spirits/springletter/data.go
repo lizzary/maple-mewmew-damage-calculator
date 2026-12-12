@@ -1,13 +1,14 @@
 package springletter
 
-import "maple/combat"
-
-const (
-	windDamagePercent = 10
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10123, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10123, skill 1900590 (stars 1–5, in percent).
+var windDamagePercent = []float64{10, 12.5, 15, 17.5, 20}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "springletter", Name: "桃芳春笺", Rarity: "紫色", Role: "猛攻",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 53, Defense: 13, HP: 301, AttackBonus: 0.0252},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 445, Defense: 112, HP: 2520, AttackBonus: 0.168},
 	},
 	Skills: map[string][]float64{
-		"windDamagePercent": {windDamagePercent},
+		"windDamagePercent": windDamagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

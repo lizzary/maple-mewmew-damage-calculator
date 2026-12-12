@@ -1,15 +1,21 @@
 package deepclean
 
-import "maple/combat"
-
-const (
-	breakPercent = 9
-	critPercent  = 12
-	durationMS   = 24000
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 10255, grade zero.
-var Definition = combat.Gear{
+const (
+	durationMS = 24000
+)
+
+// Soul essence 10255, skill 1901040 (stars 1–5, in percent).
+var (
+	breakPercent = []float64{9, 11.25, 13.5, 15.75, 18}
+	critPercent  = []float64{12, 15, 18, 21, 24}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "deepclean", Name: "彻底清理！", Role: "破坏", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 76, Defense: 18, HP: 443, BreakPower: 27},
@@ -25,8 +31,7 @@ var Definition = combat.Gear{
 		100: {Attack: 635, Defense: 148, HP: 3708, BreakPower: 180},
 	},
 	Skills: map[string][]float64{
-		"breakPercent": {breakPercent},
-		"critPercent":  {critPercent},
+		"breakPercent": breakPercent,
+		"critPercent":  critPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

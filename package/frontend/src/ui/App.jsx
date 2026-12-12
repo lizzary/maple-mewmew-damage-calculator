@@ -9,6 +9,7 @@ import { LoadState } from './shell/LoadState.jsx';
 import { Toaster, toast } from './kit/Toast.jsx';
 import { CalculatorPage } from './calculator/CalculatorPage.jsx';
 import { LibraryPanel } from './library/LibraryPanel.jsx';
+import { TeamDrop } from './transfer/TeamTransfer.jsx';
 import styles from './App.module.css';
 
 const CodexPage = lazy(() => import('./codex/CodexPage.jsx'));
@@ -43,6 +44,7 @@ export function App() {
       </div>
       <NoticeDialog open={catalog.status === 'ready' && !prefs.noticeSeen} onClose={prefActions.markNoticeSeen} />
       {catalog.status === 'ready' && <LibraryPanel />}
+      {catalog.status === 'ready' && <TeamDrop />}
       <Toaster />
     </div>
   );

@@ -1,14 +1,17 @@
 package wovenwarmth
 
-import "maple/combat"
-
-const (
-	defensePercent         = 6
-	healingReceivedPercent = 5
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10217, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10217, skill 1901140 (stars 1–5, in percent).
+var (
+	defensePercent         = []float64{6, 7.5, 9, 10.5, 12}
+	healingReceivedPercent = []float64{5, 6.25, 7.5, 8.75, 10}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "wovenwarmth", Name: "编织温暖", Rarity: "紫色",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 53, Defense: 13, HP: 301, DefenseBonus: 0.0252},
@@ -24,8 +27,7 @@ var Definition = combat.Gear{
 		100: {Attack: 445, Defense: 112, HP: 2520, DefenseBonus: 0.168},
 	},
 	Skills: map[string][]float64{
-		"defensePercent":         {defensePercent},
-		"healingReceivedPercent": {healingReceivedPercent},
+		"defensePercent":         defensePercent,
+		"healingReceivedPercent": healingReceivedPercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

@@ -1,14 +1,17 @@
 package spiritcall
 
-import "maple/combat"
-
-const (
-	maxHPHealPercent  = 13
-	teamAttackPercent = 13
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Level tiers and grade-zero skill values from client soul essence 10032.
-var Definition = combat.Gear{
+// Soul essence 10032, skill 1900340 (stars 1–5, in percent).
+var (
+	maxHPHealPercent  = []float64{13, 16.25, 19.5, 22.75, 26}
+	teamAttackPercent = []float64{13, 16.25, 19.5, 22.75, 26}
+)
+
+var Definition = public.Starred(combat.Gear{
 	ID: "spiritcall", Name: "唤灵", Role: "赋予", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {HP: 443, Attack: 76, Defense: 18, HPBonus: 0.045},
@@ -24,8 +27,7 @@ var Definition = combat.Gear{
 		100: {HP: 3708, Attack: 635, Defense: 148, HPBonus: 0.3},
 	},
 	Skills: map[string][]float64{
-		"maxHPHealPercent":  {maxHPHealPercent},
-		"teamAttackPercent": {teamAttackPercent},
+		"maxHPHealPercent":  maxHPHealPercent,
+		"teamAttackPercent": teamAttackPercent,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

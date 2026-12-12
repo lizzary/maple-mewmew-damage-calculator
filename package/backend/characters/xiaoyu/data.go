@@ -39,6 +39,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "星河映双影", Description: "重击每击额外获得3点缘结值，结缘期间伤害提高20%。"},
+		{Name: "心有千千结", Description: "星携技后获得满层玉未央和1枚风印记，玉未央每层攻击力增幅提升至12%。"},
+		{Name: "芳菲惹红袖", Description: "超限强度+50，造成伤害+3%，风属性伤害+8%。", Overlimit: 50, Bonuses: []combat.Buff{{Damage: .03}, {Element: "wind", ElementalDamage: .08}}},
+		{Name: "浮世梦中人", Description: "结缘期间每秒回复3点星决蓄能，星决技获得1枚光印记。"},
+		{Name: "红线绕指长", Description: "超限强度+50，超限会心率+5%，光属性伤害+8%。", Overlimit: 50, Bonuses: []combat.Buff{{OverlimitCritRate: .05}, {Element: "light", ElementalDamage: .08}}},
+		{Name: "千里寄相思", Description: "两种特殊重击至多消耗2枚风印记，消耗2枚返还1枚。超限命中后超限会心率+15%，持续15秒。结缘期间超限伤害+30%。"},
+	},
 	Ascensions: ascensions,
 	ID:         "xiaoyu", Name: "涂山小玉", Role: "猛攻", Element: "wind", Elements: []string{"wind", "light"},
 	Levels: map[int]combat.Stats{
@@ -55,7 +63,9 @@ var Definition = combat.Character{
 		"e":     {EnergyGain: 2.88, ToughnessRatio: 0.716},
 		"q":     {EnergyGain: 0, ToughnessRatio: 2.2908},
 	},
-	New: func(b combat.Build) combat.Card { return &card{levels: ascensions[b.Ascension].SkillLevels} },
+	New: func(b combat.Build) combat.Card {
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
+	},
 }
 
 const (

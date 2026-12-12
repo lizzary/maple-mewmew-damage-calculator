@@ -1,13 +1,14 @@
 package starlitmemory
 
-import "maple/combat"
-
-const (
-	skillDamagePercent = 13.5
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10078, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10078, skill 1900460 (stars 1–5, in percent).
+var skillDamagePercent = []float64{13.5, 16.88, 20.25, 23.63, 27}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "starlitmemory", Name: "星晚的追忆", Rarity: "紫色", Role: "猛攻",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 13, HP: 322, Overlimit: 31},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 108, HP: 2700, Overlimit: 205},
 	},
 	Skills: map[string][]float64{
-		"skillDamagePercent": {skillDamagePercent},
+		"skillDamagePercent": skillDamagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

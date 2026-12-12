@@ -1,13 +1,14 @@
 package huntingstance
 
-import "maple/combat"
-
-const (
-	fireDamagePercent = 15
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10044, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10044, skill 1900550 (stars 1–5, in percent).
+var fireDamagePercent = []float64{15, 18.75, 22.5, 26.25, 30}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "huntingstance", Name: "狩猎姿态", Rarity: "紫色", Role: "猛攻",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 13, HP: 322, Overlimit: 31},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 108, HP: 2700, Overlimit: 205},
 	},
 	Skills: map[string][]float64{
-		"fireDamagePercent": {fireDamagePercent},
+		"fireDamagePercent": fireDamagePercent,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

@@ -1,13 +1,14 @@
 package flighttrial
 
-import "maple/combat"
-
-const (
-	thunderDamagePercentPerStack = 2.8
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Client 3217420, soul essence 10018, grade zero.
-var Definition = combat.Gear{
+// Soul essence 10018, skill 1900400 (stars 1–5, in percent).
+var thunderDamagePercentPerStack = []float64{2.8, 3.5, 4.2, 4.9, 5.6}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "flighttrial", Name: "飞行试验", Rarity: "紫色", Role: "增幅",
 	Levels: map[int]combat.Stats{
 		1:   {Attack: 59, Defense: 14, HP: 309, Overlimit: 31},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {Attack: 492, Defense: 120, HP: 2592, Overlimit: 205},
 	},
 	Skills: map[string][]float64{
-		"thunderDamagePercentPerStack": {thunderDamagePercentPerStack},
+		"thunderDamagePercentPerStack": thunderDamagePercentPerStack,
 	},
-	New: newCard,
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

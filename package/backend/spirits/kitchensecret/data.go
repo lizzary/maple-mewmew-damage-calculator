@@ -1,13 +1,14 @@
 package kitchensecret
 
-import "maple/combat"
-
-const (
-	overlimitPercentPerStack = 7.5
+import (
+	"maple/combat"
+	"maple/spirits/public"
 )
 
-// Level tiers and grade-zero skill values from client soul essence 10037.
-var Definition = combat.Gear{
+// Soul essence 10037, skill 1900450 (stars 1–5, in percent).
+var overlimitPercentPerStack = []float64{7.5, 9.38, 11.25, 13.13, 15}
+
+var Definition = public.Starred(combat.Gear{
 	ID: "kitchensecret", Name: "厨房的秘密", Role: "猛攻", Rarity: "金色",
 	Levels: map[int]combat.Stats{
 		1:   {HP: 430, Attack: 78, Defense: 18, Overlimit: 41},
@@ -23,7 +24,6 @@ var Definition = combat.Gear{
 		100: {HP: 3600, Attack: 650, Defense: 148, Overlimit: 270},
 	},
 	Skills: map[string][]float64{
-		"overlimitPercentPerStack": {overlimitPercentPerStack},
+		"overlimitPercentPerStack": overlimitPercentPerStack,
 	},
-	New: func(combat.GearBuild) (combat.Attachment, error) { return &card{}, nil },
-}
+}, func(grade int) combat.Attachment { return &card{grade: grade} })

@@ -96,21 +96,28 @@
   font-size: var(--fs-13) !important;
 }
 
-.locked {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--r-2);
-  background: var(--paper-2);
-  color: var(--ink-2);
-  font-size: var(--fs-13);
+/* A number another control sets: up rises and warms, down settles. */
+.moving {
+  display: inline-block;
 }
 
-.locked strong {
-  font-weight: 400;
-  color: var(--ink-1);
+.up {
+  animation: valueUp 0.52s var(--ease-out) both;
+}
+
+.down {
+  animation: valueDown 0.36s var(--ease-out) both;
+}
+
+@keyframes valueUp {
+  0% { opacity: 0; transform: translateY(7px) scale(0.8); color: var(--maple-500); }
+  45% { opacity: 1; transform: translateY(-2px) scale(1.14); color: var(--maple-600); }
+  100% { opacity: 1; transform: none; color: var(--ink-1); }
+}
+
+@keyframes valueDown {
+  0% { opacity: 0; transform: translateY(-6px); color: var(--ink-3); }
+  100% { opacity: 1; transform: none; color: var(--ink-1); }
 }
 
 .empty {

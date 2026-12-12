@@ -55,6 +55,14 @@ var ascensions = []combat.Ascension{
 }
 
 var Definition = combat.Character{
+	Tunings: []combat.Tuning{
+		{Name: "共振分光", Description: "施放星鸣技或派生重击时，每击命中敌方时，自身恢复1点星决蓄能。星决技伤害倍率提高10%。"},
+		{Name: "寂海回澜", Description: "进入战斗后，每5秒恢复2点星决蓄能。施放星鸣技后，自身获得「星临时刻」效果：全属性伤害提高15%，持续24秒。"},
+		{Name: "银辉浮影", Description: "攻击力提高50点，防御力提高60点，生命值提高800点。", Attack: 50, Defense: 60, HP: 800},
+		{Name: "烬焰遗痕", Description: "天赋技提供的全属性伤害增幅提高至20%。「辉映」效果提供的全队防御穿透效果提高至15%。"},
+		{Name: "无垢散絮", Description: "攻击力提高50点，防御力提高60点，生命值提高800点。", Attack: 50, Defense: 60, HP: 800},
+		{Name: "星序微明", Description: "施放星决技后，全队获得「星临时刻」效果：全属性伤害提高15%，持续24秒。星决技第一击命中敌方后，恢复5点星决蓄能。星决技伤害倍率提高15%。"},
+	},
 	Ascensions: ascensions,
 	ID:         "xinglinzhe", Name: "星临者", Role: "增幅", Element: "none", Elements: []string{"none"},
 	Levels: levels, Skills: skills, BreakPower: 375,
@@ -73,6 +81,6 @@ var Definition = combat.Character{
 		"exit":         {},
 	},
 	New: func(b combat.Build) combat.Card {
-		return &card{levels: ascensions[b.Ascension].SkillLevels, random: rand.New(rand.NewPCG(199001, 199002))}
+		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels, random: rand.New(rand.NewPCG(199001, 199002))}
 	},
 }

@@ -2,93 +2,132 @@ package timeline
 
 import (
 	"fmt"
+	"maple/characters/dummy"
 	"maple/combat"
 	"math"
 )
 
-func (a *actor) Hit(h combat.Hit) {
-	element := h.Element
-	if element == "" {
-		element = a.def.Element
-	}
-	attack := a.stats.AttackBonus + 0.005*float64(a.Marks("fire"))
-	flatAttack := a.stats.AttackFlat
-	elemental := 0.004 * float64(a.Marks("dark"))
-	general := 0.004 * float64(a.Marks("water"))
-	penetration := 0.003 * float64(a.Marks("ice"))
+// hitPanel is also the source of the replay's unfiltered main-element panel.
+func (a *actor) hitPanel(h combat.Hit, action combat.Action) Panel {
+	p, _ := a.attackPanel(h, action)
+	return p
+}
+
+func (a *actor) BaseAttack() float64 {
+	_, attack := a.attackPanel(combat.Hit{Element: a.def.Element}, "")
+	return attack
+}
+
+// Attribute conversions sample the same loadout as damage, before battle buffs.
+func (a *actor) attackPanel(h combat.Hit, action combat.Action) (Panel, float64) {
 	thunder := float64(a.Marks("thunder"))
-	critRate := a.stats.CritRate + 0.002*thunder
-	critDamage := a.stats.CritDamage + 0.004*thunder
-	broken := a.TargetState().Broken
-	overlimitCrit := a.stats.OverlimitCritRate
-	var vulnerable, defenseReduction, finalOverlimit float64
+	p := Panel{
+		BaseAttack:        a.stats.Attack,
+		CritRate:          a.stats.CritRate + 0.002*thunder,
+		CritDamage:        a.stats.CritDamage + 0.004*thunder,
+		OverlimitCritRate: a.stats.OverlimitCritRate + 0.002*float64(a.Marks("wood")),
+		DamageBonus:       0.004*float64(a.Marks("water")) + h.Bonus,
+		ElementalBonus:    0.004 * float64(a.Marks("dark")),
+		Penetration:       0.003 * float64(a.Marks("ice")),
+	}
+	loadoutRate, loadoutFlat := a.stats.AttackBonus, a.stats.AttackFlat
+	attackRate := 0.005 * float64(a.Marks("fire"))
+	var attackFlat, strengthRate, strengthFlat float64
+	broken := a.result.Target.ToughnessMode == dummy.Broken
 	for _, e := range a.buffs {
-		if !e.applies(a) || (e.KiboOnly && !h.Kibo) || (e.Element != "" && e.Element != element) ||
-			(e.Action != "" && (e.Action != a.resolvingAction || h.True || h.Overlimit)) {
+		if !e.affects(a, h.Kibo) || (e.Element != "" && e.Element != h.Element) ||
+			(e.Action != "" && (e.Action != action || h.True || h.Overlimit)) {
 			continue
 		}
-		attack += e.Attack
-		flatAttack += e.AttackFlat
-		if a.resolvingAction == combat.Heavy && !h.Overlimit && !h.True {
-			general += e.HeavyDamage
-		}
-		critRate += e.CritRate
-		critDamage += e.CritDamage
-		penetration += e.DefensePenetration
-		defenseReduction += e.DefenseReduction
-		elemental += e.ElementalDamage
-		vulnerable += e.Vulnerability
-		if broken {
-			vulnerable += e.BrokenVulnerability
-		}
-		overlimitCrit += e.OverlimitCritRate
-		if h.Overlimit {
-			general += e.OverlimitDamage
-			finalOverlimit += e.FinalOverlimitDamage
-		}
-		if e.Element == "" {
-			general += e.Damage
+		if e.Loadout {
+			loadoutRate += e.Attack
+			loadoutFlat += e.AttackFlat
 		} else {
-			elemental += e.Damage
+			if e.Target != "enemy" {
+				attackRate += e.Attack
+				attackFlat += e.AttackFlat
+			}
+			strengthFlat += e.OverlimitFlat
+		}
+		strengthRate += e.Overlimit
+		p.CritRate += e.CritRate
+		p.CritDamage += e.CritDamage
+		p.Penetration += e.DefensePenetration
+		p.DefenseReduction += e.DefenseReduction
+		p.OverlimitCritRate += e.OverlimitCritRate
+		p.ElementalBonus += e.ElementalDamage + e.ElementalVulnerability
+		// Element-specific vulnerability reduces resistance, not general mitigation.
+		if e.Element != "" {
+			p.ElementalBonus += e.Damage + e.Vulnerability
+		} else {
+			p.DamageBonus += e.Damage
+			p.Vulnerability += e.Vulnerability
+		}
+		if broken {
+			p.DamageBonus += e.BrokenDamage
+			p.Vulnerability += e.BrokenVulnerability
+		}
+		if h.Overlimit {
+			p.DamageBonus += e.OverlimitDamage + e.FinalOverlimitDamage
+		} else if action == combat.Heavy && !h.True {
+			p.DamageBonus += e.HeavyDamage
 		}
 	}
-	brokenMultiplier := a.result.Target.DamageMultiplier()
-	if broken && !h.Overlimit {
-		brokenMultiplier += 0.10 * float64(a.pursuitStacks)
+	loadoutAttack := p.BaseAttack*(1+loadoutRate) + loadoutFlat
+	p.Attack = loadoutAttack*(1+attackRate) + attackFlat
+	p.Overlimit = a.BaseOverlimit()*(1+strengthRate) + strengthFlat
+	return p, loadoutAttack
+}
+
+func (a *actor) Hit(h combat.Hit) {
+	if h.Element == "" {
+		h.Element = a.def.Element
 	}
-	damage := ((a.stats.Attack*(1+attack)+flatAttack)*max(0, h.Ratio) + h.Flat) * brokenMultiplier
+	p := a.hitPanel(h, a.resolvingAction)
+	target := a.TargetState()
+	damage := (p.Attack*max(0, h.Ratio) + h.Flat) * a.result.Target.DamageMultiplier()
+	if !h.Overlimit {
+		damage *= 1 + p.Overlimit/4000
+		if target.Broken {
+			damage *= 1 + 0.10*float64(a.pursuitStacks)
+		}
+	}
 	var critChance float64
 	if !h.True {
 		g := 500 + 5*float64(a.build.Level)
-		strength := a.overlimit()
-		defense := a.result.Target.Defense * max(0, 1-defenseReduction) * max(0, 1-penetration)
-		damage *= g / (g + defense) * (1 + elemental) * (1 + general + h.Bonus) * (1 + vulnerable) * (1 + strength/4000)
+		defense := target.Defense * max(0, 1-p.DefenseReduction) * max(0, 1-p.Penetration)
+		damage *= g / (g + defense) * max(0, 1+p.ElementalBonus) * max(0, 1+p.DamageBonus+p.Vulnerability)
 		if h.Overlimit {
-			// Overlimit crits deal double damage. Wood marks add 0.2% chance per stack.
-			chance := min(1, max(0, overlimitCrit+0.002*float64(a.Marks("wood"))))
-			damage *= (1 + strength/100) * (1 + chance) * (1 + finalOverlimit)
+			damage *= max(1, 1+p.Overlimit/100) * (1 + min(1, max(0, p.OverlimitCritRate)))
 		} else {
-			critChance = min(1, max(0, critRate))
-			damage *= 1 + critChance*(critDamage-1)
+			critChance = min(1, max(0, p.CritRate))
+			damage *= 1 + critChance*(p.CritDamage-1)
 		}
 	}
 	damage = max(0, damage)
 	a.damage += damage
 	a.result.TotalDamage += damage
-	a.applyDamage(damage, h.Toughness, h.Kibo)
+	a.applyElementDamage(damage, h.Toughness, h.Kibo, h.Element)
 	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: "hit", Slot: a.slot, Name: h.Name, Damage: damage,
-		Element: element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo})
-	a.broadcast(combat.Signal{Kind: "hit", Slot: a.slot, Action: a.resolvingAction, Name: h.Name, Damage: damage, CritChance: critChance, Element: element, Overlimit: h.Overlimit})
+		Element: h.Element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo})
+	a.broadcast(combat.Signal{Kind: "hit", Slot: a.slot, Action: a.resolvingAction, Name: h.Name, Damage: damage, CritChance: critChance, Element: h.Element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo})
 	if !h.True && !h.Overlimit {
 		a.onMarkHit()
 	}
 }
+
+// Resource tables specify toughness without a hit; use the character's main element.
 func (a *actor) applyDamage(amount, toughness float64, kibo bool) {
+	a.applyElementDamage(amount, toughness, kibo, a.def.Element)
+}
+
+func (a *actor) applyElementDamage(amount, toughness float64, kibo bool, element string) {
 	if toughness > 0 {
 		efficiency := 0.006 * float64(a.Marks("earth"))
 		var taken float64
 		for _, e := range a.buffs {
-			if e.applies(a) && (!e.KiboOnly || kibo) && (e.Action == "" || e.Action == a.resolvingAction) {
+			if e.affects(a, kibo) && (e.Action == "" || e.Action == a.resolvingAction) &&
+				(e.Element == "" || e.Element == element) {
 				efficiency += e.BreakEfficiency
 				taken += e.BreakTaken
 			}
