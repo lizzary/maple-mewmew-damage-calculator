@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../i18n/index.js';
 import { MARK_ELEMENTS } from '../../../data/catalog.js';
-import { stateAt } from '../../../data/replay.js';
+import { breakAt, stateAt } from '../../../data/replay.js';
 import { compact, number } from '../../../data/format.js';
 import { elementLabel } from '../../../data/labels.js';
 import { playback, usePlayback } from '../../../bridge/playback.js';
@@ -11,7 +11,7 @@ import { Portrait } from '../../kit/Portrait.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { ElementIcon } from '../../icons/ElementIcon.jsx';
 import { EffectChip } from './EffectChip.jsx';
-import { useFrameIndex } from './useReplayTime.js';
+import { useCoarseTime, useFrameIndex } from './useReplayTime.js';
 import styles from './Stage.module.css';
 
 const MAX_FLOATERS = 14;
@@ -23,7 +23,6 @@ export function Stage({ replay }) {
   const casting = useCurrentCast(replay);
   const target = replay.target;
   const finiteHp = target.hpMode === 'finite';
-  const broken = target.toughnessMode === 'broken';
 
   return (
     <div className={styles.stage}>
@@ -55,18 +54,9 @@ export function Stage({ replay }) {
             <div className={styles.hpBar}>
               <span className={styles.hpFill} style={{ width: `${finiteHp ? (state.hp / target.maxHp) * 100 : 100}%` }} />
             </div>
-            {!broken ? (
-              <div className={styles.toughBar} title={`${t('target.toughness')} ${number(state.toughness)}`}>
-                <span className={styles.toughFill} style={{ width: `${target.toughnessMode === 'finite' ? (state.toughness / target.maxToughness) * 100 : 100}%` }} />
-              </div>
-            ) : (
-              <span className={styles.brokenTag}>
-                {t('replay.broken')}
-                {state.pursuit > 0 && ` · ${t('replay.pursuit', { n: state.pursuit })}`}
-              </span>
-            )}
+            <Toughness replay={replay} state={state} />
           </div>
-          <HitArea replay={replay} broken={broken} />
+          <HitArea replay={replay} broken={state.broken} />
           {state.enemyEffects.length > 0 && (
             <div className={styles.debuffs}>
               {state.enemyEffects.map((effect) => (
@@ -77,6 +67,41 @@ export function Stage({ replay }) {
         </div>
       </div>
       <Marks marks={state.marks} />
+    </div>
+  );
+}
+
+/**
+ * The dummy's toughness. While a break lasts the bar runs down as its timer, and while
+ * the dummy stands up it fills again; a dummy broken throughout shows a full bar.
+ */
+function Toughness({ replay, state }) {
+  const target = replay.target;
+  const stretch = usePlayback((s) => breakAt(replay, s.time));
+  const title = `${t('target.toughness')} ${number(state.toughness)}`;
+  const pursuit = state.pursuit > 0 ? ` · ${t('replay.pursuit', { n: state.pursuit })}` : '';
+  if (stretch) return <BreakMeter stretch={stretch} pursuit={pursuit} title={title} />;
+  if (state.broken) return <ToughRow tone="broken" fill={1} tag={`${t('replay.broken')}${pursuit}`} title={title} />;
+  return <ToughRow fill={target.toughnessMode === 'finite' ? state.toughness / target.maxToughness : 1} title={title} />;
+}
+
+/** A timed break at the playhead, read every tenth of a second. */
+function BreakMeter({ stretch, pursuit, title }) {
+  const now = Math.max(stretch.start, useCoarseTime(100));
+  if (now >= stretch.end) {
+    return <ToughRow tone="rising" fill={(now - stretch.end) / Math.max(1, stretch.recovered - stretch.end)} tag={t('replay.rising')} title={title} />;
+  }
+  const left = Math.max(0, stretch.end - now);
+  return <ToughRow tone="broken" fill={left / Math.max(1, stretch.end - stretch.start)} tag={`${t('replay.brokenLeft', { s: (left / 1000).toFixed(1) })}${pursuit}`} title={title} />;
+}
+
+function ToughRow({ fill, tone, tag, title }) {
+  return (
+    <div className={`${styles.toughRow} ${tone ? styles[tone] : ''}`} title={title}>
+      <div className={styles.toughBar}>
+        <span className={styles.toughFill} style={{ width: `${Math.max(0, Math.min(1, fill)) * 100}%` }} />
+      </div>
+      {tag && <span className={styles.toughTag}>{tag}</span>}
     </div>
   );
 }

@@ -62,13 +62,20 @@ var Definition = combat.Character{
 	ID:         "xiaer", Name: "夏儿", Role: "爆发", Element: "water", Elements: []string{"water", "light"},
 	Levels: levels, Skills: skills, BreakPower: 560,
 	Resources: map[string]combat.Resource{
-		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		"heavy": {EnergyGain: 6.1, ToughnessRatio: 1.516},
-		"spear": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		"combo": {EnergyGain: 5 * .31, ToughnessRatio: 5 * .0783},
-		"e":     {EnergyGain: 2.8589, ToughnessRatio: 0.7161},
-		"q":     {EnergyGain: 0, ToughnessRatio: 1.8997},
-		"entry": {EnergyGain: 5.16, ToughnessRatio: 1.2828},
+		// 3217420 流水贯石的六段普攻。10900202 的两次 12% 和三次 14% 续接各占一次输入。
+		"light1": {EnergyGain: 2 * .33, ToughnessRatio: 2 * .0833, Hits: 2},
+		"light2": {EnergyGain: 2 * .4199, ToughnessRatio: 2 * .105, Hits: 2},
+		"light3": {EnergyGain: 3 * .4199, ToughnessRatio: 3 * .105, Hits: 3},
+		"light4": {EnergyGain: 2 * .6999, ToughnessRatio: 2 * .175, Hits: 2},
+		"light5": {EnergyGain: 5 * .37, ToughnessRatio: 5 * .0916, Hits: 5},
+		"light6": {EnergyGain: 9 * .2099, ToughnessRatio: 9 * .0537, Hits: 9},
+		// 重击的突刺、收尾各 5 击。10900241 的投枪 136、339×4、377（强化亦为 1716）另计一弦连击。
+		"heavy": {EnergyGain: 10 * .61, ToughnessRatio: 10 * .1516, Hits: 10, Element: "light"},
+		"spear": {EnergyGain: 6 * .6899, ToughnessRatio: 6 * .1716, Hits: 6, Element: "light"},
+		"combo": {EnergyGain: 5 * .31, ToughnessRatio: 5 * .0783, Hits: 5, Element: "light"},
+		"e":     {EnergyGain: 11 * .2599, ToughnessRatio: 11 * .0651, Hits: 11, Element: "light"},
+		"q":     {ToughnessRatio: 11 * .1727, Hits: 11, Element: "light"},
+		"entry": {EnergyGain: 6 * .86, ToughnessRatio: 6 * .2138, Hits: 6, Element: "light"},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

@@ -6,11 +6,11 @@ import (
 )
 
 type card struct {
-	tuning         int
-	levels         map[string]int
-	stage          int
-	fromSkill      bool
-	treatmentUntil int
+	tuning              int
+	levels              map[string]int
+	stage               int
+	fromSkill           bool
+	treatmentGeneration int
 }
 
 func (c *card) ratio(table string, action combat.Action) float64 {
@@ -23,9 +23,6 @@ func (c *card) heal(ctx combat.Context, name string, action combat.Action, ratio
 	ctx.Heal(combat.Heal{Name: name, Action: action, Amount: ctx.MaxHP() * ratio})
 	if c.tuning >= 4 {
 		ctx.Buff(combat.Buff{Key: "ainisi.treatment", Name: "大草原上的红宝虫", Target: "team", HeavyDamage: .10, DurationMS: 24000})
-	}
-	if c.treatmentUntil > 0 && ctx.Now() <= c.treatmentUntil {
-		ctx.RestoreTeamEnergy("", 1)
 	}
 }
 
@@ -75,9 +72,10 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "治疗时间到", DurationMS: 1000, Healing: true, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "治疗时间到", ResourceKey: combat.ManualResource, DurationMS: 1000, Healing: true, Apply: func(ctx combat.Context) {
 			c.stage, c.fromSkill = 0, false
 			ctx.Hit(combat.Hit{Name: "治疗时间到", Ratio: c.ratio("q", action)})
+			ctx.ApplyResource("q")
 			for _, elem := range []string{"light", "earth"} {
 				if ctx.ConsumeMarks(elem, 1) > 0 {
 					ctx.Burst(elem, 1)
@@ -90,12 +88,15 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 					break
 				}
 			}
-			c.treatmentUntil = ctx.Now() + 20000
-			until := c.treatmentUntil
-			for tick := 1; tick <= 10; tick++ {
+			// 112002107 和 112002125 同帧注入，首帧起每 2 秒各触发一次，
+			// 持续 18100 ms。其他技能的治疗不触发这条回能。
+			c.treatmentGeneration++
+			generation := c.treatmentGeneration
+			for tick := 0; tick < 10; tick++ {
 				ctx.After(tick*2000, func(ctx combat.Context) {
-					if c.treatmentUntil == until {
+					if c.treatmentGeneration == generation {
 						c.heal(ctx, "治疗时间到", action, c.ratio("qHeal", action))
+						ctx.RestoreTeamEnergy("", 1)
 					}
 				})
 			}

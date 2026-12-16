@@ -19,7 +19,9 @@ const (
 	songIntervalMS         = 1000
 )
 
-var energyPercent = []float64{0.8, 1, 1.2, 1.4, 1.6}
+// 50037001 的 500370000 按 skillsub_ele_value 105424–105428。
+// 2 级文案显示 1%，战斗表 105425 为 1#1000，即每跳 0.1 点，暂按战斗表。
+var energyPercent = []float64{0.8, 0.1, 1.2, 1.4, 1.6}
 
 var initialCandidates = []string{
 	laladui.ID, // 啦啦队

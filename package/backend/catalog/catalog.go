@@ -23,6 +23,7 @@ import (
 	"maple/characters/xiaoyu"
 	"maple/characters/xifuliya"
 	"maple/characters/xinglinzhe"
+	"maple/characters/yuanqiandai"
 	"maple/combat"
 	"maple/items"
 	"maple/kibo"
@@ -45,6 +46,7 @@ func Default() combat.Registry {
 		jisebeilu.Definition, hanyouyou.Definition, pengpeng.Definition,
 		xifuliya.Definition, teilala.Definition, midi.Definition,
 		katalu.Definition, ainisi.Definition, xinglinzhe.Definition, nuonuo.Definition,
+		yuanqiandai.Definition,
 	} {
 		r.Characters[d.ID] = d
 	}

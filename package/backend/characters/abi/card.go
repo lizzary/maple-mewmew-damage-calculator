@@ -5,6 +5,9 @@ import (
 	"maple/combat"
 )
 
+// 10700321 的第 76 帧将重击输入接到 10700310 的分轨 4。
+const entryHeavy3 = 4
+
 type card struct {
 	tuning, nextRefund, nextEnergy int
 	levels                         map[string]int
@@ -51,11 +54,14 @@ func markType(ctx combat.Context, minimum int) string {
 	return ""
 }
 
-func consume(ctx combat.Context, minimum int) {
+func consume(ctx combat.Context, minimum int, key string) {
 	if element := markType(ctx, minimum); element != "" {
 		n := ctx.ConsumeMarks(element, 2)
+		ctx.ApplyResource(key + "Break")
 		ctx.BurstOnce(element, n)
 		ctx.Pursuit(n)
+	} else {
+		ctx.ApplyResource(key)
 	}
 }
 
@@ -64,7 +70,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage%4 + 1
 		name := fmt.Sprintf("阿比快打·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 4})
 			c.stage, c.nextHeavy = stage, 0
 			if stage >= 2 {
@@ -72,26 +78,25 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			}
 		}}, nil
 	case combat.Heavy:
-		return c.heavy(ctx), nil
+		return c.heavy(), nil
 	case combat.E:
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("阿比突击冷却还剩 %d ms", ms)
 		}
 		return combat.Plan{Name: "阿比突击", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "阿比突击", Ratio: c.ratio("e", action)})
+			// 满命中额外回复 107003163 × 8 + 107003164，独立于共享的命中回能。
+			ctx.RestoreEnergy(8*.5 + 1)
 			ctx.AddMarks("water", 2)
 			c.stage, c.nextHeavy = 0, 2
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		key := "q"
-		if markType(ctx, 1) != "" {
-			key = "qBreak"
-		}
-		return combat.Plan{Name: "饿龙吐息", ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "饿龙吐息", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.stage, c.nextHeavy = 0, 0
 			ctx.Hit(combat.Hit{Name: "饿龙吐息", Ratio: c.ratio("q", action)})
-			consume(ctx, 1)
+			ctx.ApplyResource("q")
+			consume(ctx, 1, "qFinal")
 			ctx.Buff(combat.Buff{Key: "abi.breath", Name: "饿龙吐息·易伤", Target: "enemy", DurationMS: 20000, Vulnerability: c.ratio("vulnerability", action)})
 		}}, nil
 	case combat.Entry:
@@ -103,7 +108,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			if c.tuning >= 1 {
 				ctx.Buff(combat.Buff{Key: "abi.guard", Name: "阿比咕噜噜", Target: "self", Poise: 1, Reduction: .80, DurationMS: 8000})
 			}
-			c.stage, c.nextHeavy = 0, 3
+			c.stage, c.nextHeavy = 0, entryHeavy3
 			ctx.SetCooldown("entry", 24000)
 		}}, nil
 	case combat.Exit:
@@ -115,28 +120,42 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	}
 }
 
-func (c *card) heavy(ctx combat.Context) combat.Plan {
+func (c *card) heavy() combat.Plan {
 	form := c.nextHeavy
 	name, key := "阿比快打·重击", "heavy"
 	if form == 2 {
 		name, key = "阿比快打·重击第二型", "heavy2"
 	}
-	if form == 3 {
-		name, key = "阿比快打·重击第三型", "heavy3"
-		if markType(ctx, 2) != "" {
-			key = "heavy3Break"
-		}
+	if form == 3 || form == entryHeavy3 {
+		name = "阿比快打·重击第三型"
 	}
-	return combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
+	return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 		c.stage, c.nextHeavy = 0, 0
-		if form == 3 {
+		if form == 3 || form == entryHeavy3 {
 			for i, table := range []string{"heavy3a", "heavy3b", "heavy3c"} {
+				// 17630218133250000 的第一段 042 静音，直接从 154 起手。
+				if form == entryHeavy3 && i == 0 {
+					continue
+				}
 				ctx.Hit(combat.Hit{Name: fmt.Sprintf("%s·第%d段", name, i+1), Ratio: c.ratio(table, combat.Heavy)})
+				if table == "heavy3c" {
+					consume(ctx, 2, table)
+					ctx.ApplyResource("heavy3Tail")
+				} else {
+					ctx.ApplyResource(table)
+				}
 			}
-			consume(ctx, 2)
-		} else {
-			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, combat.Heavy)})
+			return
 		}
+		ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, combat.Heavy)})
+		ctx.ApplyResource(key)
+		if form == 2 {
+			ctx.RestoreEnergy(3) // 107003004，受回复增幅影响，仅自身获得。
+			return
+		}
+		// 17199194476300001 的四次普通重击均先伤害再注入 194→196。
+		// 同毫秒内只需挂一次 24 秒效果。二型、三型轨道均没有 194。
 		ctx.Buff(combat.Buff{Key: "abi.dragon", Name: "灵龙之息", Target: "enemy", DurationMS: 24000, BreakTaken: .30})
+		ctx.ApplyResource("heavyTail")
 	}}
 }

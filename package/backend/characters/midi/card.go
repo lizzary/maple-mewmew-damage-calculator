@@ -7,10 +7,11 @@ import (
 )
 
 type card struct {
-	tuning        int
-	levels        map[string]int
-	stage, hunted int
-	chargedUntil  int
+	tuning           int
+	levels           map[string]int
+	stage, hunted    int
+	chargedUntil     int
+	energyGeneration int
 }
 
 func (c *card) ratio(key string, action combat.Action) float64 {
@@ -27,9 +28,9 @@ func (c *card) charge(ctx combat.Context) {
 
 func (c *card) heavy(ctx combat.Context) combat.Plan {
 	// 输入没有蓄力档，重击按三段满蓄力。蓄电由施放时判定；消耗和印记在命中时结算。
-	arrows, key := 1, "heavy"
+	arrows := 1
 	if ctx.Now() < c.chargedUntil {
-		arrows, key = 3, "chargedHeavy"
+		arrows = 3
 	}
 	duration := 1000
 	quick := c.tuning >= 4 && ctx.HasBuff("midi.quick")
@@ -37,7 +38,7 @@ func (c *card) heavy(ctx combat.Context) combat.Plan {
 		// 10800310 分轨 16/10 在第 14/52 帧跳转，10800342 再过 3 帧放箭。
 		duration = 309 // 1000 × (14+3)/(52+3)
 	}
-	return combat.Plan{Name: "破空箭·满蓄力", ResourceKey: key, DurationMS: duration, Apply: func(ctx combat.Context) {
+	return combat.Plan{Name: "破空箭·满蓄力", ResourceKey: combat.ManualResource, DurationMS: duration, Apply: func(ctx combat.Context) {
 		c.stage, c.chargedUntil = 0, 0
 		if quick {
 			// 108003191 在放箭前生效；同一星决只加速一次。
@@ -50,6 +51,7 @@ func (c *card) heavy(ctx combat.Context) combat.Plan {
 		// 两支追加箭按同档满蓄力倍率；同一时刻依次命中，各自施加追猎并留下一个球。
 		for range arrows {
 			ctx.Hit(combat.Hit{Name: "破空箭·满蓄力", Ratio: c.ratio("heavy", combat.Heavy)})
+			ctx.ApplyResource("heavy")
 			if arrows == 3 && c.tuning >= 1 {
 				ctx.RestoreEnergy(2)
 			}
@@ -99,17 +101,26 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.AddMarks("thunder", 1)
 			c.charge(ctx)
 			ctx.Buff(combat.Buff{Key: "midi.wing", Name: "破穹之翼", Target: "active", DurationMS: 24000, Attack: .10})
+			// 108003163 不在首帧触发，持续 10 秒。同一回能效果重新施放时刷新。
+			c.energyGeneration++
+			generation := c.energyGeneration
 			for second := 1; second <= 10; second++ {
-				ctx.After(second*1000, func(ctx combat.Context) { ctx.RestoreTeamEnergy("", 1) })
+				ctx.After(second*1000, func(ctx combat.Context) {
+					if generation == c.energyGeneration {
+						ctx.RestoreTeamEnergy("", 1)
+					}
+				})
 			}
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "雷电强袭", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "雷电强袭", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "雷电强袭·落雷", Ratio: c.ratio("q", action)})
+			ctx.ApplyResource("q")
 			// 单木桩只计首次箭矢命中，没有第二个目标可供弹射。
 			ctx.Hit(combat.Hit{Name: "雷电强袭·闪电箭矢", Ratio: c.ratio("qArrow", action)})
+			ctx.ApplyResource("qArrow")
 			ctx.AddMarks("thunder", 3)
 			ctx.Buff(combat.Buff{Key: "midi.thunder", Name: "雷电强袭·雷伤", Target: "active", Element: "thunder", DurationMS: 24000, Damage: c.ratio("qBonus", action)})
 			c.charge(ctx)

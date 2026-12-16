@@ -18,23 +18,25 @@ const (
 )
 
 type Stats struct {
-	HealingBonus      float64 `json:"healingBonus,omitempty"` // outgoing healing, before recipient bonuses
-	CooldownReduction float64 `json:"cooldownReduction,omitempty"`
-	EnergyRecharge    float64 `json:"energyRecharge,omitempty"`
-	HP                float64 `json:"hp"`
-	HPBonus           float64 `json:"hpBonus,omitempty"` // fraction of base HP from character and spirit
-	HPFlat            float64 `json:"hpFlat,omitempty"`  // equipment HP, outside base HP scaling
-	Attack            float64 `json:"attack"`
-	AttackFlat        float64 `json:"attackFlat,omitempty"`  // added after percentage ATK bonuses
-	AttackBonus       float64 `json:"attackBonus,omitempty"` // fraction of character and spirit base ATK
-	BreakPower        float64 `json:"breakPower,omitempty"`  // additional flat break power
-	Defense           float64 `json:"defense"`
-	DefenseBonus      float64 `json:"defenseBonus,omitempty"`
-	DefenseFlat       float64 `json:"defenseFlat,omitempty"` // equipment DEF, outside base DEF scaling
-	Overlimit         float64 `json:"overlimit"`
-	OverlimitCritRate float64 `json:"overlimitCritRate,omitempty"`
-	CritRate          float64 `json:"critRate"`
-	CritDamage        float64 `json:"critDamage"`
+	HealingBonus         float64 `json:"healingBonus,omitempty"` // outgoing healing, before recipient bonuses
+	CooldownReduction    float64 `json:"cooldownReduction,omitempty"`
+	EnergyRecharge       float64 `json:"energyRecharge,omitempty"`
+	AttackEnergyRecharge float64 `json:"attackEnergyRecharge,omitempty"`
+	AutoEnergyRecharge   float64 `json:"autoEnergyRecharge,omitempty"`
+	HP                   float64 `json:"hp"`
+	HPBonus              float64 `json:"hpBonus,omitempty"` // fraction of base HP from character and spirit
+	HPFlat               float64 `json:"hpFlat,omitempty"`  // equipment HP, outside base HP scaling
+	Attack               float64 `json:"attack"`
+	AttackFlat           float64 `json:"attackFlat,omitempty"`  // added after percentage ATK bonuses
+	AttackBonus          float64 `json:"attackBonus,omitempty"` // fraction of character and spirit base ATK
+	BreakPower           float64 `json:"breakPower,omitempty"`  // additional flat break power
+	Defense              float64 `json:"defense"`
+	DefenseBonus         float64 `json:"defenseBonus,omitempty"`
+	DefenseFlat          float64 `json:"defenseFlat,omitempty"` // equipment DEF, outside base DEF scaling
+	Overlimit            float64 `json:"overlimit"`
+	OverlimitCritRate    float64 `json:"overlimitCritRate,omitempty"`
+	CritRate             float64 `json:"critRate"`
+	CritDamage           float64 `json:"critDamage"`
 }
 
 // Skill tables store display percentages (100 means 100%). The card
@@ -97,14 +99,15 @@ func NewAscension(stars int, hp, attack, defense, overlimit float64, normal, e, 
 }
 
 type Build struct {
-	ID           string         `json:"id"`
-	Level        int            `json:"level"`
-	Tuning       int            `json:"tuning"`
-	Ascension    int            `json:"ascension,omitempty"`
-	LegacySkills map[string]int `json:"skills,omitempty"` // accepted only to load older teams; ignored
-	Kibo         *GearBuild     `json:"kibo,omitempty"`
-	Spirit       *GearBuild     `json:"spirit,omitempty"`
-	Items        []GearBuild    `json:"items,omitempty"`
+	InitialEnergy *float64       `json:"initialEnergy,omitempty"` // nil starts full, explicit 0 starts empty
+	ID            string         `json:"id"`
+	Level         int            `json:"level"`
+	Tuning        int            `json:"tuning"`
+	Ascension     int            `json:"ascension,omitempty"`
+	LegacySkills  map[string]int `json:"skills,omitempty"` // accepted only to load older teams; ignored
+	Kibo          *GearBuild     `json:"kibo,omitempty"`
+	Spirit        *GearBuild     `json:"spirit,omitempty"`
+	Items         []GearBuild    `json:"items,omitempty"`
 }
 type GearBuild struct {
 	Initial     string `json:"initial,omitempty"` // kibo only; defaults to its first configured candidate
@@ -122,6 +125,11 @@ type Card interface {
 	// An unavailable entry or exit returns a zero Plan and nil error.
 	Plan(Context, Action) (Plan, error)
 }
+
+// ManualResource marks a plan that settles all its resources in Apply, e.g.
+// between successive contacts or once the consumed marks are known.
+const ManualResource = "manual"
+
 type Plan struct {
 	Name        string
 	Healing     bool   // this cast includes an immediate or delayed character heal
@@ -143,8 +151,12 @@ type Hit struct {
 	Bonus     float64 // additive damage bonus, 0.1 means 10%
 }
 type Resource struct {
-	EnergyGain     float64 `json:"energyGain"`
-	ToughnessRatio float64 `json:"toughnessRatio"`
+	EnergyGain     float64 `json:"energyGain"`         // total recoverSP across eligible hits, excluding direct grants
+	ToughnessRatio float64 `json:"toughnessRatio"`     // total across the contacts represented by this key
+	Hits           int     `json:"hits,omitempty"`     // equal contacts, default one
+	Element        string  `json:"element,omitempty"`  // empty uses owner's main element
+	Action         Action  `json:"action,omitempty"`   // explicit native tag, e.g. delayed or derived attacks
+	Untagged       bool    `json:"untagged,omitempty"` // independent proc, no action-specific efficiency
 }
 
 // TargetCondition distinguishes actual enemy statuses from marks or damage elements.
@@ -173,7 +185,9 @@ type Buff struct {
 	DefenseFlat                              float64 // flat defense change on the recipient
 	ElementalVulnerability                   float64 // all-element resistance loss, not general vulnerability
 	HealingBonus, HealingReceived            float64 // outgoing and incoming healing modifiers
-	EnergyRecharge                           float64 // positive energy gains
+	EnergyRecharge                           float64 // 105: hits and enhanceable direct grants
+	AttackEnergyRecharge                     float64 // 228: hits only
+	AutoEnergyRecharge                       float64 // 227: in-combat regeneration only
 	Action                                   Action  // restrict damage and toughness bonuses to a direct action
 	Element                                  string  // optional filter on damage element
 	OwnerElement                             string  // optional filter on character affinity
@@ -204,7 +218,11 @@ type Context interface {
 	TeamSize() int
 	Slot() int
 	HasElement(element string) bool
+	// Direct grants never trigger hit sharing. Fixed grants also bypass attribute 105.
+	RestoreEnergy(points float64)
+	RestoreFixedEnergy(points float64)
 	RestoreTeamEnergy(element string, points float64)
+	RestoreFixedTeamEnergy(element string, points float64)
 	RestoreActiveEnergy(points float64) // resolve the active member at the time of the effect
 	Heal(Heal)
 	KiboHPFraction() float64
@@ -217,7 +235,6 @@ type Context interface {
 	BaseDefense() float64 // loadout DEF for attribute conversions
 	Defense() float64     // live DEF for damage and shields
 	ReduceTeamSkillCooldown(ms int)
-	RestoreEnergy(points float64)
 	TargetState() TargetState
 	Hit(Hit)
 	ApplyResource(key string) // apply the owner's energy and toughness table for an extra hit

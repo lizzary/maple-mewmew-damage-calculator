@@ -11,10 +11,14 @@ import { useCoarseTime, useFrameIndex } from './useReplayTime.js';
 import styles from './Inspector.module.css';
 
 const KEY_STATS = ['attack', 'critRate', 'critDamage', 'overlimit'];
-const MORE_STATS = ['defense', 'damageBonus', 'elementalBonus', 'overlimitCritRate', 'penetration', 'vulnerability', 'defenseReduction', 'energyRecharge', 'healingBonus', 'breakEfficiency', 'breakTaken', 'cooldownReduction', 'baseAttack'];
-const PERCENT = new Set(['critRate', 'critDamage', 'overlimitCritRate', 'damageBonus', 'elementalBonus', 'penetration', 'vulnerability', 'defenseReduction', 'energyRecharge', 'healingBonus', 'breakEfficiency', 'breakTaken', 'cooldownReduction']);
+const MORE_STATS = ['defense', 'damageBonus', 'elementalBonus', 'overlimitCritRate', 'penetration', 'vulnerability', 'defenseReduction', 'energyRecharge', 'attackEnergyRecharge', 'autoEnergyRecharge', 'healingBonus', 'breakEfficiency', 'breakTaken', 'cooldownReduction', 'baseAttack'];
+const PERCENT = new Set(['critRate', 'critDamage', 'overlimitCritRate', 'damageBonus', 'elementalBonus', 'penetration', 'vulnerability', 'defenseReduction', 'energyRecharge', 'attackEnergyRecharge', 'autoEnergyRecharge', 'healingBonus', 'breakEfficiency', 'breakTaken', 'cooldownReduction']);
+/** Fields the backend leaves out of a panel while they are zero. */
+const WHEN_SET = new Set(['attackEnergyRecharge', 'autoEnergyRecharge']);
 
 const statValue = (field, value) => (PERCENT.has(field) ? percent(value, 1) : number(value));
+/** Energy to a tenth, rounded down: 99.96 is not yet the 100 a 星决技 needs. */
+const energyText = (energy) => number(Math.floor(energy * 10 + 1e-6) / 10, 1);
 
 export function Inspector({ replay }) {
   const frameIndex = useFrameIndex(replay);
@@ -49,7 +53,7 @@ function MemberCard({ member, info, active, replay }) {
         </div>
       </header>
       <div className={styles.meters}>
-        <Meter icon="energy" label={t('replay.energy')} value={member.energy / 100} text={number(member.energy, 1)} color="var(--maple-500)" />
+        <Meter icon="energy" label={t('replay.energy')} value={member.energy / 100} text={energyText(member.energy)} color="var(--maple-500)" />
         <Meter icon="heart" label={t('replay.hp')} value={1} text={number(p.maxHp)} color="#e48a7a" extra={p.shield > 0 ? p.shield / p.maxHp : 0} extraText={p.shield > 0 ? `+${number(p.shield)}` : null} />
       </div>
       <dl className={styles.stats}>
@@ -64,7 +68,7 @@ function MemberCard({ member, info, active, replay }) {
       </dl>
       {open && (
         <dl className={`${styles.stats} ${styles.more}`}>
-          {MORE_STATS.map((field) => (
+          {MORE_STATS.filter((field) => !WHEN_SET.has(field) || p[field]).map((field) => (
             <div key={field}>
               <dt>{panelLabel(field)}</dt>
               <dd>{statValue(field, p[field])}</dd>

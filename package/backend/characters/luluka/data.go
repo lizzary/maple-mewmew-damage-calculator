@@ -65,8 +65,17 @@ var Definition = combat.Character{
 	Ascensions: ascensions,
 	ID:         "luluka", Name: "璐璐卡", Role: "赋予", Element: "water", Elements: []string{"water", "ice"},
 	Levels: levels, Skills: skills, BreakPower: 375,
+	// 公测 3217420，10800201–03、10、12、13。智慧之灵撞击与勇气之灵
+	//（108002099–102）均不削韧。Q 仅本体 108002041 计一次。
 	Resources: map[string]combat.Resource{
-		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "heavy": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "e": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "q": {ToughnessRatio: 1.9416}, "exit": {},
+		"light1": {EnergyGain: 2 * .37, ToughnessRatio: 2 * .0916, Hits: 2},
+		"light2": {EnergyGain: 2 * .4799, ToughnessRatio: 2 * .1208, Hits: 2},
+		"light3": {EnergyGain: 10 * .2899, ToughnessRatio: 10 * .0725, Hits: 10},
+		// 默认满蓄和四弦直接三蓄均走 108002135/253/249 的 4 + 1 + 4 击。
+		"heavy": {EnergyGain: 9 * .7599, ToughnessRatio: 9 * .1898, Hits: 9},
+		"e":     {},
+		"q":     {ToughnessRatio: 1.9416, Untagged: true}, // 108002041 标 310，无 303。
+		"exit":  {},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

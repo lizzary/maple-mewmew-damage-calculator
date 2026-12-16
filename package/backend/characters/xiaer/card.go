@@ -37,7 +37,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.lightStage%6 + 1
 		name := fmt.Sprintf("流水贯石·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
 			c.lightStage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 6})
 			if stage == 6 {
@@ -48,7 +48,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Heavy:
 		// 统一按满蓄力输入。形态在起手选定，印记条件在命中时检查。
 		if ctx.Now() < c.courageUntil {
-			return combat.Plan{Name: "流水贯石·投枪", ResourceKey: "spear", DurationMS: 1000, Apply: func(ctx combat.Context) {
+			return combat.Plan{Name: "流水贯石·投枪", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 				factor := 1.0
 				if c.tuning >= 2 {
 					factor = 1.15
@@ -58,6 +58,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 					ratio *= 4
 				}
 				ctx.Hit(combat.Hit{Name: "流水贯石·投枪", Element: "light", Ratio: ratio})
+				ctx.ApplyResource("spear")
 				if c.tuning >= 1 {
 					// 109002420 × 4 + 109002421 × 1；追加连击不吃主投枪的印记倍率。
 					ctx.Hit(combat.Hit{Name: "流水贯石·投枪连击", Element: "light", Ratio: c.ratio("combo", action) * factor})
@@ -65,7 +66,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				}
 				if c.tuning >= 4 && ctx.Now() >= c.nextRefund {
 					c.nextRefund = ctx.Now() + 10000
-					ctx.RestoreEnergy(3)
+					ctx.RestoreFixedEnergy(3) // 109002425，投枪直给不受回复增幅影响。
 					if left := ctx.Cooldown("e"); left > 0 {
 						combat.SetRemainingSkillCooldown(ctx, max(0, left-1000))
 					}

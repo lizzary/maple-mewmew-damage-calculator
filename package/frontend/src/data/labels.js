@@ -31,7 +31,7 @@ const PATTERNS = [
 export function characterSkillLabel(characterId, key) {
   const own = tOr(`glossary.characterSkill.${characterId}.${key}`, null);
   if (own) return own;
-  const suffix = key.match(/^(.+?)(Break|Ignite)$/);
+  const suffix = key.match(/^(.+?)(Break|Ignite|Tail|First|Hit)$/);
   if (suffix) return `${characterSkillLabel(characterId, suffix[1])} · ${t(`glossary.skillSuffix.${suffix[2]}`)}`;
   const base = tOr(`glossary.skill.${key}`, null);
   if (base) return base;
@@ -40,6 +40,14 @@ export function characterSkillLabel(characterId, key) {
     if (match) return t(`glossary.skillPattern.${name}`, { n: match[1] });
   }
   return humanize(key);
+}
+
+/**
+ * Label for an entry of a character's resource table (回能与削韧). A key it shares with the
+ * skill table can stand for only part of that skill here, such as its first hit.
+ */
+export function characterResourceLabel(characterId, key) {
+  return tOr(`glossary.characterResource.${characterId}.${key}`, null) ?? characterSkillLabel(characterId, key);
 }
 
 // Which skill a table entry belongs to, for grouping in the codex.

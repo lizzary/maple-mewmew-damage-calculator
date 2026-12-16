@@ -63,10 +63,14 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			key = "empowered"
 			name = fmt.Sprintf("灵感的火花·强化普攻%d", stage)
 		}
-		return combat.Plan{Name: name, DurationMS: 500, ResourceKey: key, Apply: func(ctx combat.Context) {
+		resource := key
+		if enhanced && stage >= 7 {
+			resource = "empoweredLate"
+		}
+		return combat.Plan{Name: name, DurationMS: 500, ResourceKey: resource, Apply: func(ctx combat.Context) {
 			ratio := c.ratio(key, a)
 			if enhanced {
-				// 未确认十二段各自的命中数，按整套倍率均分。施放获得的红温计入本段命中。
+				// 伤害沿用十二段均分，削韧和回能按前六段各三击、后六段各四击。
 				ratio /= 12
 				if c.tuning >= 6 {
 					ratio *= 1.15

@@ -7,21 +7,43 @@ export const POSITIONS = [0, 1, 2];
 export const DEFAULT_LEVEL = 90;
 export const DEFAULT_QUALITY = '传奇';
 
-/** Levels the training dummy can be set to, the same tiers characters use. */
-export const TARGET_LEVELS = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+/** The training dummy takes any whole level in this range. */
+export const MIN_TARGET_LEVEL = 1;
+export const MAX_TARGET_LEVEL = 100;
 export const DEFAULT_TARGET_LEVEL = 90;
 /** How the dummy's health and toughness behave. */
 export const HP_MODES = ['finite', 'infinite'];
 export const TOUGHNESS_MODES = ['finite', 'infinite', 'broken'];
+/**
+ * Dummy stats that can be set in place of its level's, in the order they are written,
+ * each with the lowest and highest whole value the backend takes.
+ */
+export const TARGET_STATS = { hp: [1, 999999999], defense: [0, 999999999], toughness: [1, 999999999] };
 
-/** The nearest allowed dummy level; halfway values round up (85 -> 90). */
-export function snapTargetLevel(level) {
-  const n = Number(level);
+/** A whole dummy level from 1 to 100: the nearest one, or the default for something that is not a number. */
+export function clampTargetLevel(level) {
+  const n = Math.round(Number(level));
   if (!Number.isFinite(n)) return DEFAULT_TARGET_LEVEL;
-  return TARGET_LEVELS.reduce((best, tier) => {
-    const d = Math.abs(tier - n) - Math.abs(best - n);
-    return d < 0 || (d === 0 && tier > best) ? tier : best;
-  });
+  return Math.max(MIN_TARGET_LEVEL, Math.min(MAX_TARGET_LEVEL, n));
+}
+
+/** The dummy's stat at a level, from the catalog's table (one row per level, from 1). */
+export function levelStat(level, stat, catalog) {
+  const row = catalog.target[level - 1];
+  return (row?.level === level ? row : catalog.target.find((r) => r.level === level))?.[stat] ?? null;
+}
+
+/** The dummy's stat as it fights: its own where set, otherwise its level's. */
+export const targetStat = (target, stat, catalog) => target.custom?.[stat] ?? levelStat(target.level, stat, catalog);
+
+/** Whether the dummy has its own value for a stat. */
+export const isCustomStat = (target, stat) => target.custom?.[stat] !== undefined;
+
+// Own values in TARGET_STATS order, so the same values always make the same request.
+function withCustom(target, custom) {
+  const { custom: _, ...rest } = target;
+  const stats = Object.keys(TARGET_STATS).filter((stat) => custom[stat] !== undefined);
+  return stats.length ? { ...rest, custom: Object.fromEntries(stats.map((stat) => [stat, custom[stat]])) } : rest;
 }
 
 export function emptyTeam() {
@@ -157,10 +179,30 @@ export function setItem(member, slot, item) {
   return { ...member, items: { ...member.items, [slot]: item } };
 }
 
+/** The dummy at another level or mode. Its own stats stay as set. */
 export function setTarget(team, patch) {
   const next = { ...team.target, ...patch };
-  if ('level' in patch) next.level = snapTargetLevel(patch.level);
+  if ('level' in patch) next.level = clampTargetLevel(patch.level);
   return { ...team, target: next };
+}
+
+/**
+ * The dummy with its own value for a stat (hp, defense or toughness): a whole number,
+ * pulled into TARGET_STATS. Null, or the value its level has anyway, goes back to the
+ * level's. The team is returned as it was when nothing changes.
+ */
+export function setTargetStat(team, stat, value, catalog) {
+  const limits = TARGET_STATS[stat];
+  if (!limits) return team;
+  let next;
+  if (value != null) {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return team;
+    next = Math.max(limits[0], Math.min(limits[1], n));
+    if (next === levelStat(team.target.level, stat, catalog)) next = undefined;
+  }
+  if (next === team.target.custom?.[stat]) return team;
+  return { ...team, target: withCustom(team.target, { ...team.target.custom, [stat]: next }) };
 }
 
 // Reordering. An order lists, for each new position, the position its member comes
@@ -275,12 +317,12 @@ const whole = (value, low, high) => Number.isInteger(value) && value >= low && v
 export function loadTeam(saved, catalog) {
   try {
     need(Array.isArray(saved.slots) && saved.slots.length === POSITIONS.length);
-    const { level, hpMode, toughnessMode } = saved.target;
-    need(TARGET_LEVELS.includes(level) && HP_MODES.includes(hpMode) && TOUGHNESS_MODES.includes(toughnessMode));
+    const { level, hpMode, toughnessMode, custom } = saved.target;
+    need(whole(level, MIN_TARGET_LEVEL, MAX_TARGET_LEVEL) && HP_MODES.includes(hpMode) && TOUGHNESS_MODES.includes(toughnessMode));
     const slots = saved.slots.map((member) => (member === null ? null : loadMember(member, catalog)));
     const ids = slots.filter(Boolean).map((member) => member.id);
     need(new Set(ids).size === ids.length);
-    return { slots, target: { level, hpMode, toughnessMode } };
+    return { slots, target: withCustom({ level, hpMode, toughnessMode }, custom === undefined ? {} : loadCustom(custom)) };
   } catch {
     return null;
   }
@@ -313,6 +355,13 @@ function loadMember(member, catalog) {
     kibo: member.kibo === null ? null : loadKibo(member.kibo, catalog),
     items: Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, member.items[slot] === null ? null : loadPiece(member.items[slot], slot, catalog)])),
   };
+}
+
+// Own stats are present only while at least one is set, each a whole number in range.
+function loadCustom(custom) {
+  const stats = Object.keys(TARGET_STATS).filter((stat) => custom[stat] !== undefined);
+  need(stats.length > 0 && stats.every((stat) => whole(custom[stat], ...TARGET_STATS[stat])));
+  return custom;
 }
 
 function loadSpirit(spirit, catalog) {

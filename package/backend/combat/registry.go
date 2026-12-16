@@ -68,24 +68,32 @@ const KiboSkill = "kiboSkill"
 // KiboEnd follows all synchronous effects of a successful signature cast.
 const KiboEnd = "kiboEnd"
 
+// All three transitions retain the slot that depleted the target's toughness.
+const (
+	ToughnessBreak    = "toughnessBreak"
+	ToughnessBreakEnd = "toughnessBreakEnd"
+	ToughnessReset    = "toughnessReset"
+)
+
 // Each attachment receives team events with its owner's context. A set bonus
 // can inspect the complete build on equip and respond to later hit/switch events.
 // Optional precisionDefense, perfectParry and movingShot events belong to the
 // active character. The stationary, non-attacking training dummy emits none.
 type Signal struct {
-	Kind       string // equip, battleStart, cast, healingCast, action, hit, heal, shield, switch, enterField, kibo, toughnessReset, markGain, markConsume
-	Slot       int    // source slot (new active slot for switch)
-	TargetSlot int    // recipient of a heal or shield
-	Action     Action
-	Name       string
-	Damage     float64
-	CritChance float64 // probability of an ordinary critical hit, zero on true/overlimit hits
-	Count      int     // marks gained/consumed or connected hits when known
-	Element    string  // resolved damage element on hit
-	Overlimit  bool
-	True       bool  // true damage cannot retrigger on-hit follow-ups
-	Kibo       bool  // hit came from the equipped partner, not the character
-	Build      Build // populated on equip and kibo
+	Kind         string // equip, battleStart, cast, healingCast, action, hit, heal, shield, switch, enterField, kibo, toughness events, markGain, markConsume
+	Slot         int    // source slot (new active slot for switch)
+	TargetSlot   int    // recipient of a heal or shield
+	Action       Action
+	Name         string
+	Damage       float64
+	CritChance   float64 // probability of an ordinary critical hit, zero on true/overlimit hits
+	TargetBroken bool    // hit snapshot before this hit's own toughness damage
+	Count        int     // marks gained/consumed or connected hits when known
+	Element      string  // resolved damage element on hit
+	Overlimit    bool
+	True         bool  // true damage cannot retrigger on-hit follow-ups
+	Kibo         bool  // hit came from the equipped partner, not the character
+	Build        Build // populated on equip and kibo
 }
 type Attachment interface{ OnEvent(Context, Signal) }
 

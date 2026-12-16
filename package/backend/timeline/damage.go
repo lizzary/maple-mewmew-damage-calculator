@@ -33,7 +33,7 @@ func (a *actor) attackPanel(h combat.Hit, action combat.Action) (Panel, float64)
 	loadoutRate, loadoutFlat := a.stats.AttackBonus, a.stats.AttackFlat
 	attackRate := 0.005 * float64(a.Marks("fire"))
 	var attackFlat, strengthRate, strengthFlat float64
-	broken := a.result.Target.ToughnessMode == dummy.Broken
+	broken := a.result.Target.Broken
 	for _, e := range a.buffs {
 		if !e.affects(a, h.Kibo) || (e.Element != "" && e.Element != h.Element) ||
 			(e.Action != "" && (e.Action != action || h.True || h.Overlimit)) {
@@ -107,56 +107,127 @@ func (a *actor) Hit(h combat.Hit) {
 	damage = max(0, damage)
 	a.damage += damage
 	a.result.TotalDamage += damage
-	a.applyElementDamage(damage, h.Toughness, h.Kibo, h.Element)
 	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: "hit", Slot: a.slot, Name: h.Name, Damage: damage,
 		Element: h.Element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo})
-	a.broadcast(combat.Signal{Kind: "hit", Slot: a.slot, Action: a.resolvingAction, Name: h.Name, Damage: damage, CritChance: critChance, Element: h.Element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo})
+	toughness := 0.0
+	if h.Toughness > 0 && !h.True {
+		action := a.resolvingAction
+		if h.Overlimit {
+			action = ""
+		}
+		toughness = roundToughness(h.Toughness * a.toughnessFactor(h.Kibo, h.Element, action))
+	}
+	if !h.Kibo && !h.True && !h.Overlimit {
+		a.recoverOnHit(a.autoResource.EnergyGain)
+		toughness += a.resourceToughness(a.autoResource)
+		a.autoResource = combat.Resource{}
+	}
+	a.takeDamage(damage, toughness)
+	a.broadcast(combat.Signal{Kind: "hit", Slot: a.slot, Action: a.resolvingAction, Name: h.Name, Damage: damage,
+		CritChance: critChance, TargetBroken: target.Broken, Element: h.Element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo})
 	if !h.True && !h.Overlimit {
 		a.onMarkHit()
 	}
 }
 
-// Resource tables specify toughness without a hit; use the character's main element.
-func (a *actor) applyDamage(amount, toughness float64, kibo bool) {
-	a.applyElementDamage(amount, toughness, kibo, a.def.Element)
+// The target's general absorption (202) and elemental absorption (205–214)
+// multiply independently. The source's efficiency (222) depends on skill tags.
+func (a *actor) toughnessBonuses(kibo bool, element string, action combat.Action) (efficiency, taken, elemental float64) {
+	efficiency = 0.006 * float64(a.Marks("earth"))
+	for _, e := range a.buffs {
+		if !e.affects(a, kibo) || e.Action != "" && e.Action != action || e.Element != "" && e.Element != element {
+			continue
+		}
+		efficiency += e.BreakEfficiency
+		if e.Element == "" {
+			taken += e.BreakTaken
+		} else {
+			elemental += e.BreakTaken
+		}
+	}
+	return
 }
 
-func (a *actor) applyElementDamage(amount, toughness float64, kibo bool, element string) {
-	if toughness > 0 {
-		efficiency := 0.006 * float64(a.Marks("earth"))
-		var taken float64
-		for _, e := range a.buffs {
-			if e.affects(a, kibo) && (e.Action == "" || e.Action == a.resolvingAction) &&
-				(e.Element == "" || e.Element == element) {
-				efficiency += e.BreakEfficiency
-				taken += e.BreakTaken
-			}
-		}
-		toughness *= (1 + efficiency) * (1 + taken)
-	}
-	hpReset, toughnessReset := a.result.Target.Take(amount, toughness)
+func (a *actor) toughnessFactor(kibo bool, element string, action combat.Action) float64 {
+	efficiency, taken, elemental := a.toughnessBonuses(kibo, element, action)
+	return max(0, 1+efficiency) * max(0, 1+taken) * max(0, 1+elemental)
+}
+
+// Match template_levelpressure.break_levelpressure for the supported level gaps.
+func (a *actor) scaledBreakPower() float64 {
+	gap := max(0, a.result.Target.Level-a.build.Level)
+	scale := float64(float32(math.Pow(.96, float64(gap))))
+	return (max(0, a.def.BreakPower) + a.stats.BreakPower) * scale
+}
+
+// Round each contact, including exact half points, at game precision.
+func roundToughness(points float64) float64 {
+	return math.RoundToEven(float64(float32(points)))
+}
+
+func (a *actor) takeDamage(amount, toughness float64) {
+	target := a.result.Target
+	hpReset, breakStarted := target.Take(amount, toughness)
 	if hpReset {
 		a.event("hpReset", "木桩生命回满", 0)
 	}
-	if toughnessReset {
-		a.pursuitStacks = 0
-		a.event("toughnessReset", "木桩韧性回满", 0)
-		a.broadcast(combat.Signal{Kind: "toughnessReset", Slot: a.slot})
+	if !breakStarted {
+		return
 	}
+	a.toughnessEvent(combat.ToughnessBreak, "木桩破韧", dummy.BreakDurationMS)
+	// Both transitions precede ordinary ticks and actions at the same millisecond.
+	a.schedule(dummy.BreakDurationMS, 0, func() {
+		target.Broken = false
+		a.toughnessEvent(combat.ToughnessBreakEnd, "木桩起身", dummy.RecoveryMS)
+	})
+	a.schedule(dummy.BreakDurationMS+dummy.RecoveryMS, 0, func() {
+		target.Toughness = target.MaxToughness
+		a.pursuitStacks = 0
+		a.toughnessEvent(combat.ToughnessReset, "木桩韧性回满", 0)
+	})
 }
-func (a *actor) ApplyResource(key string) {
+
+func (a *actor) toughnessEvent(kind, name string, durationMS int) {
+	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: kind, Slot: a.slot,
+		Name: name, Target: "enemy", DurationMS: durationMS})
+	a.broadcast(combat.Signal{Kind: kind, Slot: a.slot})
+}
+
+func (a *actor) resource(key string) combat.Resource {
 	r, ok := a.def.Resources[key]
 	if !ok {
-		return
+		return combat.Resource{}
 	}
 	if !a.warned[key] && (r.EnergyGain == combat.Missing || r.ToughnessRatio == combat.Missing || a.def.BreakPower == combat.Missing && r.ToughnessRatio > 0) {
 		a.result.Warnings = append(a.result.Warnings, fmt.Sprintf("%s 的 %s 回能或削韧资料不全，缺失项按 0 计算", a.def.Name, key))
 		a.warned[key] = true
 	}
-	a.gainEnergy(max(0, r.EnergyGain))
-	breakPower := max(0, a.def.BreakPower) + a.stats.BreakPower
-	if r.ToughnessRatio > 0 && breakPower > 0 {
-		scale := math.Pow(0.96, float64(max(0, a.result.Target.Level-a.build.Level)))
-		a.applyDamage(0, breakPower*r.ToughnessRatio*scale, false)
+	return r
+}
+
+func (a *actor) ApplyResource(key string) {
+	r := a.resource(key)
+	a.recoverOnHit(r.EnergyGain)
+	if points := a.resourceToughness(r); points > 0 {
+		a.takeDamage(0, points)
 	}
+}
+
+func (a *actor) resourceToughness(r combat.Resource) float64 {
+	if r.ToughnessRatio <= 0 || a.result.Target.Toughness == 0 {
+		return 0
+	}
+	element := r.Element
+	if element == "" {
+		element = a.def.Element
+	}
+	action := a.resolvingAction
+	if r.Untagged {
+		action = ""
+	} else if r.Action != "" {
+		action = r.Action
+	}
+	power := a.scaledBreakPower() * a.toughnessFactor(false, element, action)
+	hits := float64(max(1, r.Hits))
+	return hits * roundToughness(power*r.ToughnessRatio/hits)
 }

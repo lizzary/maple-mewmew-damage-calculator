@@ -35,7 +35,8 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 				return
 			}
 			ctx.Heal(combat.Heal{Name: "风暴音域", Action: combat.Kibo, Amount: combat.Missing})
-			ctx.RestoreTeamEnergy("wind", c.energyPerTick)
+			// 500370000 直接回复每名风属性队员，不受增幅，也不向其他队员转发。
+			ctx.RestoreFixedTeamEnergy("wind", c.energyPerTick)
 			if tick == songTicks {
 				ctx.Heal(combat.Heal{Name: "风暴音域·结束", Action: combat.Kibo, Amount: combat.Missing})
 			}

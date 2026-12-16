@@ -63,8 +63,17 @@ var Definition = combat.Character{
 	Ascensions: ascensions,
 	ID:         "misha", Name: "米砂", Role: "赋予", Element: "wood", Elements: []string{"wood", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
+	// 公测 3217420，10700201–04、10、12、13。快速重击与普通重击同为 107002224 七击。
 	Resources: map[string]combat.Resource{
-		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "heavy": {EnergyGain: 3.22, ToughnessRatio: .7994}, "e": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing}, "q": {ToughnessRatio: 1.8}, "exit": {},
+		"light1": {EnergyGain: 2 * .17, ToughnessRatio: 2 * .0416, Hits: 2},
+		"light2": {EnergyGain: 4 * .7799, ToughnessRatio: 4 * .1937, Hits: 4},
+		"light3": {EnergyGain: 11 * .2599, ToughnessRatio: 11 * .0659, Hits: 11},
+		"light4": {EnergyGain: 9 * .36, ToughnessRatio: 9 * .0888, Hits: 9},
+		"heavy":  {EnergyGain: 3.22, ToughnessRatio: .7994, Hits: 7},
+		// 浮茵 107002252 六发及各自子弹共十二击，另有 107002253 直击六次。
+		"e":    {EnergyGain: 18 * .27, ToughnessRatio: 18 * .0666, Hits: 18},
+		"q":    {ToughnessRatio: 1.8, Hits: 5},
+		"exit": {},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

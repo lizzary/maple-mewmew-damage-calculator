@@ -23,7 +23,8 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	ctx.After(ripenMS, func(ctx combat.Context) {
 		recipient := ctx.ActiveMember()
 		for range seeds {
-			recipient.RestoreEnergy(c.energyPerSeed)
+			// 500421002 只给拾取者固定回复，不受其回能增幅影响。
+			recipient.RestoreFixedEnergy(c.energyPerSeed)
 			ctx.Heal(combat.Heal{Name: "播种季节", Action: combat.Kibo, TargetSlot: recipient.Slot(), Amount: combat.Missing})
 		}
 	})

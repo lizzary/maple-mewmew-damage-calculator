@@ -6,6 +6,8 @@ import (
 	"maple/combat"
 )
 
+const entryArrows = 5
+
 type card struct {
 	tuning, critStacks      int
 	levels                  map[string]int
@@ -19,8 +21,13 @@ func (c *card) ratio(table string, action combat.Action) float64 {
 
 // 露米随西芙莉雅在场。资料只有每轮射击的倍率，暂按每两秒一次，重新入场从头计时。
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind == "movingShot" && sig.Slot == ctx.Slot() && sig.Action == combat.Light && !sig.Kibo && sig.Count > 0 && c.tuning >= 2 && ctx.Active() {
-		c.whisper(ctx, sig.Count)
+	if sig.Kind == "movingShot" && sig.Slot == ctx.Slot() && sig.Action == combat.Light && !sig.Kibo && sig.Count > 0 && ctx.Active() {
+		for range sig.Count {
+			ctx.ApplyResource("movingShot")
+		}
+		if c.tuning >= 2 {
+			c.whisper(ctx, sig.Count)
+		}
 	}
 	if sig.Kind != "equip" && sig.Kind != "switch" {
 		return
@@ -70,9 +77,10 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.whisper(ctx, lightArrows[stage])
 		}}, nil
 	case combat.Heavy:
-		return combat.Plan{Name: "疾风之箭·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "疾风之箭·重击", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "疾风之箭·重击", Ratio: c.ratio("heavy", action)})
+			ctx.ApplyResource("heavy")
 			if c.tuning >= 6 {
 				if !ctx.HasBuff("xifuliya.crit") {
 					c.critStacks = 0
@@ -97,29 +105,37 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				}
 			}
 			ctx.Hit(combat.Hit{Name: "露米·重击协同", Ratio: c.ratio("lumiHeavy", action)})
+			ctx.ApplyResource("lumiHeavy")
 		}}, nil
 	case combat.E:
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("穿流之舞冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "穿流之舞", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "穿流之舞", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			// 木段四次等倍率命中；第一击消耗木印记后，盛放可提升后续命中的超限强度。
 			wood := c.ratio("e", action)
 			ctx.Hit(combat.Hit{Name: "穿流之舞·木首击", Element: "wood", Ratio: wood / 4})
+			ctx.ApplyResource("eWood")
 			ctx.Burst("wood", ctx.ConsumeMarks("wood", 1))
 			ctx.Hit(combat.Hit{Name: "穿流之舞·木后续", Element: "wood", Ratio: wood * 3 / 4})
+			for range 3 {
+				ctx.ApplyResource("eWood")
+			}
 			ctx.Hit(combat.Hit{Name: "穿流之舞·风", Ratio: c.ratio("eWind", action)})
+			ctx.ApplyResource("eWind")
 			if c.tuning >= 1 {
 				ctx.AddMarks("wind", 1)
 			}
 			ctx.Hit(combat.Hit{Name: "露米·星鸣协同", Ratio: c.ratio("lumiE", action)})
+			ctx.ApplyResource("lumiE")
 			ctx.SetCooldown("e", 18000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "烈风回旋曲", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "烈风回旋曲", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "烈风回旋曲", Ratio: c.ratio("q", action)})
+			ctx.ApplyResource("q")
 			wind := ctx.ConsumeMarks("wind", 2)
 			ctx.BurstOnce("wind", wind)
 			if c.tuning >= 4 && wind > 0 {
@@ -134,8 +150,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			return combat.Plan{}, nil
 		}
 		return combat.Plan{Name: "余音之痕", DurationMS: 1000, Apply: func(ctx combat.Context) {
-			// 箭矢和地面范围均命中木桩，两个原生伤害段合并。
-			ctx.Hit(combat.Hit{Name: "余音之痕", Ratio: c.ratio("entry", action) + c.ratio("entryGround", action)})
+			// 10700121 的 209/210 均为单箭倍率。沿用固定目标全中，合并为一次伤害。
+			ctx.Hit(combat.Hit{Name: "余音之痕", Ratio: entryArrows * (c.ratio("entry", action) + c.ratio("entryGround", action))})
 			ctx.AddMarks("wood", 1)
 			ctx.SetCooldown("entry", 24000)
 		}}, nil

@@ -27,7 +27,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage%3 + 1
 		name := fmt.Sprintf("涟漪之舞·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
 			c.stage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 3})
 		}}, nil
@@ -95,8 +95,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.stage = 0
 			ctx.SetCooldown("exit", 24000)
 			ctx.Buff(combat.Buff{Key: "luluka.vitality", Name: "活力之灵", Target: "team", DurationMS: 12000})
-			for tick := 1; tick <= 6; tick++ {
-				ctx.After(tick*2000, func(ctx combat.Context) {
+			// 活力之灵 48006601 按 60 帧/秒折算六次治疗，回能对象取治疗时的主控。
+			for _, frame := range [...]int{13, 125, 245, 370, 485, 605} {
+				ctx.After((frame*1000+30)/60, func(ctx combat.Context) {
 					ctx.Log("活力之灵·全队治疗")
 					ctx.Heal(combat.Heal{Name: "活力之灵", Action: action, Amount: ctx.MaxHP() * c.ratio("exit", action)})
 					if c.tuning >= 2 {

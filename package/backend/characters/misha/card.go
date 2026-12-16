@@ -79,7 +79,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage%4 + 1
 		name := fmt.Sprintf("轻语·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 500, Healing: stage == 3, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Healing: stage == 3, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 4})
 			c.stage = stage
 			if stage == 3 {

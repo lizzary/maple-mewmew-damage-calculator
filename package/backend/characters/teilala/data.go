@@ -63,13 +63,21 @@ var Definition = combat.Character{
 	ID:         "teilala", Name: "忒拉拉", Role: "猛攻", Element: "fire", Elements: []string{"fire", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		"heavy": {EnergyGain: .43 * 5, ToughnessRatio: .5415},
-		// 满持续派生重击的左右轨道存在重叠，未确认整招的实际回能和削韧。
-		"derivedHeavy": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		"e":            {EnergyGain: .31 * 9, ToughnessRatio: .6912},
-		"q":            {ToughnessRatio: .1296 * 9},
-		"entry":        {EnergyGain: .3499 * 9, ToughnessRatio: .783},
+		// 公测 10800101–05 的五段轻击共 25 次接触，整套削韧 184.09%。
+		"light1": {EnergyGain: 2 * .28, ToughnessRatio: 2 * .0708, Hits: 2},
+		"light2": {EnergyGain: 4 * .2599, ToughnessRatio: 4 * .0645, Hits: 4},
+		"light3": {EnergyGain: 7 * .2399, ToughnessRatio: 7 * .0595, Hits: 7},
+		"light4": {EnergyGain: 8 * .25, ToughnessRatio: 8 * .0625, Hits: 8},
+		"light5": {EnergyGain: 4 * .5299, ToughnessRatio: 4 * .1312, Hits: 4},
+		"heavy":  {EnergyGain: 5 * .43, ToughnessRatio: 5 * .1083, Hits: 5},
+		// 10800110 满长按：连续戳刺 185/187 各六击，收尾 206 三击与 186 一击。
+		"derivedHeavy": {EnergyGain: 12 * .33, ToughnessRatio: 12 * .0833, Hits: 12},
+		"derivedEnd":   {EnergyGain: 4 * .56, ToughnessRatio: 4 * .1395, Hits: 4},
+		"e":            {EnergyGain: .31 * 9, ToughnessRatio: 9 * .0768, Hits: 9},
+		// 267 和 262 的有印、无印分支各自指向同一伤害元素 029 和 246，另有七次直接风伤。
+		"q":     {ToughnessRatio: .1296},
+		"qWind": {ToughnessRatio: .1296 * 8, Hits: 8, Element: "wind"},
+		"entry": {EnergyGain: .3499 * 9, ToughnessRatio: 9 * .087, Hits: 9},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

@@ -1,5 +1,5 @@
 // The sample team is the backend's phase 3 acceptance rotation (TestPhaseThreeKiboRotation):
-// 90 级涂山小玉、枫糖、莉莉 against a level 90 dummy; it deals 103,182.45 in 11 seconds.
+// 90 级涂山小玉、枫糖、莉莉 against a level 90 dummy; it deals 85,240.18 in 11 seconds.
 import { emptyTeam, newKibo } from './team.js';
 import { makeInput } from './sequence.js';
 

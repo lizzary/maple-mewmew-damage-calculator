@@ -71,7 +71,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}
 		stage := c.lightStage%5 + 1
 		name := fmt.Sprintf("哈库茵剑舞·轻击%d", stage)
-		p := combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500}
+		key := fmt.Sprintf("light%d", stage)
+		p := combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 500}
 		if c.tuning >= 1 && stage >= 4 {
 			p.During = &combat.Buff{Key: "moyin.poise", Name: "标记", Target: "self", Poise: 2}
 		}
@@ -79,7 +80,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.lightStage = stage
 			// 公测原生五段雷伤共 363%、风伤共 203%；分别按各段占比分配该等级的总倍率。
 			ctx.Hit(combat.Hit{Name: name + "·雷", Ratio: c.ratio("light", action) * lightThunder[stage-1] / 363})
+			ctx.ApplyResource(key)
 			ctx.Hit(combat.Hit{Name: name + "·风", Element: "wind", Ratio: c.ratio("lightWind", action) * lightWind[stage-1] / 203})
+			ctx.ApplyResource(key + "Wind")
 			if stage == 4 && ctx.HasBuff("moyin.brilliance") {
 				ctx.Burst("thunder", ctx.ConsumeMarks("thunder", 1))
 			}

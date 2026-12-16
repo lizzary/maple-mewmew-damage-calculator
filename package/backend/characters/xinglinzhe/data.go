@@ -71,17 +71,18 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		"light1": {EnergyGain: .67, ToughnessRatio: .1666},
-		"light2": {EnergyGain: 4 * .33, ToughnessRatio: 4 * .0812},
-		"light3": {EnergyGain: 6 * .27, ToughnessRatio: 6 * .0666},
-		"light4": {EnergyGain: 4 * .3799, ToughnessRatio: 4 * .0937},
-		"light5": {EnergyGain: 5 * .2099, ToughnessRatio: 5 * .0533},
-		"heavy":  {EnergyGain: 3 * .61, ToughnessRatio: .4581},
+		"light2": {EnergyGain: 4 * .33, ToughnessRatio: 4 * .0812, Hits: 4},
+		"light3": {EnergyGain: 6 * .27, ToughnessRatio: 6 * .0666, Hits: 6},
+		"light4": {EnergyGain: 4 * .3799, ToughnessRatio: 4 * .0937, Hits: 4},
+		"light5": {EnergyGain: 5 * .2099, ToughnessRatio: 5 * .0533, Hits: 5},
+		"heavy":  {EnergyGain: 3 * .61, ToughnessRatio: 3 * .1527, Hits: 3},
 		// 两种九连击的公测总倍率分别为 14%×9 和 15%×9，按满命中累加原生回能和削韧。
-		"derivedHeavy": {EnergyGain: 9 * .2199, ToughnessRatio: 9 * .0555},
-		"e":            {EnergyGain: 9 * .2, ToughnessRatio: 9 * .05},
-		"thrust":       {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		"q":            {EnergyGain: 0, ToughnessRatio: 1.2498},
-		"exit":         {},
+		"derivedHeavy": {EnergyGain: 9 * .2199, ToughnessRatio: 9 * .0555, Hits: 9},
+		"e":            {EnergyGain: 9 * .2, ToughnessRatio: 9 * .05, Hits: 9},
+		// 199001075 属于 19900101 的突刺分支，两种起手均衔接这一击，不并入普通第二段。
+		"thrust": {EnergyGain: .73, ToughnessRatio: .1833},
+		"q":      {ToughnessRatio: 6 * .2083, Hits: 6},
+		"exit":   {},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels, random: rand.New(rand.NewPCG(199001, 199002))}

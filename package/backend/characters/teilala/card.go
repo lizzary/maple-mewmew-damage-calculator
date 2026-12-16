@@ -39,9 +39,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage%5 + 1
 		name := fmt.Sprintf("狼行焰影·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: 500, ResourceKey: fmt.Sprintf("light%d", stage), Apply: func(ctx combat.Context) {
 			c.stage = stage
-			// 原生左右手命中组未能闭合整套倍率，轻击五段均分。
+			// 伤害沿用五段均分，回能和削韧分别取各段命中表。
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 5})
 			if stage == 5 && ctx.ConsumeMarks("fire", 1) > 0 {
 				ctx.Burst("fire", 1)
@@ -50,12 +50,14 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}}, nil
 	case combat.Heavy:
 		if ctx.Now() < c.empoweredUntil {
-			return combat.Plan{Name: "狼行焰影·派生重击", ResourceKey: "derivedHeavy", DurationMS: 1000, Healing: true, Apply: func(ctx combat.Context) {
+			return combat.Plan{Name: "狼行焰影·派生重击", ResourceKey: combat.ManualResource, DurationMS: 1000, Healing: true, Apply: func(ctx combat.Context) {
 				c.stage, c.empoweredUntil = 0, 0
 				// 长按默认打满整套，按项目统一动作时长结算。木桩轴中，逐击治疗合并记录。
 				ctx.Hit(combat.Hit{Name: "狼行焰影·派生重击", Ratio: c.ratio("derivedHeavy", action)})
+				ctx.ApplyResource("derivedHeavy")
+				ctx.ApplyResource("derivedEnd")
 				ctx.Log("派生重击·治疗自身")
-				// 未知命中段数，保留治疗触发和受益槽位。
+				// 保留现有治疗触发和受益槽位，名义治疗量仍按缺失处理。
 				ctx.Heal(combat.Heal{Name: "狼行焰影·派生重击", Action: action, TargetSlot: ctx.Slot(), Amount: combat.Missing})
 				ctx.Burst("fire", ctx.ConsumeMarks("fire", 1))
 				if c.tuning >= 4 {
@@ -84,10 +86,12 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 16000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "灼焰烈舞", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "灼焰烈舞", DurationMS: 1000, ResourceKey: combat.ManualResource, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "灼焰烈舞·火", Ratio: c.ratio("q", action)})
+			ctx.ApplyResource("q")
 			ctx.Hit(combat.Hit{Name: "灼焰烈舞·风", Element: "wind", Ratio: c.ratio("qWind", action)})
+			ctx.ApplyResource("qWind")
 			for _, element := range []string{"fire", "wind"} {
 				ctx.BurstOnce(element, ctx.ConsumeMarks(element, 2))
 			}

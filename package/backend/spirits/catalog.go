@@ -12,6 +12,7 @@ import (
 	"maple/spirits/chargetime"
 	"maple/spirits/climbingcub"
 	"maple/spirits/companionship"
+	"maple/spirits/courtyardrain"
 	"maple/spirits/deepclean"
 	"maple/spirits/desserttime"
 	"maple/spirits/dreamvows"
@@ -42,6 +43,7 @@ import (
 	"maple/spirits/origami"
 	"maple/spirits/painless"
 	"maple/spirits/prankprelude"
+	"maple/spirits/shadowslayer"
 	"maple/spirits/sleeptight"
 	"maple/spirits/spiritcall"
 	"maple/spirits/springletter"
@@ -55,6 +57,7 @@ import (
 	"maple/spirits/whogoesthere"
 	"maple/spirits/wildflight"
 	"maple/spirits/windwish"
+	"maple/spirits/wonderbazaar"
 	"maple/spirits/wovenwarmth"
 	"maple/spirits/wreckingking"
 )
@@ -70,6 +73,7 @@ func Catalog() map[string]combat.Gear {
 		chargetime.Definition,
 		climbingcub.Definition,
 		companionship.Definition,
+		courtyardrain.Definition,
 		deepclean.Definition,
 		desserttime.Definition,
 		dreamvows.Definition,
@@ -100,6 +104,7 @@ func Catalog() map[string]combat.Gear {
 		origami.Definition,
 		painless.Definition,
 		prankprelude.Definition,
+		shadowslayer.Definition,
 		sleeptight.Definition,
 		spiritcall.Definition,
 		springletter.Definition,
@@ -113,6 +118,7 @@ func Catalog() map[string]combat.Gear {
 		whogoesthere.Definition,
 		wildflight.Definition,
 		windwish.Definition,
+		wonderbazaar.Definition,
 		wovenwarmth.Definition,
 		wreckingking.Definition,
 	}

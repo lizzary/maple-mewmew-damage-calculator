@@ -68,12 +68,17 @@ var Definition = combat.Character{
 	ID:         "lily", Name: "莉莉", Role: "增幅", Element: "wind", Elements: []string{"wind"},
 	Levels: levels, Skills: skills,
 	BreakPower: 375,
+	// 公测 3217420，10200101–05、10、12、13 同目标命中数。骑士加护只施加守护。
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: 0.6297, ToughnessRatio: 0.1581}, "light2": {EnergyGain: 1.12, ToughnessRatio: 0.2748},
-		"light3": {EnergyGain: 1.3194, ToughnessRatio: 0.333}, "light4": {EnergyGain: 1.4, ToughnessRatio: 0.35},
-		"light5": {EnergyGain: 2.75, ToughnessRatio: 0.683}, "heavy": {EnergyGain: 2.45, ToughnessRatio: 0.6165},
-		"e": {EnergyGain: 3.10, ToughnessRatio: 0.775}, "q": {EnergyGain: 0, ToughnessRatio: 2.2992},
-		"exit": {EnergyGain: 0, ToughnessRatio: 0},
+		"light1": {EnergyGain: .6297, ToughnessRatio: .1581, Hits: 3},
+		"light2": {EnergyGain: 1.12, ToughnessRatio: .2748, Hits: 4},
+		"light3": {EnergyGain: 1.3194, ToughnessRatio: .333, Hits: 6},
+		"light4": {EnergyGain: 1.4, ToughnessRatio: .35, Hits: 5},
+		"light5": {EnergyGain: 2.75, ToughnessRatio: .683, Hits: 5},
+		"heavy":  {EnergyGain: 2.45, ToughnessRatio: .6165, Hits: 5},
+		"e":      {EnergyGain: 3.10, ToughnessRatio: .775, Hits: 5},
+		"q":      {ToughnessRatio: 2.2992, Hits: 12},
+		"exit":   {},
 	},
 	New: func(build combat.Build) combat.Card {
 		return &card{tuning: build.Tuning, skillLevels: ascensions[build.Ascension].SkillLevels}

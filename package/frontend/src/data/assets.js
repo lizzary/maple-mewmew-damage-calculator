@@ -8,6 +8,7 @@ const HERO = {
   misha: 107002, abi: 107003, luluka: 108002, moyin: 109001, xiaer: 109002, falanta: 111001,
   jisebeilu: 112001, hanyouyou: 101003, pengpeng: 101007, xifuliya: 107001, teilala: 108001,
   midi: 108003, katalu: 108005, ainisi: 112002, xinglinzhe: 199001, nuonuo: 199003,
+  yuanqiandai: 104001,
 };
 
 const PET = {

@@ -1,14 +1,13 @@
 // Team files: the working team and its rotation as a JSON file, to keep elsewhere or to
 // hand to someone else. A file is read back like every saved team: through `loadTeam`,
 // exactly as written, or not at all.
+import { version as projectVersion } from '../../package.json';
 import { t } from '../i18n/index.js';
 import { loadTeam } from './team.js';
 import * as Seq from './sequence.js';
 
-/** Marks a team file. Raise VERSION whenever the team or rotation format changes, so older files stop loading. */
 const FORMAT = 'maple-mewmew/team';
-// 2: members carry their tuning, spirits their stars, kibo their innate and flash factors.
-const VERSION = 2;
+const VERSION = `v${projectVersion}`;
 /** A team file holds a few kilobytes; anything far larger is something else. */
 const MAX_BYTES = 256 * 1024;
 
@@ -41,7 +40,9 @@ export async function readTeamFile(file) {
  * dropped, or holding an input the editor cannot make.
  */
 export function loadTeamFile(data, catalog) {
-  if (data?.version !== VERSION || !Array.isArray(data.sequence)) return null;
+  // Early v0.2.1 builds wrote the same team and rotation with the numeric label 3.
+  const version = data?.version === 3 ? 'v0.2.1' : data?.version;
+  if (version !== VERSION || !Array.isArray(data.sequence)) return null;
   const team = loadTeam(data.team, catalog);
   const sequence = Seq.fromSaved(data.sequence);
   // Every input has to come back: a rotation missing one would compute something else.

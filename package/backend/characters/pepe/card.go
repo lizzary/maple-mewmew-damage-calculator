@@ -52,14 +52,17 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		// 一次重击输入结算四段连招中的一段，保留轻击连段。每段内的接触合并至动作末尾。
 		stage := c.heavyStage%4 + 1
 		name := fmt.Sprintf("佩式拳掌·强化重击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 1000, ResourceKey: fmt.Sprintf("empowered%d", stage), Apply: func(ctx combat.Context) {
+		key := fmt.Sprintf("empowered%d", stage)
+		return combat.Plan{Name: name, DurationMS: 1000, ResourceKey: combat.ManualResource, Apply: func(ctx combat.Context) {
 			c.heavyStage = stage
 			factor := 1.0
 			if c.tuning >= 6 {
 				factor = 1.35
 			}
 			ctx.Hit(combat.Hit{Name: name + "·地", Ratio: c.ratio(fmt.Sprintf("heavyEarth%d", stage), a) * earthFactor(ctx, .2) * factor})
+			ctx.ApplyResource(key)
 			ctx.Hit(combat.Hit{Name: name + "·光", Element: "light", Ratio: c.ratio(fmt.Sprintf("heavyLight%d", stage), a) * factor})
+			ctx.ApplyResource(key + "Light")
 			if !ctx.HasBuff("pepe.penetration") {
 				c.penetrationStacks = 0
 			}
@@ -73,11 +76,23 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		} else if ctx.Cooldown("e") > 0 {
 			return combat.Plan{}, fmt.Errorf("聚阴纳阳冷却还剩 %d ms", ctx.Cooldown("e"))
 		}
-		return combat.Plan{Name: name, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: 1000, ResourceKey: combat.ManualResource, Apply: func(ctx combat.Context) {
 			c.lightStage, c.heavyStage = 0, 0
 			ctx.Hit(combat.Hit{Name: name + "·地", Ratio: c.ratio(key, a) * earthFactor(ctx, bonus)})
+			ctx.ApplyResource(key)
+			// 17544716375480000 第 11 帧地伤后授印。17568965171470000 的弹体
+			// 先发射，按全中先结七击，208 帧光伤后授印，214/220/226 帧接续地光地。
+			if a == combat.E {
+				ctx.AddMarks("earth", 1)
+				ctx.ApplyResource("eTail")
+			}
 			ctx.Hit(combat.Hit{Name: name + "·光", Ratio: c.ratio(key+"Light", a), Element: "light"})
-			ctx.AddMarks("earth", 1)
+			ctx.ApplyResource(key + "Light")
+			if a == combat.Q {
+				ctx.AddMarks("earth", 1)
+				ctx.ApplyResource("qTail")
+				ctx.ApplyResource("qLight")
+			}
 			c.gatherQi(ctx)
 			if a == combat.E {
 				if c.tuning >= 1 {
@@ -91,9 +106,11 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "侠佩掌", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "侠佩掌", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "侠佩掌", Ratio: c.ratio("entry", a)})
+			ctx.ApplyResource("entry")
 			ctx.AddMarks("earth", 1)
+			ctx.ApplyResource("entryTail")
 			if c.tuning >= 2 {
 				c.gatherQi(ctx)
 				ctx.Buff(combat.Buff{Key: "pepe.pine", Name: "松心调气", Target: "self", CritRate: .20, DurationMS: 10000})

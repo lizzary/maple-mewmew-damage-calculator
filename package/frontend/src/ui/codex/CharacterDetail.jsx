@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { t } from '../../i18n/index.js';
 import { RANK_FIELDS, STAT_FIELDS, isMissing, skillLevelAt } from '../../data/catalog.js';
-import { characterSkillLabel, elementLabel, roleLabel, skillGroup, statLabel } from '../../data/labels.js';
+import { characterResourceLabel, characterSkillLabel, elementLabel, roleLabel, skillGroup, statLabel } from '../../data/labels.js';
 import { number, trim } from '../../data/format.js';
 import { LevelRuler } from '../kit/LevelRuler.jsx';
 import { Stepper } from '../kit/Stepper.jsx';
@@ -158,13 +158,15 @@ export function CharacterDetail({ character }) {
           <ValueTable
             columns={[
               { key: 'name', label: t('codex.resourceKey') },
+              { key: 'hits', label: t('glossary.resource.hits') },
               { key: 'energy', label: t('glossary.resource.energyGain') },
               { key: 'toughness', label: t('glossary.resource.toughnessRatio') },
             ]}
             rows={Object.entries(character.resources).map(([key, r]) => ({
               key,
               cells: {
-                name: characterSkillLabel(character.id, key),
+                name: <ResourceName character={character} resourceKey={key} element={r.element} />,
+                hits: number(r.hits ?? 1),
                 energy: isMissing(r.energyGain) ? t('common.missing') : trim(r.energyGain, 4),
                 toughness: isMissing(r.toughnessRatio) ? t('common.missing') : trim(r.toughnessRatio, 4),
               },
@@ -174,5 +176,21 @@ export function CharacterDetail({ character }) {
         </Section>
       )}
     </div>
+  );
+}
+
+/** An entry of the resource table; its element is named when it breaks toughness as another element. */
+function ResourceName({ character, resourceKey, element }) {
+  const other = element && element !== character.element;
+  return (
+    <span className={styles.resourceName}>
+      {characterResourceLabel(character.id, resourceKey)}
+      {other && (
+        <span className={styles.resourceElement} style={{ '--el-ink': `var(--el-${element}-ink)` }}>
+          <ElementIcon element={element} size={12} title={false} />
+          {elementLabel(element)}
+        </span>
+      )}
+    </span>
   );
 }

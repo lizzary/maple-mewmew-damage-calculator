@@ -179,7 +179,11 @@ export function buildReplay(result, { positions, catalog, indexMap }) {
     }
     if (points.some((p) => p.count > 0)) marks[element] = points;
   }
-  const targetSeries = frames.map((f) => ({ time: f.timeMs, hp: f.hp, toughness: f.toughness }));
+  // A result saved before breaks were timed has no `broken` in its frames: the dummy was
+  // broken throughout in the fixed mode and never otherwise.
+  const alwaysBroken = result.target?.toughnessMode === 'broken';
+  const brokenAt = (f) => f.broken ?? alwaysBroken;
+  const targetSeries = frames.map((f) => ({ time: f.timeMs, hp: f.hp, toughness: f.toughness, broken: brokenAt(f) }));
 
   return {
     duration,
@@ -198,11 +202,47 @@ export function buildReplay(result, { positions, catalog, indexMap }) {
     frameTimes,
     marks,
     targetSeries,
+    breaks: breakWindows(result.events, toPosition),
+    brokenAt,
     target: result.target,
     warnings: result.warnings ?? [],
     log: buildLog(result.events, toPosition, effects),
     toPosition,
   };
+}
+
+/**
+ * The times the dummy's finite toughness ran out: broken from `start` (toughnessBreak),
+ * standing up from `end` (toughnessBreakEnd) and back at full toughness at `recovered`
+ * (toughnessReset). A stage the rotation does not reach keeps the time the backend
+ * planned for it, past the end of the replay. `position` emptied the toughness.
+ */
+function breakWindows(events, toPosition) {
+  const windows = [];
+  let open = null;
+  for (const e of events) {
+    if (e.kind === 'toughnessBreak') {
+      open = { position: toPosition(e.slot), start: e.timeMs, end: e.timeMs + (e.durationMs ?? 0), recovered: null };
+      windows.push(open);
+    } else if (open && e.kind === 'toughnessBreakEnd') {
+      open.end = e.timeMs;
+      open.recovered = e.timeMs + (e.durationMs ?? 0);
+    } else if (open && e.kind === 'toughnessReset') {
+      open.recovered = e.timeMs;
+      open = null;
+    }
+  }
+  for (const w of windows) w.recovered ??= w.end;
+  return windows;
+}
+
+/** The break the dummy is in at time t, broken or standing up, or null. */
+export function breakAt(replay, t) {
+  for (const w of replay.breaks) {
+    if (t < w.start) return null;
+    if (t < w.recovered) return w;
+  }
+  return null;
 }
 
 /**
@@ -283,6 +323,7 @@ export function stateAt(replay, t, frameIndex = frameIndexAt(replay, t)) {
     active: replay.toPosition(frame.active),
     hp: frame.hp,
     toughness: frame.toughness,
+    broken: replay.brokenAt(frame),
     pursuit: frame.pursuit ?? 0,
     marks: frame.marks ?? {},
     enemyEffects: frame.enemy.map(effect).filter(Boolean),

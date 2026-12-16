@@ -62,10 +62,10 @@ func (c *card) bond(ctx combat.Context) {
 	}
 	ctx.Buff(b)
 	if c.tuning >= 4 {
-		// Refresh cancels the old series. The last completed second still pays out.
+		// 101010129 注入 101010216，首帧即触发 101010217，刷新时取消旧序列。
 		c.bondGeneration++
 		generation := c.bondGeneration
-		for ms := 1000; ms <= bondDurationMS; ms += 1000 {
+		for ms := 0; ms < bondDurationMS; ms += 1000 {
 			ctx.After(ms, func(ctx combat.Context) {
 				if generation == c.bondGeneration {
 					ctx.RestoreEnergy(3)
@@ -168,7 +168,7 @@ func (c *card) light(bonded, sameForm bool) combat.Plan {
 		stage = c.nextLight
 	}
 	name := fmt.Sprintf("%s第%d段", prefix, stage)
-	return combat.Plan{Name: name, DurationMS: 500, Apply: func(ctx combat.Context) {
+	return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("%s%d", table, stage), DurationMS: 500, Apply: func(ctx combat.Context) {
 		ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(table, combat.Light) / float64(count)})
 		c.previous, c.comboBonded, c.afterFinisher = combat.Light, bonded, stage == count
 		if stage == count {
@@ -187,7 +187,7 @@ func (c *card) heavy(bonded bool) combat.Plan {
 	if bonded {
 		table, name = "bondedHeavy", "画扇春·强化重击"
 	}
-	return combat.Plan{Name: name, DurationMS: 1000, Apply: func(ctx combat.Context) {
+	return combat.Plan{Name: name, ResourceKey: table, DurationMS: 1000, Apply: func(ctx combat.Context) {
 		ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(table, combat.Heavy)})
 		c.resetChain()
 		if !bonded {
@@ -206,7 +206,7 @@ func (c *card) special(bonded bool) combat.Plan {
 	if bonded {
 		table, name = "bondedSpecial", "画扇春·强化特殊重击"
 	}
-	return combat.Plan{Name: name, Action: combat.Heavy, DurationMS: 1000, Apply: func(ctx combat.Context) {
+	return combat.Plan{Name: name, Action: combat.Heavy, ResourceKey: table, DurationMS: 1000, Apply: func(ctx combat.Context) {
 		ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(table, combat.Heavy)})
 		limit := 1
 		if c.tuning >= 6 {

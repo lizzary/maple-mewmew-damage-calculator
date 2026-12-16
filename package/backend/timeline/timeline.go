@@ -10,13 +10,9 @@ import (
 )
 
 // MaxActions caps one rotation, switches and kibo inputs included.
-const MaxActions = 100
+const MaxActions = 300
 
-var (
-	errTooManyActions = fmt.Errorf("排轴最多 %d 个操作", MaxActions)
-	// actionLimit is MaxActions except in mechanism tests that need a longer clock.
-	actionLimit = MaxActions
-)
+var errTooManyActions = fmt.Errorf("排轴最多 %d 个操作", MaxActions)
 
 type Input struct {
 	Action combat.Action `json:"action"`
@@ -98,7 +94,8 @@ type actor struct {
 	kiboHP          float64 // fraction of the kibo's own max HP, independent of its missing base panel
 	stats           combat.Stats
 	card            combat.Card
-	resolvingAction combat.Action // set only while applying direct hits
+	resolvingAction combat.Action   // set only while applying direct hits
+	autoResource    combat.Resource // consumed by the plan's first direct hit
 	attachments     []combat.Attachment
 	cooldowns       map[string]int
 	cooldownFrom    map[string]int // when the current cooldown window started, for replay
@@ -124,7 +121,7 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 	if len(req.Team) < 1 || len(req.Team) > 3 {
 		return nil, fmt.Errorf("队伍需要 1 至 3 个角色")
 	}
-	if len(req.Actions) > actionLimit {
+	if len(req.Actions) > MaxActions {
 		return nil, errTooManyActions
 	}
 	if req.WeatherMS < 0 {
@@ -154,7 +151,13 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		d := registry.Characters[b.ID]
 		stats := d.Levels[b.Level]
 		a := &actor{simulation: s, slot: i + 1, build: b, def: d, stats: stats, card: card, attachments: gear,
-			cooldowns: map[string]int{}, cooldownFrom: map[string]int{}, warned: map[string]bool{}, energy: 100}
+			cooldowns: map[string]int{}, cooldownFrom: map[string]int{}, warned: map[string]bool{}, energy: maxEnergy}
+		if b.InitialEnergy != nil {
+			if v := *b.InitialEnergy; !(v >= 0 && v <= maxEnergy) {
+				return nil, &TeamError{i + 1, fmt.Errorf("初始星决能量应为 0 至 %d", maxEnergy)}
+			}
+			a.energy = *b.InitialEnergy
+		}
 		a.attachments = append(a.attachments, item.SetBonuses(registry.Items, b.Items)...)
 		if b.Kibo != nil {
 			a.kiboHP = 1
@@ -278,6 +281,7 @@ func (s *simulation) step(input Input) error {
 	}
 	if !s.started {
 		s.started = true
+		s.schedule(energyTickMS, 1, s.regenerateEnergy)
 		s.broadcast(combat.Signal{Kind: "battleStart", Slot: a.slot})
 		if s.weatherMS > 0 {
 			s.broadcast(combat.Signal{Kind: "weatherStart"})
@@ -314,8 +318,8 @@ func (s *simulation) step(input Input) error {
 	}
 }
 func (a *actor) perform(action combat.Action) error {
-	if action == combat.Q && a.energy < 100 {
-		return fmt.Errorf("星决能量不足（%g/100）", a.energy)
+	if action == combat.Q && a.energy < maxEnergy {
+		return fmt.Errorf("星决能量不足（%g/%d）", a.energy, maxEnergy)
 	}
 	p, err := a.card.Plan(a, action)
 	if err != nil {
@@ -325,15 +329,16 @@ func (a *actor) perform(action combat.Action) error {
 		return nil
 	}
 	start := a.now
+	// Spend only after Plan succeeds, before any recovery during the cast.
+	if action == combat.Q {
+		a.energy -= maxEnergy
+	}
 	if p.During != nil && p.DurationMS > 0 {
 		b := *p.During
 		b.DurationMS = p.DurationMS
 		a.Buff(b)
 	}
 	a.advance(a.now + p.DurationMS)
-	if action == combat.Q {
-		a.energy -= 100
-	}
 	if p.Name != "" {
 		a.event("action", p.Name, 0)
 	}
@@ -348,19 +353,22 @@ func (a *actor) perform(action combat.Action) error {
 			a.broadcast(combat.Signal{Kind: "healingCast", Slot: a.slot, Action: actual, Name: p.Name})
 		}
 	}
+	// Read energy and toughness modifiers at impact, before on-hit effects.
+	if p.Name != "" && p.ResourceKey != combat.ManualResource {
+		key := p.ResourceKey
+		if key == "" {
+			key = string(action)
+		}
+		a.autoResource = a.resource(key)
+	}
 	if p.Apply != nil {
 		p.Apply(a)
 	}
+	a.autoResource = combat.Resource{}
+	a.resolvingAction = ""
 	if p.Name == "" {
-		a.resolvingAction = ""
 		return nil
 	}
-	key := p.ResourceKey
-	if key == "" {
-		key = string(action)
-	}
-	a.ApplyResource(key)
-	a.resolvingAction = ""
 	a.broadcast(combat.Signal{Kind: "action", Slot: a.slot, Action: actual, Name: p.Name})
 	a.cast(action, actual, p.Name, start)
 	return nil
@@ -394,15 +402,13 @@ func (a *actor) resolveMissing() {
 		}
 	}
 }
-func (a *actor) ActiveMember() combat.Context       { return a.actors[a.active] }
-func (a *actor) TeamSize() int                      { return len(a.actors) }
-func (a *actor) Now() int                           { return a.now }
-func (a *actor) Slot() int                          { return a.slot }
-func (a *actor) Active() bool                       { return a.active+1 == a.slot }
-func (a *actor) MaxHP() float64                     { return a.stats.HP*(1+a.stats.HPBonus) + a.stats.HPFlat }
-func (a *actor) BaseHP() float64                    { return a.MaxHP() }
-func (a *actor) RestoreEnergy(points float64)       { a.gainEnergy(points) }
-func (a *actor) RestoreActiveEnergy(points float64) { a.actors[a.active].gainEnergy(points) }
+func (a *actor) ActiveMember() combat.Context { return a.actors[a.active] }
+func (a *actor) TeamSize() int                { return len(a.actors) }
+func (a *actor) Now() int                     { return a.now }
+func (a *actor) Slot() int                    { return a.slot }
+func (a *actor) Active() bool                 { return a.active+1 == a.slot }
+func (a *actor) MaxHP() float64               { return a.stats.HP*(1+a.stats.HPBonus) + a.stats.HPFlat }
+func (a *actor) BaseHP() float64              { return a.MaxHP() }
 func (a *actor) event(kind, name string, damage float64) {
 	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: kind, Slot: a.slot, Name: name, Damage: damage})
 }
@@ -439,33 +445,10 @@ func (a *actor) ReduceTeamSkillCooldown(ms int) {
 		}
 	}
 }
-func (a *actor) gainEnergy(points float64) {
-	if points > 0 {
-		recharge := a.stats.EnergyRecharge + 0.004*float64(a.Marks("wind"))
-		for _, effect := range a.buffs {
-			if !effect.KiboOnly && effect.applies(a) {
-				recharge += effect.EnergyRecharge
-			}
-		}
-		points *= 1 + recharge
-	}
-	a.addEnergy(points)
-}
-
-func (a *actor) addEnergy(points float64) {
-	a.energy = min(100, max(0, a.energy+points))
-}
-func (a *actor) RestoreTeamEnergy(element string, points float64) {
-	for _, member := range a.actors {
-		if element == "" || member.HasElement(element) {
-			member.gainEnergy(points)
-		}
-	}
-}
 func (a *actor) TargetState() combat.TargetState {
 	d := a.result.Target
 	t := combat.TargetState{HP: d.HP, MaxHP: d.MaxHP, Toughness: d.Toughness, MaxToughness: d.MaxToughness,
-		Broken: d.ToughnessMode == dummy.Broken, Boss: d.Boss, Attack: d.Attack, Defense: d.Defense}
+		Broken: d.Broken, Boss: d.Boss, Attack: d.Attack, Defense: d.Defense}
 	for _, e := range a.buffs {
 		if e.Target == "enemy" && e.applies(a) {
 			t.Attack += e.AttackFlat

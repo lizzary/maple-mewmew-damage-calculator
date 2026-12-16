@@ -142,7 +142,16 @@
   transition: width 0.18s var(--ease-out);
 }
 
+/* One height in every state, so a break never moves the dummy below. */
+.toughRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 17px;
+}
+
 .toughBar {
+  flex: 1;
   height: 5px;
   border-radius: 2px;
   background: rgb(69 55 43 / 0.1);
@@ -153,16 +162,35 @@
   display: block;
   height: 100%;
   background: var(--sky-400);
-  transition: width 0.18s var(--ease-out);
+  transition: width 0.18s var(--ease-out), background-color var(--t-base);
 }
 
-.brokenTag {
-  align-self: flex-start;
-  padding: 1px 8px;
+.broken .toughFill {
+  background: var(--bad);
+}
+
+.rising .toughFill {
+  background: var(--sky-300);
+}
+
+.toughTag {
+  flex: none;
+  padding: 0 7px;
   border-radius: var(--r-1);
+  font-size: var(--fs-11);
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.broken .toughTag {
   background: var(--bad);
   color: #fffaf2;
-  font-size: var(--fs-11);
+}
+
+.rising .toughTag {
+  background: var(--sky-100);
+  color: var(--sky-700);
 }
 
 .dummy {

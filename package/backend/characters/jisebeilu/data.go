@@ -67,23 +67,26 @@ var Definition = combat.Character{
 	ID:         "jisebeilu", Name: "姬瑟贝露", Role: "破坏", Element: "thunder", Elements: []string{"thunder", "dark"},
 	Levels: levels, Skills: skills, BreakPower: 770,
 	Resources: map[string]combat.Resource{
+		// 3217420 女仆的清扫五段普攻共 17 击。11200121 入场为 216、221、227 合计九击和 266 一击。
 		"light1": {EnergyGain: 1.83, ToughnessRatio: .4583},
-		"light2": {EnergyGain: 1.84, ToughnessRatio: .4582},
-		"light3": {EnergyGain: 3 * .6999, ToughnessRatio: 3 * .175},
-		"light4": {EnergyGain: 3 * .4, ToughnessRatio: .30},
-		"light5": {EnergyGain: 8 * .27, ToughnessRatio: 8 * .0677},
-		"heavy":  {EnergyGain: 5 * .6399, ToughnessRatio: .80},
-		// 满蓄二型：四次 30% 和一次 75%。引爆时结尾的削韧由 22.66% 变为 62.56%。
-		"heavy2":      {EnergyGain: 5 * .91, ToughnessRatio: 5 * .2266},
-		"heavy2Break": {ToughnessRatio: .6256 - .2266},
-		// 三型满蓄的九次 10%、40%、80% 加上两次 40% 闭合 290%。消耗一/两枚印记时替换结尾的削韧。
-		"heavy3":      {EnergyGain: 13 * .36, ToughnessRatio: 13 * .0903},
-		"heavy3Break": {ToughnessRatio: .3896 - .0903},
-		"e":           {EnergyGain: 6 * .4799, ToughnessRatio: 6 * .1194},
-		// 星决为三次 100%、三次 90% 和两次 245%；每消耗一枚印记以 122.93% 替换一发的 21.75% 削韧。
-		"q":      {ToughnessRatio: 8 * .2175},
-		"qBreak": {ToughnessRatio: 1.2293 - .2175},
-		"entry":  {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
+		"light2": {EnergyGain: 2 * .92, ToughnessRatio: 2 * .2291, Hits: 2},
+		"light3": {EnergyGain: 3 * .6999, ToughnessRatio: 3 * .175, Hits: 3},
+		"light4": {EnergyGain: 3 * .4, ToughnessRatio: 3 * .10, Hits: 3},
+		"light5": {EnergyGain: 8 * .27, ToughnessRatio: 8 * .0677, Hits: 8},
+		"heavy":  {EnergyGain: 5 * .6399, ToughnessRatio: 5 * .16, Hits: 5},
+		// 11200141 释放段逐击调用，无 301 标签。二型第三击 263 → 304，
+		// 三型末两击 196 → 270。只有 11200110 蓄力九击带 301。
+		"heavy2":       {EnergyGain: .91, ToughnessRatio: .2266, Untagged: true},
+		"heavy2Break":  {EnergyGain: .91, ToughnessRatio: .6256, Untagged: true},
+		"heavy3Charge": {EnergyGain: 9 * .36, ToughnessRatio: 9 * .0903, Hits: 9},
+		"heavy3":       {EnergyGain: .36, ToughnessRatio: .0903, Untagged: true},
+		"heavy3Break":  {EnergyGain: .36, ToughnessRatio: .3896, Untagged: true},
+		"e":            {EnergyGain: 6 * .4799, ToughnessRatio: 6 * .1194, Hits: 6},
+		// 11200113 的两个 245% 元素每消耗一枚印记替换一击（265 → 261）。
+		"qTriple": {ToughnessRatio: 3 * .2175, Hits: 3},
+		"q":       {ToughnessRatio: .2175},
+		"qBreak":  {ToughnessRatio: 1.2293},
+		"entry":   {EnergyGain: 10 * .40, ToughnessRatio: 10 * .0991, Hits: 10},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

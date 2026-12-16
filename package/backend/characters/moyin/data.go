@@ -65,16 +65,22 @@ var Definition = combat.Character{
 	ID:         "moyin", Name: "末音", Role: "猛攻", Element: "thunder", Elements: []string{"thunder", "wind"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: 0.54, ToughnessRatio: 0.1332},
-		"light2": {EnergyGain: 1.0396, ToughnessRatio: 0.258},
-		"light3": {EnergyGain: 2.1591, ToughnessRatio: 0.5409},
-		"light4": {EnergyGain: 2.1, ToughnessRatio: 0.5327},
-		"light5": {EnergyGain: 2.599, ToughnessRatio: 0.65},
-		"heavy":  {EnergyGain: 2.76, ToughnessRatio: 0.6915},
-		"e":      {EnergyGain: 1.32, ToughnessRatio: 0.3332},
-		"follow": {EnergyGain: 1.11, ToughnessRatio: 0.2748},
-		"q":      {EnergyGain: 0, ToughnessRatio: 1.9572},
-		"entry":  {EnergyGain: 3.5996, ToughnessRatio: 0.9},
+		// 公测 10900101–05 五段普攻分别按雷、风命中数分组，合计削韧 132.49% 和 78.99%。
+		"light1":     {EnergyGain: .27, ToughnessRatio: .0666},
+		"light1Wind": {EnergyGain: .27, ToughnessRatio: .0666, Element: "wind"},
+		"light2":     {EnergyGain: 3 * .2599, ToughnessRatio: 3 * .0645, Hits: 3},
+		"light2Wind": {EnergyGain: .2599, ToughnessRatio: .0645, Element: "wind"},
+		"light3":     {EnergyGain: 4 * .2399, ToughnessRatio: 4 * .0601, Hits: 4},
+		"light3Wind": {EnergyGain: 5 * .2399, ToughnessRatio: 5 * .0601, Hits: 5, Element: "wind"},
+		"light4":     {EnergyGain: 4 * .3, ToughnessRatio: 4 * .0761, Hits: 4},
+		"light4Wind": {EnergyGain: 3 * .3, ToughnessRatio: 3 * .0761, Hits: 3, Element: "wind"},
+		"light5":     {EnergyGain: 8 * .2599, ToughnessRatio: 8 * .065, Hits: 8},
+		"light5Wind": {EnergyGain: 2 * .2599, ToughnessRatio: 2 * .065, Hits: 2, Element: "wind"},
+		"heavy":      {EnergyGain: 3 * .92, ToughnessRatio: 3 * .2305, Hits: 3},
+		"e":          {EnergyGain: 4 * .33, ToughnessRatio: 4 * .0833, Hits: 4},
+		"follow":     {EnergyGain: 3 * .37, ToughnessRatio: 3 * .0916, Hits: 3, Action: combat.E}, // 109001302 两种追击均带 302。
+		"q":          {ToughnessRatio: 12 * .1631, Hits: 12},
+		"entry":      {EnergyGain: 4 * .8999, ToughnessRatio: 4 * .225, Hits: 4},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

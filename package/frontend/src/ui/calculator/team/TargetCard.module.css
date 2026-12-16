@@ -68,6 +68,11 @@
   color: var(--bad);
 }
 
+/* A stat the dummy has in place of its level's. */
+.own {
+  color: var(--maple-700);
+}
+
 .modes {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -84,17 +89,154 @@
   justify-self: start;
 }
 
+/* ---- the section with the level and the dummy's own stats */
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -2px -6px -4px;
+  padding: 6px;
+  border-radius: var(--r-2);
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.toggle:hover {
+  background: var(--paper-3);
+  color: var(--ink-1);
+}
+
+.toggleOpen {
+  color: var(--ink-1);
+}
+
+.toggleText {
+  flex: 1;
+  text-align: left;
+}
+
+.chevron {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform var(--t-base) var(--ease-out);
+}
+
+.toggleOpen .chevron {
+  transform: rotate(180deg);
+}
+
+/* Closed, the section is zero rows high and takes back the card's gap above it. */
+.custom {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -10px;
+  transition: grid-template-rows var(--t-slow) var(--ease-out), margin-top var(--t-slow) var(--ease-out);
+}
+
+.custom.open {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+}
+
+.clip {
+  min-height: 0;
+  overflow: hidden;
+  /* Room for focus rings at the sides. */
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.customBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 0 2px;
+  border-top: 1px dashed var(--line-2);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity var(--t-base), transform var(--t-slow) var(--ease-out);
+}
+
+.open .customBody {
+  opacity: 1;
+  transform: none;
+}
+
+.levelBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statFields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+.field > :nth-child(2) {
+  justify-self: start;
+}
+
+.fieldLabel {
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+  transition: color var(--t-fast);
+}
+
+.number {
+  width: 100%;
+}
+
+.ownField .fieldLabel {
+  color: var(--maple-700);
+}
+
+.ownField .number:not(:focus-within) {
+  background: var(--maple-50);
+  box-shadow: inset 0 0 0 1px var(--maple-200);
+  color: var(--maple-700);
+}
+
+.reset {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+/* ---- one wide row, with the section opening below it */
+
 .wide {
   display: grid;
-  grid-template-columns: minmax(200px, 0.9fr) minmax(220px, 1.2fr) auto;
+  grid-template-columns: minmax(200px, 1fr) auto auto;
   grid-template-areas:
-    'head ruler modes'
-    'stats ruler modes';
+    'head modes toggle'
+    'stats modes toggle'
+    'custom custom custom';
   align-items: center;
   gap: 6px 24px;
 }
 
 .wide .head { grid-area: head; }
 .wide .stats { grid-area: stats; }
-.wide .ruler { grid-area: ruler; }
 .wide .modes { grid-area: modes; }
+.wide .toggle { grid-area: toggle; margin: 0; padding: 6px 10px; }
+.wide .custom { grid-area: custom; margin-top: -6px; }
+.wide .custom.open { margin-top: 6px; }
+
+.wide .customBody {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 12px 32px;
+}

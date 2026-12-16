@@ -2,10 +2,11 @@ import { loadTeam } from '../team.js';
 import { fromSaved } from '../sequence.js';
 import { buildRequest, hashKey, requestKey } from '../requests.js';
 import { migrate as toV020 } from './v0.2.0.js';
+import { migrate as toV021 } from './v0.2.1.js';
 
 // Append one step per change of stored format. Each script receives the preceding
 // version's {team, sequence}. Releases without a format change need no step.
-const versions = [{ version: 'v0.1.1' }, { version: 'v0.2.0', migrate: toV020 }];
+const versions = [{ version: 'v0.1.1' }, { version: 'v0.2.0', migrate: toV020 }, { version: 'v0.2.1', migrate: toV021 }];
 export const TEAM_VERSION = versions.at(-1).version;
 
 /** Migrate a private copy; never write back an intermediate or partially loadable team. */

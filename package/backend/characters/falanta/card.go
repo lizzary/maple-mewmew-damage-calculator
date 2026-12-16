@@ -30,13 +30,18 @@ func markType(ctx combat.Context, count int) string {
 	return ""
 }
 
-func (c *card) spend(ctx combat.Context, el string, count int) {
+// 分支跟随命中时可实际消耗的印记；施放途中队友也可能提供印记。
+func spend(ctx combat.Context, key string, count int) bool {
+	el := markType(ctx, count)
 	if el == "" {
-		return
+		ctx.ApplyResource(key)
+		return false
 	}
 	spent := ctx.ConsumeMarks(el, count)
+	ctx.ApplyResource(key + "Break")
 	ctx.BurstOnce(el, spent)
 	ctx.Pursuit(spent)
+	return true
 }
 
 func (c *card) wings(ctx combat.Context) {
@@ -56,6 +61,34 @@ func (c *card) guarantee(ctx combat.Context) {
 	if c.tuning >= 1 {
 		c.guaranteed = 6
 		ctx.Buff(combat.Buff{Key: "falanta.guarantee", Name: "风起，羽翼展开", Target: "self", DurationMS: 20000})
+	}
+}
+
+func (c *card) chaseResource(ctx combat.Context, key string, stage int) {
+	// 111001501 在追击二段第四击检查印记；504 在三段首击检查。
+	// 336→337 的引爆标记还决定三段随后三击使用哪条轨道。
+	if stage == 3 {
+		if spend(ctx, key, 1) {
+			key += "Break"
+		}
+	} else {
+		ctx.ApplyResource(key)
+	}
+	// 111001560→561→562→563，首击命中后获得护盾，再加成余下的命中。
+	if c.tuning >= 2 && ctx.Now() >= c.nextShield {
+		c.nextShield = ctx.Now() + 10000
+		ctx.Buff(combat.Buff{Key: "falanta.shield", Name: "孤鹰穿越峡谷", Target: "self", Shield: .10 * ctx.MaxHP(), BreakEfficiency: .20})
+	}
+	switch stage {
+	case 1:
+		ctx.ApplyResource("chase1Tail")
+	case 2:
+		ctx.ApplyResource(key)
+		ctx.ApplyResource(key)
+		spend(ctx, key, 1)
+		ctx.ApplyResource("chase2Tail")
+	case 3:
+		ctx.ApplyResource(key + "Tail")
 	}
 }
 
@@ -86,25 +119,15 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if guaranteed || c.chaseStage != 0 && ctx.Now() < c.chaseUntil {
 			stage := max(1, c.chaseStage)
 			key := fmt.Sprintf("chase%d", stage)
-			resource := key
-			if stage >= 2 && markType(ctx, 1) != "" {
-				resource += "Break"
-			}
 			name := fmt.Sprintf("疾风投羽·追击%d", stage)
-			return combat.Plan{Name: name, ResourceKey: resource, DurationMS: 500, Apply: func(ctx combat.Context) {
+			return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 500, Apply: func(ctx combat.Context) {
 				c.wings(ctx)
 				ratio := c.ratio(key, action)
 				if c.tuning >= 1 {
 					ratio *= 1.20
 				}
 				ctx.Hit(combat.Hit{Name: name, Ratio: ratio})
-				if c.tuning >= 2 && ctx.Now() >= c.nextShield {
-					c.nextShield = ctx.Now() + 10000
-					ctx.Buff(combat.Buff{Key: "falanta.shield", Name: "孤鹰穿越峡谷", Target: "self", Shield: .10 * ctx.MaxHP(), BreakEfficiency: .20})
-				}
-				if stage >= 2 {
-					c.spend(ctx, markType(ctx, 1), 1)
-				}
+				c.chaseResource(ctx, key, stage)
 				if stage == 3 {
 					c.chaseStage = 0
 					// 111001554 只在追击第三段扣除一层，非每一击都扣。
@@ -149,22 +172,20 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 18000)
 		}}, nil
 	case combat.Q:
-		el := markType(ctx, 2)
-		key := "q"
-		if el != "" {
-			key = "qBreak"
-		}
-		return combat.Plan{Name: "风暴再临", ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "风暴再临", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.chaseStage = 0, 0
 			ctx.Hit(combat.Hit{Name: "风暴再临", Ratio: c.ratio("q", action)})
 			if c.tuning >= 4 {
 				ctx.Buff(combat.Buff{Key: "falanta.blade", Name: "锋刃被风雕琢", Target: "enemy", Vulnerability: .15, DurationMS: 24000})
 			}
-			c.spend(ctx, markType(ctx, 2), 2)
-			c.guarantee(ctx)
-			if el != "" {
+			// 17199180309990001 第 211 帧启动 517，212 帧 332 消印引爆
+			// 后注入 577；第 221、228、235 帧的 312 已有破坏效率加成。
+			ctx.ApplyResource("q")
+			if spend(ctx, "qFifth", 2) {
 				ctx.Buff(combat.Buff{Key: "falanta.break", Name: "风暴再临·架势破坏效率", Target: "self", DurationMS: 15000, BreakEfficiency: c.ratio("qBreakEfficiency", action)})
 			}
+			ctx.ApplyResource("qTail")
+			c.guarantee(ctx)
 		}}, nil
 	case combat.Entry:
 		if ctx.Cooldown("entry") > 0 {
@@ -174,6 +195,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.lightStage = 0
 			c.wings(ctx)
 			ctx.Hit(combat.Hit{Name: "追猎之翼", Ratio: c.ratio("entry", action)})
+			ctx.ApplyResource("entryArrow")
 			c.openChase(ctx)
 			ctx.SetCooldown("entry", 24000)
 		}}, nil

@@ -63,15 +63,27 @@ var Definition = combat.Character{
 	ID:         "abi", Name: "阿比", Role: "破坏", Element: "water", Elements: []string{"water", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 770,
 	Resources: map[string]combat.Resource{
-		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		"heavy": {EnergyGain: 2.44, ToughnessRatio: .608}, "heavy2": {EnergyGain: 4.72, ToughnessRatio: .4332},
-		"heavy3": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		// 三型基础削韧未定，仅计 423 替换 125 的引爆增量（121.77% − 10.62%）。
-		"heavy3Break": {EnergyGain: combat.Missing, ToughnessRatio: 1.1115},
-		"e":           {EnergyGain: 9.14, ToughnessRatio: 1.0332},
-		// 11 × 70% + 400% 闭合技能总倍率；有印记时 424 替换 150 的最后一击。
-		"q": {ToughnessRatio: 11*.184 + .184}, "qBreak": {ToughnessRatio: 11*.184 + 2.4356},
-		"entry": {EnergyGain: 2.5196, ToughnessRatio: .6248},
+		// 3217420 阿比快打：普攻四段对应 10700301–04，末段含 252 和 132 两击。
+		"light1":    {EnergyGain: 3 * .34, ToughnessRatio: 3 * .0861, Hits: 3},
+		"light2":    {EnergyGain: 6 * .17, ToughnessRatio: 6 * .043, Hits: 6},
+		"light3":    {EnergyGain: 3 * .3899, ToughnessRatio: 3 * .0972, Hits: 3},
+		"light4":    {EnergyGain: 2 * .8799, ToughnessRatio: 2 * .2208, Hits: 2},
+		"heavy":     {EnergyGain: .61, ToughnessRatio: .152},
+		"heavyTail": {EnergyGain: 3 * .61, ToughnessRatio: 3 * .152, Hits: 3},
+		"heavy2":    {EnergyGain: 4 * .43, ToughnessRatio: 4 * .1083, Hits: 4},
+		// 17199194477010000 三型末组第 207 帧 190 消印，首击 125→423；
+		// 209/211/213 帧仍为 125。三型及 Q 的强化击保留 301、303 标签。
+		"heavy3a":      {EnergyGain: 10 * .43, ToughnessRatio: 10 * .1062, Hits: 10},
+		"heavy3b":      {EnergyGain: 6 * .43, ToughnessRatio: 6 * .1062, Hits: 6},
+		"heavy3c":      {EnergyGain: .43, ToughnessRatio: .1062},
+		"heavy3cBreak": {EnergyGain: .43, ToughnessRatio: 1.2177},
+		"heavy3Tail":   {EnergyGain: 3 * .43, ToughnessRatio: 3 * .1062, Hits: 3},
+		"e":            {EnergyGain: 9 * .46, ToughnessRatio: 9 * .1148, Hits: 9},
+		// 10700313 为 084×11 和终结一击（150 或 424）。
+		"q":           {ToughnessRatio: 11 * .184, Hits: 11},
+		"qFinal":      {ToughnessRatio: .184},
+		"qFinalBreak": {ToughnessRatio: 2.4356},
+		"entry":       {EnergyGain: 4 * .6299, ToughnessRatio: 4 * .1562, Hits: 4},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

@@ -1,7 +1,6 @@
 package timeline
 
 import (
-	"maple/characters/dummy"
 	"maple/combat"
 	"slices"
 )
@@ -112,7 +111,7 @@ func (e *effect) affects(a *actor, kibo bool) bool {
 
 func (s *simulation) hasTargetCondition(cond combat.TargetCondition) bool {
 	if cond == combat.BrokenTarget {
-		return s.result.Target.ToughnessMode == dummy.Broken
+		return s.result.Target.Broken
 	}
 	if cond == combat.DOTTarget && s.now < s.dotUntil {
 		return true

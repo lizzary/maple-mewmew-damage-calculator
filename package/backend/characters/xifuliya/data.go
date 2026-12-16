@@ -71,15 +71,22 @@ var Definition = combat.Character{
 	ID:         "xifuliya", Name: "西芙莉雅", Role: "猛攻", Element: "wind", Elements: []string{"wind", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light1":    {EnergyGain: .67, ToughnessRatio: .1666},
-		"light2":    {EnergyGain: .3799 * 2, ToughnessRatio: .0958 * 2},
-		"light3":    {EnergyGain: .67 * 3, ToughnessRatio: .1666 * 3},
-		"lumiLight": {ToughnessRatio: .1833 * 3},
-		"heavy":     {EnergyGain: .6299 * 2, ToughnessRatio: .1583*2 + .10*5},
-		"bloom":     {EnergyGain: .6299, ToughnessRatio: .1583},
-		"e":         {EnergyGain: .43 * 9, ToughnessRatio: .1083*9 + .10*5},
-		"q":         {ToughnessRatio: .8496},
-		"entry":     {EnergyGain: .3499 * 2, ToughnessRatio: .0883 * 2},
+		"light1":     {EnergyGain: .67, ToughnessRatio: .1666},
+		"light2":     {EnergyGain: .3799 * 2, ToughnessRatio: .0958 * 2, Hits: 2},
+		"light3":     {EnergyGain: .67 * 3, ToughnessRatio: .1666 * 3, Hits: 3},
+		"movingShot": {EnergyGain: 1.2, ToughnessRatio: .3, Action: combat.Light},
+		// 露米 107001099/137/138 及绽放 285 没有本体的普通攻击或重击标签。
+		"lumiLight": {ToughnessRatio: .1833 * 3, Hits: 3, Untagged: true},
+		"lumiHeavy": {ToughnessRatio: .10 * 5, Hits: 5, Untagged: true},
+		"lumiE":     {ToughnessRatio: .10 * 5, Hits: 5, Untagged: true},
+		"heavy":     {EnergyGain: .6299 * 2, ToughnessRatio: .1583 * 2, Hits: 2},
+		"bloom":     {EnergyGain: .6299, ToughnessRatio: .1583, Element: "wood", Untagged: true},
+		// 10700142 木段首击可先引爆，风段 188 按五箭全中。
+		"eWood": {EnergyGain: .43, ToughnessRatio: .1083, Element: "wood"},
+		"eWind": {EnergyGain: .43 * 5, ToughnessRatio: .1083 * 5, Hits: 5},
+		"q":     {ToughnessRatio: .1416 * 6, Hits: 6},
+		// 入场第 60 帧分三轨发射 1+3+1 支箭，按每支均命中木桩且落地范围覆盖木桩估算上限。
+		"entry": {EnergyGain: .3499 * entryArrows * 2, ToughnessRatio: .0883 * entryArrows * 2, Hits: entryArrows * 2},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

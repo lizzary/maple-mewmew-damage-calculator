@@ -69,13 +69,14 @@ var Definition = combat.Character{
 	ID:         "ainisi", Name: "艾妮丝", Role: "赋予", Element: "light", Elements: []string{"light", "earth"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: .36, ToughnessRatio: .0916},
-		"light2": {EnergyGain: .84, ToughnessRatio: .2082},
-		"light3": {EnergyGain: 3.3593, ToughnessRatio: .8414},
-		"heavy":  {EnergyGain: 2.16, ToughnessRatio: .5415},
-		"heavy2": {EnergyGain: 3.3586, ToughnessRatio: .833},
-		"e":      {EnergyGain: 1.85, ToughnessRatio: .458},
-		"q":      {ToughnessRatio: 1.4416},
+		// 112002000/002/008 按发射槽全中，重击 078/116、E 首击和分裂弹、Q 105 分别逐发取整。
+		"light1": {EnergyGain: .36, ToughnessRatio: 2 * .0458, Hits: 2},
+		"light2": {EnergyGain: .84, ToughnessRatio: 3 * .0694, Hits: 3},
+		"light3": {EnergyGain: 3.3593, ToughnessRatio: 7 * .1202, Hits: 7},
+		"heavy":  {EnergyGain: 2.16, ToughnessRatio: 3 * .1805, Hits: 3},
+		"heavy2": {EnergyGain: 3.3586, ToughnessRatio: 14 * .0595, Hits: 14},
+		"e":      {EnergyGain: 1.85, ToughnessRatio: 5 * .0916, Hits: 5},
+		"q":      {ToughnessRatio: 8 * .1802, Hits: 8},
 		"exit":   {},
 	},
 	New: func(b combat.Build) combat.Card {

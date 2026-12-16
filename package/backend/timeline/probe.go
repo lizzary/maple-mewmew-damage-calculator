@@ -108,7 +108,7 @@ func Probe(registry combat.Registry, req ProbeRequest) (ProbeResult, error) {
 		}
 	}
 	for _, input := range candidates {
-		if len(req.Actions) >= actionLimit {
+		if len(req.Actions) >= MaxActions {
 			// Inserting anywhere would exceed the cap, not only at the end.
 			out.Options = append(out.Options, Option{Action: input.Action, Slot: input.Slot, Reason: errTooManyActions.Error(), Casts: []Cast{}})
 			continue

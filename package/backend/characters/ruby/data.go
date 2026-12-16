@@ -63,14 +63,16 @@ var Definition = combat.Character{
 	ID:         "ruby", Name: "红宝石", Role: "猛攻", Element: "fire", Elements: []string{"fire", "thunder"},
 	Levels: levels, Skills: skills, BreakPower: 560,
 	Resources: map[string]combat.Resource{
-		"light1":    {EnergyGain: 0.5, ToughnessRatio: 0.125},
-		"light2":    {EnergyGain: 0.7699, ToughnessRatio: 0.1916},
-		"light3":    {EnergyGain: 1.2598, ToughnessRatio: 0.3166},
-		"empowered": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		"heavy":     {EnergyGain: 0, ToughnessRatio: 0},
-		"e":         {EnergyGain: 2.1, ToughnessRatio: 0.5327},
-		"q":         {EnergyGain: 0, ToughnessRatio: 2.74},
-		"entry":     {EnergyGain: 2.6495, ToughnessRatio: 0.6665},
+		// 公测 10300201–04，强化连射 139/140 均每击 6.48%，十二段合计 42 击。
+		"light1":        {EnergyGain: .5, ToughnessRatio: .125},
+		"light2":        {EnergyGain: .7699, ToughnessRatio: .1916},
+		"light3":        {EnergyGain: 2 * .6299, ToughnessRatio: 2 * .1583, Hits: 2},
+		"empowered":     {EnergyGain: 3 * .2599, ToughnessRatio: 3 * .0648, Hits: 3},
+		"empoweredLate": {EnergyGain: 4 * .2599, ToughnessRatio: 4 * .0648, Hits: 4},
+		"heavy":         {},
+		"e":             {EnergyGain: 7 * .3, ToughnessRatio: 7 * .0761, Hits: 7},
+		"q":             {ToughnessRatio: 25 * .1096, Hits: 25},
+		"entry":         {EnergyGain: 5 * .5299, ToughnessRatio: 5 * .1333, Hits: 5},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

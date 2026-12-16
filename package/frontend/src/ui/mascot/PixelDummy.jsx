@@ -31,7 +31,8 @@ export const PixelDummy = forwardRef(function PixelDummy({ width = 112, broken =
       timer.current = setTimeout(() => setHurt(false), heavy ? 260 : 160);
     },
   }));
-  const eyes = hurt ? EYES.hit : EYES.open;
+  // Broken, the dummy keeps the squint of a hit until it stands up again.
+  const eyes = hurt || broken ? EYES.hit : EYES.open;
   return (
     <svg
       className={`${styles.root} ${broken ? styles.broken : ''} ${className}`}

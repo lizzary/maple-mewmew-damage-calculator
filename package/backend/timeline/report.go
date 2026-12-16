@@ -83,6 +83,7 @@ type Frame struct {
 	Active    int            `json:"active"`
 	HP        float64        `json:"hp"`
 	Toughness float64        `json:"toughness"`
+	Broken    bool           `json:"broken"`
 	Pursuit   int            `json:"pursuit,omitempty"`
 	Marks     map[string]int `json:"marks"`
 	Enemy     []int          `json:"enemy"` // effect ids on the target
@@ -107,48 +108,48 @@ type MemberFrame struct {
 // Panel is a member's general sheet for a direct hit of its main element. It
 // mirrors the sums in Hit and leaves out action-restricted and kibo-only effects.
 type Panel struct {
-	MaxHP             float64 `json:"maxHp"`
-	Shield            float64 `json:"shield"`
-	BaseAttack        float64 `json:"baseAttack"`
-	Attack            float64 `json:"attack"`
-	Defense           float64 `json:"defense"`
-	Overlimit         float64 `json:"overlimit"`
-	CritRate          float64 `json:"critRate"`
-	CritDamage        float64 `json:"critDamage"`
-	OverlimitCritRate float64 `json:"overlimitCritRate"`
-	DamageBonus       float64 `json:"damageBonus"`
-	ElementalBonus    float64 `json:"elementalBonus"`
-	Vulnerability     float64 `json:"vulnerability"`
-	Penetration       float64 `json:"penetration"`
-	DefenseReduction  float64 `json:"defenseReduction"`
-	EnergyRecharge    float64 `json:"energyRecharge"`
-	HealingBonus      float64 `json:"healingBonus"`
-	BreakEfficiency   float64 `json:"breakEfficiency"`
-	BreakTaken        float64 `json:"breakTaken"`
-	CooldownReduction float64 `json:"cooldownReduction"`
+	MaxHP                float64 `json:"maxHp"`
+	Shield               float64 `json:"shield"`
+	BaseAttack           float64 `json:"baseAttack"`
+	Attack               float64 `json:"attack"`
+	Defense              float64 `json:"defense"`
+	Overlimit            float64 `json:"overlimit"`
+	CritRate             float64 `json:"critRate"`
+	CritDamage           float64 `json:"critDamage"`
+	OverlimitCritRate    float64 `json:"overlimitCritRate"`
+	DamageBonus          float64 `json:"damageBonus"`
+	ElementalBonus       float64 `json:"elementalBonus"`
+	Vulnerability        float64 `json:"vulnerability"`
+	Penetration          float64 `json:"penetration"`
+	DefenseReduction     float64 `json:"defenseReduction"`
+	EnergyRecharge       float64 `json:"energyRecharge"`
+	AttackEnergyRecharge float64 `json:"attackEnergyRecharge,omitempty"`
+	AutoEnergyRecharge   float64 `json:"autoEnergyRecharge,omitempty"`
+	HealingBonus         float64 `json:"healingBonus"`
+	BreakEfficiency      float64 `json:"breakEfficiency"`
+	BreakTaken           float64 `json:"breakTaken"`
+	CooldownReduction    float64 `json:"cooldownReduction"`
 }
 
 func (a *actor) panel() Panel {
 	p := a.hitPanel(combat.Hit{Element: a.def.Element}, "")
 	p.MaxHP = a.MaxHP()
 	p.Defense = a.Defense()
-	p.EnergyRecharge = a.stats.EnergyRecharge + 0.004*float64(a.Marks("wind"))
+	rates := a.energyRates()
+	p.EnergyRecharge, p.AttackEnergyRecharge, p.AutoEnergyRecharge = rates.general, rates.attack, rates.auto
 	p.HealingBonus = a.stats.HealingBonus
-	p.BreakEfficiency = 0.006 * float64(a.Marks("earth"))
+	efficiency, taken, elemental := a.toughnessBonuses(false, a.def.Element, "")
+	p.BreakEfficiency = efficiency
+	p.BreakTaken = taken + elemental + taken*elemental
 	p.CooldownReduction = a.stats.CooldownReduction
 	for _, e := range a.buffs {
 		if !e.affects(a, false) {
 			continue
 		}
 		// The replay panel reports toughness for the main element, as for damage.
-		p.EnergyRecharge += e.EnergyRecharge
 		p.HealingBonus += e.HealingBonus
 		if e.Shield > 0 {
 			p.Shield += e.Shield
-		}
-		if e.Action == "" && (e.Element == "" || e.Element == a.def.Element) {
-			p.BreakEfficiency += e.BreakEfficiency
-			p.BreakTaken += e.BreakTaken
 		}
 	}
 	return p
@@ -183,6 +184,7 @@ func modifiers(b combat.Buff) map[string]float64 {
 		"hpBonus": b.HPBonus, "moveSpeed": b.MoveSpeed, "cooldownReduction": b.CooldownReduction,
 		"defenseFlat": b.DefenseFlat, "elementalVulnerability": b.ElementalVulnerability,
 		"healingBonus": b.HealingBonus, "healingReceived": b.HealingReceived, "energyRecharge": b.EnergyRecharge,
+		"attackEnergyRecharge": b.AttackEnergyRecharge, "autoEnergyRecharge": b.AutoEnergyRecharge,
 		"damage": b.Damage, "attack": b.Attack, "vulnerability": b.Vulnerability, "overlimit": b.Overlimit,
 		"overlimitFlat": b.OverlimitFlat, "attackFlat": b.AttackFlat, "defense": b.Defense, "heavyDamage": b.HeavyDamage,
 		"reduction": b.Reduction, "poise": b.Poise, "overlimitCritRate": b.OverlimitCritRate, "overlimitDamage": b.OverlimitDamage,
@@ -206,7 +208,7 @@ func (s *simulation) capture() {
 		return
 	}
 	d := s.result.Target
-	f := Frame{TimeMS: s.now, Active: s.active + 1, HP: d.HP, Toughness: d.Toughness, Pursuit: s.pursuitStacks,
+	f := Frame{TimeMS: s.now, Active: s.active + 1, HP: d.HP, Toughness: d.Toughness, Broken: d.Broken, Pursuit: s.pursuitStacks,
 		Marks: maps.Clone(s.marks), Enemy: []int{}}
 	maps.DeleteFunc(f.Marks, func(_ string, n int) bool { return n == 0 })
 	for _, e := range s.buffs {

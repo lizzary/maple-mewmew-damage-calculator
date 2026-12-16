@@ -79,14 +79,22 @@ var Definition = combat.Character{
 	Ascensions: ascensions,
 	ID:         "maple", Name: "枫糖", Role: "增幅", Element: "light", Elements: []string{"light", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 375,
-	// 重击按单目标满命中折算为五次原生伤害。旋风二段有七个已确认的命中窗口。
+	// 公测 3217420，19900801–04 基础普攻。第三段取四击蓄力和两击爆炸。
 	Resources: map[string]combat.Resource{
-		"light": {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
-		"heavy": {EnergyGain: heavyHits * 0.43, ToughnessRatio: heavyHits * 0.1083},
-		"e":     {EnergyGain: 0, ToughnessRatio: 0},
-		"e2":    {EnergyGain: 7 * 0.7599, ToughnessRatio: 7 * 0.1904},
-		"q":     {EnergyGain: 0, ToughnessRatio: combat.Missing},
-		"exit":  {EnergyGain: combat.Missing, ToughnessRatio: combat.Missing},
+		"light1": {EnergyGain: 4 * .23, ToughnessRatio: 4 * .0583, Hits: 4},
+		"light2": {EnergyGain: 6 * .23, ToughnessRatio: 6 * .0583, Hits: 6},
+		"light3": {EnergyGain: 6 * .18, ToughnessRatio: 6 * .0444, Hits: 6},
+		"light4": {EnergyGain: 9 * .2399, ToughnessRatio: 9 * .0611, Hits: 9},
+		// 199008007 重击按一级 30% / 6% 折算五次接触，199008030 旋风二段七击。
+		// 重击和二段旋风逐击结算。连击 302/403 与二弦爆炸 412 的真伤均不削韧。
+		"heavyHit": {EnergyGain: .43, ToughnessRatio: .1083},
+		"e":        {},
+		"spinHit":  {EnergyGain: .7599, ToughnessRatio: .1904},
+		// 199008039/040 首次七击，199008038 留场法阵每秒一击，均带标签 303。
+		"q":      {ToughnessRatio: 7 * .2261, Hits: 7},
+		"qField": {ToughnessRatio: .1583, Action: combat.Q},
+		// 199008029 连续弹体，固定木桩按一级 50% / 每击 5% 折算十次接触。
+		"exit": {EnergyGain: 10 * .2, ToughnessRatio: 10 * .05, Hits: 10},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

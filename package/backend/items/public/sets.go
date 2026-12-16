@@ -25,6 +25,7 @@ type setBonus struct {
 	threshold int
 	stacks    int
 	expiresAt int
+	readyAt   int
 	crits     combat.CritStacks
 }
 
@@ -96,7 +97,7 @@ func (b *setBonus) OnEvent(ctx combat.Context, sig combat.Signal) {
 		case sig.Kind == "enterField":
 			buff.Key += ".entry"
 			buff.DurationMS, buff.Attack = 30000, .12
-		case sig.Kind == "hit" && ctx.TargetState().Broken:
+		case sig.Kind == "hit" && sig.TargetBroken:
 			buff.Attack = .08
 		default:
 			return
@@ -132,9 +133,11 @@ func (b *setBonus) OnEvent(ctx combat.Context, sig combat.Signal) {
 		}
 		buff.Target, buff.TargetSlot, buff.DurationMS, buff.Attack = "team", sig.TargetSlot, 30000, .15
 	case "复奏之章":
-		if sig.Kind != "action" || sig.Action != combat.E {
+		// 19998225 连接触发器 199999140（间隔 12 秒）和 199999183（持续 30 秒）。
+		if sig.Kind != "action" || sig.Action != combat.E || ctx.Now() < b.readyAt {
 			return
 		}
+		b.readyAt = ctx.Now() + 12000
 		buff.Target, buff.DurationMS, buff.EnergyRecharge = "team", 30000, .20
 	default:
 		return

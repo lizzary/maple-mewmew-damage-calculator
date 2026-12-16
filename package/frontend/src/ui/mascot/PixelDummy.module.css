@@ -1,6 +1,7 @@
 .root {
   display: block;
   overflow: visible;
+  transition: filter var(--t-slow);
 }
 
 .sprite {

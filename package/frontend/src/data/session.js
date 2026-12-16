@@ -336,6 +336,8 @@ export const teamActions = {
       }),
     ),
   setTarget: (values) => editTeam((team) => Team.setTarget(team, values)),
+  /** The dummy's own HP, defense or toughness; null goes back to the value of its level. */
+  setTargetStat: (stat, value) => editTeam((team) => Team.setTargetStat(team, stat, value, session.get().catalog.model)),
   loadSample: () => {
     patch({ team: sampleTeam(session.get().catalog.model), sequence: sampleSequence(), history: { past: [], future: [] } });
     adoptLoadouts(session.get().team, session.get().catalog.model);

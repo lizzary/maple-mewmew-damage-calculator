@@ -56,9 +56,9 @@ var ascensions = []combat.Ascension{
 // 第四段六轮的接触次数同时决定回能、削韧与四弦易伤。
 var flurryHits = [...]int{2, 5, 5, 5, 5, 8}
 
-func flurryResource(round int) combat.Resource {
-	n := float64(flurryHits[round-1])
-	return combat.Resource{EnergyGain: n * .2199, ToughnessRatio: n * .0541}
+func flurryResource(hits int) combat.Resource {
+	n := float64(hits)
+	return combat.Resource{EnergyGain: n * .2199, ToughnessRatio: n * .0541, Hits: hits}
 }
 
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
@@ -77,19 +77,23 @@ var Definition = combat.Character{
 	ID:         "pengpeng", Name: "芃芃", Role: "增幅", Element: "fire", Elements: []string{"fire", "earth"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light12":     {EnergyGain: .73 + 3*.36, ToughnessRatio: .1833 + 3*.0888},
+		// 10100701 首段自动衔接 10100702，分开结算 088 单击与 007/100 三击。
+		"light1":      {EnergyGain: .73, ToughnessRatio: .1833},
+		"light2":      {EnergyGain: 3 * .36, ToughnessRatio: 3 * .0888, Hits: 3},
 		"light3":      {EnergyGain: 1.07, ToughnessRatio: .2666},
-		"flurry1":     flurryResource(1),
-		"flurry2":     flurryResource(2),
-		"flurry3":     flurryResource(3),
-		"flurry4":     flurryResource(4),
-		"flurry5":     flurryResource(5),
-		"flurry6":     flurryResource(6),
-		"heavy":       {EnergyGain: 4 * .36, ToughnessRatio: .358},
-		"heavyFollow": {EnergyGain: 5 * .5699, ToughnessRatio: 5 * .1433},
-		"e":           {EnergyGain: 9 * .7599, ToughnessRatio: 1.6992},
-		"q":           {ToughnessRatio: 2.6829},
-		"exit":        {EnergyGain: 4 * .31, ToughnessRatio: .308},
+		"flurry1":     flurryResource(flurryHits[0]),
+		"flurry2":     flurryResource(flurryHits[1]),
+		"flurry3":     flurryResource(flurryHits[2]),
+		"flurry4":     flurryResource(flurryHits[3]),
+		"flurry5":     flurryResource(flurryHits[4]),
+		"flurry6":     flurryResource(flurryHits[5]),
+		"flurryHit":   flurryResource(1),
+		"heavy":       {EnergyGain: 4 * .36, ToughnessRatio: 4 * .0895, Hits: 4},
+		"heavyFollow": {EnergyGain: 5 * .5699, ToughnessRatio: 5 * .1433, Hits: 5},
+		// 下列三招按单击录入，在授予地印的节点切换削韧效率。
+		"eHit":    {EnergyGain: .7599, ToughnessRatio: .1888},
+		"qHit":    {ToughnessRatio: .2981},
+		"exitHit": {EnergyGain: .31, ToughnessRatio: .077, Untagged: true}, // 101007101 仅 22、31。
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

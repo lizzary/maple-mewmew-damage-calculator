@@ -15,7 +15,7 @@ import styles from './Timeline.module.css';
 
 const PAD = 14;
 const LABEL_W = 148;
-const ROW = { ruler: 26, lane: 34, group: 24, track: 20, mark: 20, damage: 100, hp: 36 };
+const ROW = { ruler: 26, lane: 34, group: 24, track: 20, mark: 20, damage: 100, hp: 36, toughness: 36 };
 const TICK_STEPS = [100, 200, 250, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000];
 const MIN_PX_PER_S = 24;
 const MAX_PX_PER_S = 600;
@@ -53,6 +53,8 @@ function layoutRows(replay, collapsed) {
   }
   push({ kind: 'damage', height: ROW.damage });
   push({ kind: 'hp', height: ROW.hp });
+  // Only finite toughness runs out, breaks and comes back.
+  if (replay.target.toughnessMode === 'finite') push({ kind: 'toughness', height: ROW.toughness });
   return { rows, height: y };
 }
 
@@ -276,6 +278,12 @@ function RowLabel({ row, replay, onToggle }) {
           <span className={styles.labelText}>{t('replay.targetHp')}</span>
         </div>
       );
+    case 'toughness':
+      return (
+        <div className={`${styles.label} ${styles.chartLabel}`} style={style}>
+          <span className={styles.labelText}>{t('replay.targetToughness')}</span>
+        </div>
+      );
     default:
       return null;
   }
@@ -307,6 +315,8 @@ function Row({ row, replay, x, width, ticks, pxPerMs, fadeId }) {
       return <DamageChart row={row} replay={replay} x={x} />;
     case 'hp':
       return <HpRow row={row} replay={replay} x={x} />;
+    case 'toughness':
+      return <ToughnessRow row={row} replay={replay} x={x} fadeId={fadeId} />;
     default:
       return null;
   }
@@ -457,6 +467,50 @@ function HpRow({ row, replay, x }) {
   );
 }
 
+/**
+ * The dummy's toughness over time, with each break and the stand-up after it behind the
+ * line. A stage the rotation does not finish fades out at the end, like an open effect.
+ */
+function ToughnessRow({ row, replay, x, fadeId }) {
+  const target = replay.target;
+  const top = row.y + 6;
+  const bottom = row.y + row.height - 6;
+  const y = (toughness) => bottom - Math.min(1, toughness / Math.max(1, target.maxToughness)) * (bottom - top);
+  let d = '';
+  replay.targetSeries.forEach((p, i) => {
+    const next = replay.targetSeries[i + 1]?.time ?? replay.duration;
+    d += `${i === 0 ? 'M' : 'L'} ${x(p.time)} ${y(p.toughness)} L ${x(next)} ${y(p.toughness)} `;
+  });
+  const end = replay.duration;
+  const band = { y: row.y + 3, height: row.height - 6 };
+  return (
+    <g data-kind="toughness">
+      <rect x={PAD} y={row.y} width={Math.max(0, x(end) - PAD)} height={row.height} className={styles.hit} />
+      {replay.breaks.map((b, i) => {
+        const brokenTo = Math.min(b.end, end);
+        const risenTo = Math.min(b.recovered, end);
+        const width = x(brokenTo) - x(b.start);
+        const open = b.recovered > end;
+        return (
+          <g key={b.start} data-kind="break" data-index={i}>
+            <rect x={x(b.start)} y={band.y} width={Math.max(2, width)} height={band.height} rx={3} className={styles.breakBand} />
+            {risenTo > b.end && <rect x={x(b.end)} y={band.y} width={Math.max(1, x(risenTo) - x(b.end))} height={band.height} rx={2} className={styles.riseBand} />}
+            {open && <rect x={Math.max(x(b.start), x(end) - 22)} y={band.y} width={Math.min(22, x(end) - x(b.start))} height={band.height} fill={`url(#${fadeId})`} />}
+            {width > 44 && (
+              <text x={x(b.start) + 6} y={band.y + band.height / 2 + 4} className={styles.breakText}>
+                {t('replay.breakSpan')}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      <line x1={PAD} x2={x(end)} y1={bottom} y2={bottom} className={styles.axis} />
+      <path d={`${d} L ${x(end)} ${bottom} L ${x(0)} ${bottom} Z`} className={styles.toughArea} />
+      <path d={d} className={styles.toughLine} />
+    </g>
+  );
+}
+
 /** Tooltip content for whatever is under the pointer. */
 function describe(e, replay, time) {
   const node = e.target.closest?.('[data-kind]');
@@ -523,6 +577,31 @@ function describe(e, replay, time) {
   if (kind === 'hp') {
     const point = [...replay.targetSeries].reverse().find((p) => p.time <= time) ?? replay.targetSeries[0];
     return { ...at, content: <span>{`${t('replay.targetHp')} ${number(point?.hp ?? 0)} · ${fmtSeconds(Math.max(0, time), 2)}`}</span> };
+  }
+  if (kind === 'toughness') {
+    const point = [...replay.targetSeries].reverse().find((p) => p.time <= time) ?? replay.targetSeries[0];
+    return { ...at, content: <span>{`${t('replay.targetToughness')} ${number(point?.toughness ?? 0)} · ${fmtSeconds(Math.max(0, time), 2)}`}</span> };
+  }
+  if (kind === 'break') {
+    const b = replay.breaks[Number(node.dataset.index)];
+    if (!b) return null;
+    const span = (from, to) => (to > replay.duration ? `${fmtSeconds(from, 2)} → ${t('replay.effectOpen')}` : `${fmtSeconds(from, 2)} → ${fmtSeconds(to, 2)}`);
+    const member = replay.memberAt[b.position];
+    return {
+      ...at,
+      content: (
+        <div className={styles.tipBody}>
+          <strong>{t('replay.breakSpan')}</strong>
+          {member && <span>{member.name}</span>}
+          <span className={styles.tipTime}>{span(b.start, b.end)}</span>
+          {b.end < replay.duration && (
+            <span className={styles.tipTime}>
+              {t('replay.riseSpan')} {span(b.end, b.recovered)}
+            </span>
+          )}
+        </div>
+      ),
+    };
   }
   return null;
 }

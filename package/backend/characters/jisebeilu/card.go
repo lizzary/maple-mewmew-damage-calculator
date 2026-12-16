@@ -25,12 +25,24 @@ func marks(ctx combat.Context, limit int) (string, int) {
 	return "thunder", thunder
 }
 
-func react(ctx combat.Context, limit int) int {
+func react(ctx combat.Context, key string, limit int) {
 	element, n := marks(ctx, limit)
-	ctx.ConsumeMarks(element, n)
-	ctx.Burst(element, n)
-	ctx.Pursuit(n)
-	return n
+	// 112001305 二型为 282→304，三型 268 和星决 260 则先注入替换伤害，
+	// 再注入四弦 282。逐击引爆，下一击按届时生效的受削韧层数计算。
+	for i := 0; i < limit; i++ {
+		if i >= n || ctx.ConsumeMarks(element, 1) == 0 {
+			ctx.ApplyResource(key)
+			continue
+		}
+		if key == "heavy2" {
+			ctx.BurstOnce(element, 1)
+			ctx.ApplyResource(key + "Break")
+		} else {
+			ctx.ApplyResource(key + "Break")
+			ctx.BurstOnce(element, 1)
+		}
+		ctx.Pursuit(1)
+	}
 }
 
 // 一次符合条件的动作只加一层，不按多段命中或消耗印记的数量重复触发。
@@ -48,7 +60,7 @@ func (c *card) service(ctx combat.Context) {
 }
 
 func (c *card) OnEvent(ctx combat.Context, s combat.Signal) {
-	if s.Kind == "toughnessReset" && c.breakDeadline > ctx.Now() {
+	if s.Kind == combat.ToughnessBreak && c.breakDeadline > ctx.Now() {
 		ctx.Buff(combat.Buff{Key: "jisebeilu.breakAttack", Name: "女仆的逐客令·破势", Target: "team", DurationMS: 15000, Attack: c.ratio("breakAttack", combat.Q)})
 		c.breakDeadline = 0
 	}
@@ -92,18 +104,29 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		case 3:
 			key, name, limit = "heavy3", "女仆的清扫·重击第三型", 2
 		}
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 0
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
-			if limit > 0 {
-				c.service(ctx)
-				n := react(ctx, limit)
-				ctx.Buff(combat.Buff{Key: "jisebeilu.might", Name: "怪力", Target: "team", DurationMS: 12000, BreakEfficiency: .30})
-				for range n {
-					ctx.ApplyResource(key + "Break")
-				}
-				combat.SetRemainingSkillCooldown(ctx, max(0, ctx.Cooldown("e")-3000))
+			if limit == 0 {
+				ctx.ApplyResource(key)
+				return
 			}
+			if key == "heavy3" {
+				ctx.ApplyResource("heavy3Charge")
+			}
+			c.service(ctx)
+			// 二型 17420074250750000 的第 45 帧先加怪力再判定第三击，
+			// 三型 17479113592920000 的第 32 帧在第二击后加怪力。
+			// 两者在 112001287→256（属性 222，无标签限制）以前各有两次释放命中。
+			ctx.ApplyResource(key)
+			ctx.ApplyResource(key)
+			ctx.Buff(combat.Buff{Key: "jisebeilu.might", Name: "怪力", Target: "team", DurationMS: 12000, BreakEfficiency: .30})
+			react(ctx, key, limit)
+			if key == "heavy2" {
+				ctx.ApplyResource(key)
+				ctx.ApplyResource(key)
+			}
+			combat.SetRemainingSkillCooldown(ctx, max(0, ctx.Cooldown("e")-3000))
 		}}, nil
 	case combat.E:
 		if ms := ctx.Cooldown("e"); ms > 0 {
@@ -121,14 +144,14 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.SetCooldown("e", 16000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "女仆的逐客令", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "女仆的逐客令", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 3
 			c.breakDeadline = ctx.Now() + 12000
 			ctx.Hit(combat.Hit{Name: "女仆的逐客令", Ratio: c.ratio("q", a)})
-			n := react(ctx, 2)
-			for range n {
-				ctx.ApplyResource("qBreak")
-			}
+			// 17420073802310000 第 234、240 帧（第 4、5 击）分别判定消印。
+			ctx.ApplyResource("qTriple")
+			react(ctx, "q", 2)
+			ctx.ApplyResource("qTriple")
 		}}, nil
 	case combat.Entry:
 		if ctx.Cooldown("entry") > 0 {
@@ -136,10 +159,11 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		}
 		return combat.Plan{Name: "女仆的心得", DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 2
-			ctx.Hit(combat.Hit{Name: "女仆的心得", Ratio: c.ratio("entry", a)})
+			// 17492803313660000 的 279 在第 0 帧，先于第 7 帧的入场首击。
 			if c.tuning >= 1 {
 				ctx.Buff(combat.Buff{Key: "jisebeilu.greeting", Name: "向您致以问候", Target: "self", BreakEfficiency: .20, DurationMS: 15000})
 			}
+			ctx.Hit(combat.Hit{Name: "女仆的心得", Ratio: c.ratio("entry", a)})
 			c.service(ctx)
 			ctx.SetCooldown("entry", 24000)
 		}}, nil

@@ -65,15 +65,16 @@ var Definition = combat.Character{
 	ID:         "midi", Name: "米蒂", Role: "增幅", Element: "thunder", Elements: []string{"thunder"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light1":       {EnergyGain: .5799 * 2, ToughnessRatio: .1458 * 2},
-		"light2":       {EnergyGain: .56 * 3, ToughnessRatio: .1388 * 3},
-		"light3":       {EnergyGain: .5799 * 4, ToughnessRatio: .1458 * 4},
-		"heavy":        {EnergyGain: 2.5699, ToughnessRatio: .6416},
-		"chargedHeavy": {EnergyGain: 2.5699 * 3, ToughnessRatio: .6416 * 3},
-		"orb":          {ToughnessRatio: .0833},
-		"e":            {EnergyGain: .34 * 11, ToughnessRatio: .0848 * 11},
-		"q":            {ToughnessRatio: .4166*4 + .0925},
-		"exit":         {EnergyGain: .27 * 11, ToughnessRatio: .0681 * 11},
+		"light1": {EnergyGain: .5799 * 2, ToughnessRatio: .1458 * 2, Hits: 2},
+		"light2": {EnergyGain: .56 * 3, ToughnessRatio: .1388 * 3, Hits: 3},
+		"light3": {EnergyGain: .5799 * 4, ToughnessRatio: .1458 * 4, Hits: 4},
+		// 108003126 满蓄力每支箭一次，129 每颗强闪电球独立放电，没有重击标签。
+		"heavy":  {EnergyGain: 2.5699, ToughnessRatio: .6416},
+		"orb":    {ToughnessRatio: .0833, Untagged: true},
+		"e":      {EnergyGain: .34 * 11, ToughnessRatio: .0848 * 11, Hits: 11},
+		"q":      {ToughnessRatio: .4166 * 4, Hits: 4},
+		"qArrow": {ToughnessRatio: .0925},
+		"exit":   {EnergyGain: .27 * 11, ToughnessRatio: .0681 * 11, Hits: 11},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

@@ -67,13 +67,18 @@ var Definition = combat.Character{
 	ID:         "katalu", Name: "卡塔露", Role: "赋予", Element: "earth", Elements: []string{"earth", "fire"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: 1.0598, ToughnessRatio: .2666},
-		"light2": {EnergyGain: 1.7495, ToughnessRatio: .433},
-		"light3": {EnergyGain: 2.04, ToughnessRatio: .5166},
-		"heavy":  {EnergyGain: 4, ToughnessRatio: 1},
-		"e":      {EnergyGain: 4.5487, ToughnessRatio: 1.1245},
-		"q":      {ToughnessRatio: 2.1},
-		"exit":   {EnergyGain: 2.01, ToughnessRatio: .4998},
+		// 第三段的 108005097/128 是两击火伤，108005094 是四击地伤。重击 102/104 均为火。
+		"light1":     {EnergyGain: 1.0598, ToughnessRatio: 2 * .1333, Hits: 2, Element: "fire"},
+		"light2":     {EnergyGain: 1.7495, ToughnessRatio: 5 * .0866, Hits: 5, Element: "fire"},
+		"light3":     {EnergyGain: .34 * 2, ToughnessRatio: 2 * .0861, Hits: 2, Element: "fire"},
+		"lightEarth": {EnergyGain: .34 * 4, ToughnessRatio: 4 * .0861, Hits: 4},
+		"heavy":      {EnergyGain: 4, ToughnessRatio: 8 * .125, Hits: 8, Element: "fire"},
+		"e":          {EnergyGain: 6 * .3499, ToughnessRatio: 6 * .0865, Hits: 6},
+		"eMiddle":    {EnergyGain: 4 * .3499, ToughnessRatio: 4 * .0865, Hits: 4},
+		"eTail":      {EnergyGain: 3 * .3499, ToughnessRatio: 3 * .0865, Hits: 3},
+		"q":          {ToughnessRatio: 4 * .30, Hits: 4},
+		"qTail":      {ToughnessRatio: 3 * .30, Hits: 3},
+		"exit":       {EnergyGain: 2.01, ToughnessRatio: 3 * .1666, Hits: 3},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

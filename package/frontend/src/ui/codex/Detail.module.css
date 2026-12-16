@@ -246,6 +246,21 @@ button.pieceChip:hover {
   gap: 6px;
 }
 
+.resourceName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resourceElement {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-11);
+  font-weight: 400;
+  color: var(--el-ink);
+}
+
 .wrapText {
   display: block;
   white-space: normal;

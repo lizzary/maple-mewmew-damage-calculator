@@ -49,6 +49,29 @@ const FORMULA = [
   },
 ];
 
+// Toughness (timeline/damage.go) and 星决 energy (timeline/energy.go).
+const BREAK_AND_ENERGY = [
+  {
+    title: '削韧',
+    rows: [
+      ['单击削韧', '(破韧值 + 额外破韧值) × 本击削韧倍率 × 0.96^max(0, 人偶等级 − 角色等级) × (1 + 削韧效率) × (1 + 受到的削韧) × (1 + 对应属性受到的削韧)，逐击取整'],
+      ['削韧效率', '含 0.6% × 地印记'],
+      ['破韧', '有限韧性打空后破韧 11 秒，受到的伤害 ×1.5，期间不再削韧'],
+      ['起身', '破韧结束后起身 1 秒，结束时韧性回满、趁胜追击清零'],
+    ],
+  },
+  {
+    title: '星决能量',
+    rows: [
+      ['自然回复', '开战后每 100 毫秒一次：在场 0.0417 点、后台 0.02084 点，再 × (1 + 自动回能效率)'],
+      ['命中回复', '本击回能 × (1 + 回能效率 + 攻击回能效率)；由在场角色打出时，其余队员各得这笔的 50%'],
+      ['技能回复', '点数 × (1 + 回能效率)，固定回复不受加成'],
+      ['回能效率', '含 0.4% × 风印记'],
+      ['星决技', '需要 100 点能量，起手时扣除，施放期间的回复留给下一次'],
+    ],
+  },
+];
+
 export function MechanicsDetail({ catalog }) {
   const [level, setLevel] = useState(85);
   const row = catalog.target[level - 1];
@@ -115,20 +138,28 @@ export function MechanicsDetail({ catalog }) {
       </Section>
 
       <Section title={t('codex.formula')}>
-        {FORMULA.map((group) => (
-          <div key={group.title} className={styles.group}>
-            <h4 className={styles.groupTitle}>{group.title}</h4>
-            <dl className={styles.formula}>
-              {group.rows.map(([term, expression]) => (
-                <div key={term}>
-                  <dt>{term}</dt>
-                  <dd>{expression}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ))}
+        <FormulaGroups groups={FORMULA} />
+      </Section>
+
+      <Section title={t('codex.breakEnergy')}>
+        <FormulaGroups groups={BREAK_AND_ENERGY} />
       </Section>
     </div>
   );
+}
+
+function FormulaGroups({ groups }) {
+  return groups.map((group) => (
+    <div key={group.title} className={styles.group}>
+      <h4 className={styles.groupTitle}>{group.title}</h4>
+      <dl className={styles.formula}>
+        {group.rows.map(([term, expression]) => (
+          <div key={term}>
+            <dt>{term}</dt>
+            <dd>{expression}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  ));
 }

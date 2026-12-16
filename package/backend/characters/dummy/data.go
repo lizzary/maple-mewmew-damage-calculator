@@ -5,6 +5,12 @@ import (
 	"math"
 )
 
+// 角斗蜥 (400069) and 汐变圜影Ⅶ 柯瑞夏 (400122) share these template_value attributes.
+const (
+	BreakDurationMS = 11_000 // 219 WP_BREAK_TIME
+	RecoveryMS      = 1_000  // 220 WP_BREAK_END_TIME, standing up without vulnerability
+)
+
 type anchor struct {
 	level                  int
 	hp, defense, toughness float64

@@ -39,9 +39,9 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 	case combat.Light:
 		stage := c.lightStage%5 + 1
 		name := fmt.Sprintf("鸢回影·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: 500, ResourceKey: fmt.Sprintf("light%d", stage), Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = stage, false
-			// 原生子弹及爆弹轨道未能还原全套五段的全部命中，按需求均分整套倍率。
+			// 伤害沿用五段均分，回能和削韧分别取各段命中表。
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", a) / 5})
 			if c.tuning >= 4 && stage == 5 && ctx.HasBuff("hanyouyou.scorch") {
 				// 第五段的球（101003157）与三次爆弹（101003179）各回 5 点。
@@ -54,13 +54,15 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if second {
 			key, name, count = "heavy2", "鸢回影·重击二段", 6
 		}
-		p := combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000}
+		p := combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 1000}
 		if c.tuning >= 1 {
 			p.During = &combat.Buff{Key: "hanyouyou.poise", Name: "谜图指向·韧性", Target: "self", Poise: 1}
 		}
 		p.Apply = func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = 0, !second
 			ctx.Hit(combat.Hit{Name: name, Ratio: float64(count) * c.ratio("heavy", a)})
+			ctx.ApplyResource(key)
+			ctx.ApplyResource(key + "Follow")
 			if ctx.HasBuff("hanyouyou.fireworks") {
 				ctx.Hit(combat.Hit{Name: "焰火·引爆", Ratio: 5 * c.ratio("fireworks", a)})
 				ctx.ApplyResource(key + "Ignite")

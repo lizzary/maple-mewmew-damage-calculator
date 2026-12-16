@@ -55,7 +55,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	lead.Hit(combat.Hit{Name: "喵喵连击", True: true, Ratio: trueRatio * 1.5})
 	if c.tuning >= 2 && ctx.Now() >= c.nextExplosion {
 		c.nextExplosion = ctx.Now() + 10000
-		// 19900842 的四次 199008412 归属枫糖，合计 250%，共用一次触发。
+		// 199008412 虽有 12% 的原始削韧字段，但 damageType=6。真伤不走对敌常规削韧。
 		for range 4 {
 			ctx.Hit(combat.Hit{Name: "喵喵连击·爆炸", True: true, Ratio: .625})
 		}
@@ -90,17 +90,18 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.lightStage%lightStages + 1
 		name := fmt.Sprintf("星喵舞步·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
 			c.lightStage = stage
 			c.hit(ctx, name, c.ratio("light", action)/lightStages)
 		}}, nil
 	case combat.Heavy:
-		return combat.Plan{Name: "星喵舞步·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "星喵舞步·重击", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			c.grantCombo(ctx)
 			// 满额重击按五次接触结算，Lv.1 总倍率 30%，单次接触 6%。
 			for i := 0; i < heavyHits; i++ {
 				c.hit(ctx, "星喵舞步·重击", c.ratio("heavy", action)/heavyHits)
+				ctx.ApplyResource("heavyHit")
 			}
 		}}, nil
 	case combat.E:
@@ -118,7 +119,10 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			c.grantCombo(ctx)
 			ctx.Buff(combat.Buff{Key: "maple.field", Name: "肉垫冲击·法阵", Target: "active", Overlimit: fieldBoost, DurationMS: fieldSeconds * 1000, LingerMS: fieldLinger})
 			for second := 1; second <= fieldSeconds; second++ {
-				ctx.After(second*1000, func(ctx combat.Context) { c.hit(ctx, "肉垫冲击·法阵", c.ratio("qField", action)) })
+				ctx.After(second*1000, func(ctx combat.Context) {
+					c.hit(ctx, "肉垫冲击·法阵", c.ratio("qField", action))
+					ctx.ApplyResource("qField")
+				})
 			}
 		}}, nil
 	case combat.Exit:
@@ -145,12 +149,13 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 func (c *card) spin(ctx combat.Context) (combat.Plan, error) {
 	hadCombo := ctx.HasBuff(comboKey)
 	if ctx.Now() < c.secondSpinUntil {
-		return combat.Plan{Name: "闪亮旋风·第二段", ResourceKey: "e2", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "闪亮旋风·第二段", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			c.secondSpinUntil = 0
 			// 原生动作有七次命中，每次都可以触发一次喵喵连击。
 			for i := 0; i < spinHits; i++ {
 				c.hit(ctx, "闪亮旋风·第二段", c.ratio("e", combat.E)/spinHits)
+				ctx.ApplyResource("spinHit")
 			}
 			c.boostSpin(ctx)
 			ctx.Buff(combat.Buff{Key: "maple.spin.damage", Name: "闪亮旋风·增伤", Target: "team", Damage: spinBoost, DurationMS: boostDuration})

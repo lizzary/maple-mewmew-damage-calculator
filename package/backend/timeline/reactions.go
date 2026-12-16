@@ -66,11 +66,18 @@ func (a *actor) BurstOnce(element string, marks int) {
 		return
 	}
 	n := float64(marks)
-	a.Hit(combat.Hit{Name: name, Element: element, Ratio: 0.4 * n, Overlimit: true})
+	hit := combat.Hit{Name: name, Element: element, Ratio: 0.4 * n, Overlimit: true}
+	if element == "light" {
+		// 997 has one 937/10000 break contact per explosion, independent of
+		// mark count. Neither the true damage (996) nor 平和 (951) has one.
+		hit.Toughness = .0937 * a.scaledBreakPower()
+		a.recoverOnHit(.3799) // 997: one recoverSP per explosion, not per mark
+	}
+	a.Hit(hit)
 	b := combat.Buff{Key: "burst." + element, Name: name, DurationMS: 15000}
 	switch element {
 	case "wind":
-		a.addEnergy(0.3 * n) // 793: fixed recovery, not affected by recharge.
+		a.RestoreFixedEnergy(0.3 * n) // 793: fixed recovery, not affected by recharge.
 	case "light":
 		a.Hit(combat.Hit{Name: "暴晒·真实伤害", Element: element, Ratio: 0.3 * n, True: true})
 	case "fire":

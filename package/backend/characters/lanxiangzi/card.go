@@ -6,9 +6,9 @@ import (
 )
 
 type card struct {
-	tuning, soulStacks                                          int
-	skillLevels                                                 map[string]int
-	lightStage, coffin, coffinUntil, shocks, generation, stacks int
+	tuning, soulStacks                             int
+	skillLevels                                    map[string]int
+	lightStage, coffin, shocks, generation, stacks int
 }
 
 func (c *card) ratio(table string, a combat.Action) float64 {
@@ -57,7 +57,6 @@ func (c *card) shock(ctx combat.Context, name string, ratio float64) {
 
 func (c *card) summon(ctx combat.Context, action combat.Action) {
 	c.coffin, c.shocks = 1, 0
-	c.coffinUntil = ctx.Now() + 18000
 	c.generation++
 	current := c.generation
 	if c.tuning >= 2 {
@@ -75,10 +74,13 @@ func (c *card) summon(ctx combat.Context, action combat.Action) {
 			if current != c.generation {
 				return
 			}
-			ctx.Hit(combat.Hit{Name: fmt.Sprintf("幽寒柩·%d型", c.coffin), Element: "dark", Ratio: c.ratio(fmt.Sprintf("coffin%d", c.coffin), combat.E)})
+			key := fmt.Sprintf("coffin%d", c.coffin)
+			ctx.Hit(combat.Hit{Name: fmt.Sprintf("幽寒柩·%d型", c.coffin), Element: "dark", Ratio: c.ratio(key, combat.E)})
+			ctx.ApplyResource(key)
 			if c.coffin == 3 {
 				c.soulHit(ctx)
 				c.shock(ctx, "幽寒柩·冲击", c.ratio("shock", combat.E))
+				ctx.ApplyResource("shock")
 				c.shocks++
 				if c.shocks%2 == 0 {
 					ctx.AddMarks("ice", 1)
@@ -114,7 +116,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("e") > 0 {
 			return combat.Plan{}, fmt.Errorf("幽寒柩冷却还剩 %d ms", ctx.Cooldown("e"))
 		}
-		return combat.Plan{Name: "幽寒柩", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "幽寒柩", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ratio, marks := c.ratio("e", a), 1
 			if c.tuning >= 1 {
@@ -124,6 +126,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 				marks++
 			}
 			ctx.Hit(combat.Hit{Name: "幽寒柩", Ratio: ratio})
+			ctx.ApplyResource("e")
 			ctx.AddMarks("ice", marks)
 			// 已有木棺只升级，沿用其攻击节拍。
 			if c.coffin == 0 {
@@ -135,15 +138,13 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		}}, nil
 	case combat.Q:
 		// 无棺时从零提升两级，触发召唤伤害；已有木棺时只升级。
-		key := "q"
-		if c.coffinUntil <= ctx.Now()+1000 {
-			key = "qSummon"
-		}
-		return combat.Plan{Name: "深窟幽兰", ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "深窟幽兰", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "深窟幽兰", Element: "dark", Ratio: c.ratio("q", a)})
+			ctx.ApplyResource("q")
 			if c.coffin == 0 {
 				ctx.Hit(combat.Hit{Name: "深窟幽兰·召棺", Element: "ice", Ratio: c.ratio("qIce", a)})
+				ctx.ApplyResource("qIce")
 				c.summon(ctx, a)
 			} else {
 				c.upgrade(ctx, 2)
