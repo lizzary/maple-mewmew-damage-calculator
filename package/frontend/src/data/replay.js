@@ -2,8 +2,11 @@
 // log, damage series and the state of every member at any moment.
 import { MARK_ELEMENTS } from './catalog.js';
 
-/** Where an effect comes from, read from its key ("<cardId>.<mechanism>"). */
-export function classifySource(key, catalog) {
+/**
+ * Where an effect comes from, read from its key ("<cardId>.<mechanism>"). Traits several
+ * kibo share are keyed "kibo.<trait>…" and belong to `kiboId`, the holder's kibo.
+ */
+export function classifySource(key, catalog, kiboId = null) {
   const [prefix, second] = key.split('.');
   if (prefix === 'burst') return { kind: 'reaction', element: second };
   if (prefix === 'item') {
@@ -14,6 +17,7 @@ export function classifySource(key, catalog) {
   // A kibo's factors: "initial.<factorId>…" and "flash.<factorId>…".
   if (prefix === 'initial') return { kind: 'initial', id: second, name: catalog.initialFactor[second]?.name ?? second };
   if (prefix === 'flash') return { kind: 'flash', id: second, name: catalog.flashFactor[second]?.name ?? second };
+  if (prefix === 'kibo') return { kind: 'kibo', id: kiboId, name: catalog.kiboById[kiboId]?.name ?? '' };
   if (catalog.character[prefix]) return { kind: 'character', id: prefix, name: catalog.character[prefix].name };
   if (catalog.spirit[prefix]) return { kind: 'spirit', id: prefix, name: catalog.spirit[prefix].name };
   if (catalog.kiboById[prefix]) return { kind: 'kibo', id: prefix, name: catalog.kiboById[prefix].name };
@@ -23,7 +27,7 @@ export function classifySource(key, catalog) {
 
 /** Buff modifier fields worth showing, largest first. Fractions stay fractions. */
 export function describeModifiers(modifiers) {
-  const flat = new Set(['attackFlat', 'overlimitFlat']);
+  const flat = new Set(['attackFlat', 'overlimitFlat', 'defenseFlat', 'summonMaxHp', 'poise']);
   return Object.entries(modifiers ?? {})
     .map(([field, value]) => ({ field, value, flat: flat.has(field) }))
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
@@ -36,7 +40,8 @@ function effectGroup(effect) {
   return 'team';
 }
 
-export function buildReplay(result, { positions, catalog, indexMap }) {
+/** `builds` is the request's team, by backend slot: it tells whose kibo a shared kibo trait is. */
+export function buildReplay(result, { positions, catalog, indexMap, builds = [] }) {
   const toPosition = (slot) => (slot ? (positions[slot - 1] ?? null) : null);
   const duration = result.durationMs;
   const total = result.totalDamage;
@@ -98,7 +103,7 @@ export function buildReplay(result, { positions, catalog, indexMap }) {
       kiboOnly: Boolean(e.kiboOnly),
       shield: e.shield ?? 0,
       modifiers: describeModifiers(e.modifiers),
-      source: classifySource(e.key, catalog),
+      source: classifySource(e.key, catalog, builds[e.slot - 1]?.kibo?.id ?? null),
     };
     effect.group = effectGroup(effect);
     effects.set(e.id, effect);

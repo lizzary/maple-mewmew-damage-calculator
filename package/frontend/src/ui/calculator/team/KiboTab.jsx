@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../../i18n/index.js';
-import { factorChoices, kiboSkillLevel, tierValue } from '../../../data/catalog.js';
+import { factorChoices, kiboFieldValue, kiboSkillLevel } from '../../../data/catalog.js';
 import { gearSkillLabel } from '../../../data/labels.js';
 import { trim } from '../../../data/format.js';
 import { teamActions } from '../../../bridge/session.js';
@@ -70,10 +70,10 @@ export function KiboTab({ position, member, catalog }) {
             />
           </div>
           <ul className={styles.values}>
-            {Object.entries(kibo.skills).map(([key, values]) => (
+            {Object.keys(kibo.skills).map((key) => (
               <li key={key}>
-                <span>{gearSkillLabel(key).label}</span>
-                <strong>{gearValueText(key, tierValue(values, level))}</strong>
+                <span>{gearSkillLabel(key, kibo.id).label}</span>
+                <strong>{gearValueText(key, kiboFieldValue(kibo, key, level, member.kibo.level))}</strong>
               </li>
             ))}
           </ul>

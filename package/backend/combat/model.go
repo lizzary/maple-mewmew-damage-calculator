@@ -231,6 +231,7 @@ type Context interface {
 	MaxHP() float64
 	BaseHP() float64
 	BaseAttack() float64 // loadout ATK for attribute conversions
+	Attack() float64     // live ATK for attack-based healing
 	BaseOverlimit() float64
 	BaseDefense() float64 // loadout DEF for attribute conversions
 	Defense() float64     // live DEF for damage and shields

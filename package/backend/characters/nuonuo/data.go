@@ -1,6 +1,21 @@
 package nuonuo
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 19900301–05 轻击。19900310 主轨第 75 帧可释放满蓄，
+// E、Q 后轻击直接进入 19900343，两个三蓄分轨均在第 107 帧开放普攻。
+var lightFrames = [...]int{21, 30, 54, 35, 67}
+
+const (
+	chargeFrames = 75
+	heavyFrames  = 107
+	eFrames      = 125 // 19900312 → 19900343
+	qFrames      = 206 // 19900313 → 19900343
+	entryFrames  = 118 // 17333946948360000
+)
 
 // 公测客户端 3217420，角色 199003。轻击逐段倍率由各段原生伤害与命中数合计。
 var levels = map[int]combat.Stats{
@@ -18,16 +33,16 @@ var levels = map[int]combat.Stats{
 }
 
 var skills = map[string][]float64{
-	"light":  {336, 370, 403, 437, 470, 504, 538, 571, 605, 638, 672, 706},
-	"heavy":  {195, 215, 234, 254, 273, 293, 312, 332, 351, 371, 390, 410},
-	"e":      {210, 231, 252, 273, 294, 315, 336, 357, 378, 399, 420, 441},
-	"q":      {700, 770, 840, 910, 980, 1050, 1120, 1190, 1260, 1330, 1400, 1470},
-	"entry":  {115, 127, 138, 150, 161, 173, 184, 196, 207, 219, 230, 242},
-	"light1": {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
-	"light2": {36, 39.6, 43.2, 46.8, 50.4, 54, 57.6, 61.2, 64.8, 68.4, 72, 75.6},
-	"light3": {70, 77, 84, 91, 98, 105, 112, 119, 126, 133, 140, 147},
-	"light4": {80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168},
-	"light5": {130, 143, 156, 169, 182, 195, 208, 221, 234, 247, 260, 273},
+	"light":  progression.Percentages(336),
+	"heavy":  progression.Percentages(195),
+	"e":      progression.Percentages(210),
+	"q":      progression.Percentages(700),
+	"entry":  progression.Percentages(115),
+	"light1": progression.Percentages(20),
+	"light2": progression.Percentages(36),
+	"light3": progression.Percentages(70),
+	"light4": progression.Percentages(80),
+	"light5": progression.Percentages(130),
 }
 
 // CN_PC_3217420 hero 199003, numeric.ranks. Each row includes the five runes of

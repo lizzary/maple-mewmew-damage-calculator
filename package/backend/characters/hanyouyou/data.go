@@ -1,29 +1,45 @@
 package hanyouyou
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 10100301–05 的普攻衔接帧，末两段的爆弹不延长站场。
+var lightFrames = [...]int{18, 38, 32, 51, 85}
+
+const (
+	heavyFrames  = 61  // 10100310 允许攻击键接 10100341
+	heavy2Frames = 71  // 10100341 的第 32 帧打断轨已静音
+	eFrames      = 93  // 10100312、二弦 10100343 的普攻窗口相同
+	qFrames      = 241 // 10100313
+)
 
 // 公测客户端 3217420 的基础成长面板和定弦 0 技能数据。技能表中 100 表示 100%。
 var levels = map[int]combat.Stats{
-	1:   {HP: 197, Attack: 44, Defense: 3, Overlimit: 7.98, CritRate: .05, CritDamage: 1.5},
+	1:   {HP: 196, Attack: 43, Defense: 2, Overlimit: 7.98, CritRate: .05, CritDamage: 1.5},
 	10:  {HP: 338, Attack: 75, Defense: 11, Overlimit: 19.95, CritRate: .05, CritDamage: 1.5},
-	20:  {HP: 498, Attack: 110, Defense: 20, Overlimit: 33.25, CritRate: .05, CritDamage: 1.5},
-	30:  {HP: 699, Attack: 154, Defense: 30, Overlimit: 46.55, CritRate: .05, CritDamage: 1.5},
-	40:  {HP: 901, Attack: 198, Defense: 39, Overlimit: 66.5, CritRate: .05, CritDamage: 1.5},
-	50:  {HP: 1219, Attack: 268, Defense: 56, Overlimit: 93.1, CritRate: .05, CritDamage: 1.5},
-	60:  {HP: 1538, Attack: 338, Defense: 74, Overlimit: 119.7, CritRate: .05, CritDamage: 1.5},
-	70:  {HP: 1859, Attack: 408, Defense: 93, Overlimit: 146.3, CritRate: .05, CritDamage: 1.5},
-	80:  {HP: 2219, Attack: 486, Defense: 111, Overlimit: 186.2, CritRate: .05, CritDamage: 1.5},
-	90:  {HP: 2582, Attack: 565, Defense: 130, Overlimit: 226.1, CritRate: .05, CritDamage: 1.5},
-	100: {HP: 2905, Attack: 635, Defense: 148, Overlimit: 266, CritRate: .05, CritDamage: 1.5},
+	20:  {HP: 497, Attack: 110, Defense: 20, Overlimit: 33.25, CritRate: .05, CritDamage: 1.5},
+	30:  {HP: 698, Attack: 153, Defense: 29, Overlimit: 46.55, CritRate: .05, CritDamage: 1.5},
+	40:  {HP: 900, Attack: 197, Defense: 38, Overlimit: 66.5, CritRate: .05, CritDamage: 1.5},
+	50:  {HP: 1219, Attack: 267, Defense: 55, Overlimit: 93.1, CritRate: .05, CritDamage: 1.5},
+	60:  {HP: 1537, Attack: 337, Defense: 74, Overlimit: 119.7, CritRate: .05, CritDamage: 1.5},
+	70:  {HP: 1859, Attack: 407, Defense: 92, Overlimit: 146.3, CritRate: .05, CritDamage: 1.5},
+	80:  {HP: 2218, Attack: 486, Defense: 111, Overlimit: 186.2, CritRate: .05, CritDamage: 1.5},
+	90:  {HP: 2582, Attack: 565, Defense: 129, Overlimit: 226.1, CritRate: .05, CritDamage: 1.5},
+	100: {HP: 2904, Attack: 635, Defense: 148, Overlimit: 266, CritRate: .05, CritDamage: 1.5},
 }
 
+// 10100301–03 和召唤物 48005901、48006001，末两段的球与三次爆弹均按同档升级。
+var lightStageRatio = [...]float64{18, 40, 42, 80, 200}
+
 var skills = map[string][]float64{
-	"light":     {380, 418, 456, 494, 532, 570, 608, 646, 684, 722, 760, 798},
-	"heavy":     {15, 17, 18, 20, 21, 23, 24, 26, 27, 29, 30, 32},
-	"fireworks": {15, 17, 18, 20, 21, 23, 24, 26, 27, 29, 30, 32},
-	"e":         {105, 116, 126, 137, 147, 158, 168, 179, 189, 200, 210, 221},
-	"q":         {390, 429, 468, 507, 546, 585, 624, 663, 702, 741, 780, 819},
-	"exit":      {130, 143, 156, 169, 182, 195, 208, 221, 234, 247, 260, 273},
+	"light":     progression.Percentages(380),
+	"heavy":     progression.Percentages(15),
+	"fireworks": progression.Percentages(15),
+	"e":         progression.Percentages(105),
+	"q":         progression.Percentages(390),
+	"exit":      progression.Percentages(130),
 }
 
 // CN_PC_3217420 hero 101003, numeric.ranks. Each row includes the five runes of

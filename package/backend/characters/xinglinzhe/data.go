@@ -1,8 +1,22 @@
 package xinglinzhe
 
 import (
-	"maple/combat"
 	"math/rand/v2"
+
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 19900101–05 的连段窗口，突刺走 19900101 子技能 1 接第三段。
+// 派生重击与 E 取能衔接突刺的首帧。
+var lightFrames = [lightStages]int{20, 39, 48, 45, 38}
+
+const (
+	thrustFrames       = 22
+	heavyFrames        = 55 // 19900110
+	derivedHeavyFrames = 60
+	eFrames            = 53  // 19900112
+	qFrames            = 180 // 19900113
 )
 
 const (
@@ -27,13 +41,13 @@ var levels = map[int]combat.Stats{
 // 公测 199001 / 199002 的逐级正文一致。五段轻击按原生单目标命中组成拆分。
 var lightParts = [lightStages]float64{15, 32, 45, 50, 60}
 var skills = map[string][]float64{
-	"light":        {202, 222, 242, 263, 283, 303, 323, 343, 364, 384, 404, 424},
-	"heavy":        {40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84},
-	"derivedHeavy": {126, 139, 151, 164, 176, 189, 202, 214, 227, 239, 252, 265},
-	"thrust":       {15, 17, 18, 20, 21, 23, 24, 26, 27, 29, 30, 32},
-	"e":            {135, 149, 162, 176, 189, 203, 216, 230, 243, 257, 270, 284},
-	"q":            {390, 429, 468, 507, 546, 585, 624, 663, 702, 741, 780, 819},
-	"exit":         {5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5},
+	"light":        progression.Percentages(202),
+	"heavy":        progression.Percentages(40),
+	"derivedHeavy": progression.Percentages(126),
+	"thrust":       progression.Percentages(15),
+	"e":            progression.Percentages(135),
+	"q":            progression.Percentages(390),
+	"exit":         progression.Percentages(5),
 }
 
 // CN_PC_3217420 hero 199001, numeric.ranks. Each row includes the five runes of

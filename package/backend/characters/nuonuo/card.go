@@ -28,11 +28,12 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	ctx.Buff(combat.Buff{Key: "nuonuo.gold", Name: "金灿灿", Target: "team", Attack: .05 * float64(c.goldStacks), DurationMS: 24000})
 }
 
-func (c *card) heavy() combat.Plan {
-	// 没有蓄力档输入，重击统一蓄满。技能派生走同一重击倍率、削韧分支和时长。
-	p := combat.Plan{Name: "咻咻嘿咻·三段蓄力", Action: combat.Heavy, ResourceKey: combat.ManualResource, DurationMS: 1000}
+func (c *card) heavy(frames int) combat.Plan {
+	// 两种输入均按三段满蓄结算，技能后轻击派生省去蓄力。
+	p := combat.Plan{Name: "咻咻嘿咻·三段蓄力", Action: combat.Heavy, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames)}
+	p.During = &combat.Buff{Key: "nuonuo.guard", Name: "咻咻嘿咻·蓄力", Target: "self", Poise: 1}
 	if c.tuning >= 1 {
-		p.During = &combat.Buff{Key: "nuonuo.guard", Name: "硬邦邦", Target: "self", Reduction: .20}
+		p.During.Name, p.During.Reduction = "硬邦邦", .20
 	}
 	p.Apply = func(ctx combat.Context) {
 		c.stage, c.chargedFollowup = 0, false
@@ -68,22 +69,22 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	switch action {
 	case combat.Light:
 		if c.chargedFollowup {
-			return c.heavy(), nil
+			return c.heavy(heavyFrames), nil
 		}
 		stage := c.stage%5 + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("咻咻嘿咻·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
 			c.stage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, action)})
 		}}, nil
 	case combat.Heavy:
-		return c.heavy(), nil
+		return c.heavy(chargeFrames + heavyFrames), nil
 	case combat.E:
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("轰隆隆锤冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "轰隆隆锤", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "轰隆隆锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			// 派生窗口无公开秒数，按紧接技能的下一次普攻处理。奇波瞬发保留派生。
 			c.stage, c.chargedFollowup = 0, true
 			ctx.Hit(combat.Hit{Name: "轰隆隆锤", Ratio: c.ratio("e", action)})
@@ -94,7 +95,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 16000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "呼拉拉猛锤", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "呼拉拉猛锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.stage, c.chargedFollowup = 0, true
 			ctx.Hit(combat.Hit{Name: "呼拉拉猛锤", Ratio: c.ratio("q", action)})
 			// 17198304347810001 第 94 帧：239 检查地印并挂 240→245，241 实扣。
@@ -115,7 +116,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "嘭咚锤", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "嘭咚锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
 			// 17333946948360000：404 在第 0、30 帧各加一印，210 第 33 帧命中。
 			if c.tuning >= 2 {
 				ctx.AddMarks("earth", 2)

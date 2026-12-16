@@ -1,6 +1,6 @@
 // Display helpers for catalog numbers (presentation only).
 import { FRACTION_FIELDS, isMissing } from '../../../data/catalog.js';
-import { gearSkillLabel, statLabel } from '../../../data/labels.js';
+import { gearSkillUnit, gearSkillValue, isGearFlag, statLabel } from '../../../data/labels.js';
 import { percent, trim, number } from '../../../data/format.js';
 import { t } from '../../../i18n/index.js';
 
@@ -24,5 +24,6 @@ export function statRows(panel, fields, { skipZero = true } = {}) {
 export function gearValueText(key, value) {
   if (value == null) return '—';
   if (isMissing(value)) return t('common.missing');
-  return `${trim(value, 2)}${gearSkillLabel(key).unit}`;
+  if (isGearFlag(key)) return t(value ? 'common.yes' : 'common.no');
+  return `${trim(gearSkillValue(key, value), 2)}${gearSkillUnit(key)}`;
 }

@@ -2,6 +2,7 @@ package lily
 
 import (
 	"fmt"
+	"maple/characters/progression"
 	"maple/combat"
 )
 
@@ -54,14 +55,14 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, error) {
 	switch action {
 	case combat.Light:
-		stage := c.lightStage%lightStages + 1
+		stage := c.lightStage%len(lightBase) + 1
 		name := fmt.Sprintf("皇家枪术·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
 			c.lightStage = stage
-			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(action) / lightStages})
+			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightBase[stage-1], c.skillLevels["light"])})
 		}}, nil
 	case combat.Heavy:
-		return combat.Plan{Name: "皇家枪术·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "皇家枪术·重击", DurationMS: combat.FramesMS(heavyFrames), Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "皇家枪术·重击", Ratio: c.ratio(action)})
 		}}, nil
@@ -69,7 +70,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if remaining := ctx.Cooldown("e"); remaining > 0 {
 			return combat.Plan{}, fmt.Errorf("不屈之心冷却还剩 %d ms", remaining)
 		}
-		return combat.Plan{Name: "不屈之心", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "不屈之心", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			multiplier := 1.0
 			if c.tuning >= 4 {
@@ -85,7 +86,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", skillCooldown)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "绝境高墙", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "绝境高墙", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "绝境高墙", Ratio: c.ratio(action)})
 			ctx.AddMarks("wind", 3)

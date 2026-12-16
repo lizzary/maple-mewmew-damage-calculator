@@ -110,7 +110,7 @@ func (c *card) light(ctx combat.Context) combat.Plan {
 	}
 	step := lightSteps[i]
 	name, key := "乱刀·断界·轻击"+step.label, "light"+step.suffix
-	return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 500, Apply: func(ctx combat.Context) {
+	return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(step.frames), Apply: func(ctx combat.Context) {
 		ctx.RemoveBuff(thirdKey)
 		c.nextLight = (i + 1) % len(lightSteps)
 		// 同一动作终点按子技能顺序处理逐击与扣层，四弦只影响扣层后的命中。
@@ -136,10 +136,10 @@ func (c *card) light(ctx combat.Context) combat.Plan {
 }
 
 func (c *card) heavy(ctx combat.Context) combat.Plan {
-	// 重击输入统一按二段满蓄。快速蓄力按两条子技能的末击帧折算 1000 × 153 / 215。
-	p := combat.Plan{Name: "乱刀·断界·满蓄重击", DurationMS: 1000}
+	// 重击输入统一按二段满蓄。
+	p := combat.Plan{Name: "乱刀·断界·满蓄重击", DurationMS: combat.FramesMS(heavyFrames)}
 	if ctx.HasBuff(quickKey) {
-		p.Name, p.DurationMS = "乱刀·断界·快速满蓄重击", 712
+		p.Name, p.DurationMS = "乱刀·断界·快速满蓄重击", combat.FramesMS(quickHeavyFrames)
 		p.During = &combat.Buff{Key: "yuanqiandai.guard", Name: "乱刀·蓄力防护", Target: "self", Poise: 1, Reduction: .8}
 	}
 	name := p.Name
@@ -171,7 +171,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("百斩·一瞬冷却还剩 %d ms", ms)
 		}
-		return combat.Plan{Name: "百斩·一瞬", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "百斩·一瞬", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "百斩·一瞬", Ratio: c.ratio("e", action)})
 			c.gainFire(ctx, 3)
 			ctx.AddMarks("dark", 1)
@@ -180,7 +180,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 10000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "拔刀·胧影", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "拔刀·胧影", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "拔刀·胧影", Ratio: c.ratio("q", action)})
 			c.gainFire(ctx, 4)
 			ctx.AddMarks("dark", 2)
@@ -194,7 +194,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "流刀·化影", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "流刀·化影", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "流刀·化影", Ratio: c.ratio("entry", action)})
 			fire := 2
 			if c.tuning >= 1 {

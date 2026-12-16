@@ -239,6 +239,17 @@ export function kiboSkillLevel(kibo, sourceLevel, override) {
   return kibo?.skillLevelBySource?.[sourceLevel ?? 0] ?? 1;
 }
 
+/** Kibo fields that list one value per level tier (`levels`) instead of per skill level: base stats. */
+export const isLevelTierField = (key) => key.endsWith('ByLevelTier');
+
+/** A kibo skill field at a skill level; per-level fields are read at the kibo's level instead. */
+export function kiboFieldValue(kibo, key, skillLevel, kiboLevel) {
+  const values = kibo.skills[key];
+  if (!isLevelTierField(key)) return tierValue(values, skillLevel);
+  const tier = kibo.levels.findLastIndex((lv) => lv <= kiboLevel);
+  return values?.[Math.max(0, tier)];
+}
+
 /** The factors a kibo can have in a slot, 'initial' or 'flash', in the order the game lists them. */
 export function factorChoices(kibo, slot, catalog) {
   const [ids, table] = slot === 'initial' ? [kibo.initialCandidates, catalog.initialFactor] : [kibo.flashCandidates, catalog.flashFactor];

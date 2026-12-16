@@ -1,6 +1,9 @@
 package misha
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
 
 // 客户端 3217420 的基础成长面板和定弦 0 技能百分比。附加效果随所属动作的技能等级成长。
 var levels = map[int]combat.Stats{
@@ -19,16 +22,29 @@ var levels = map[int]combat.Stats{
 
 const seedHealFraction = .03
 
+// 10700201–04 的技能衔接帧，末段取允许再次普攻的全技能打断。
+var lightFrames = [...]int{14, 93, 87, 96}
+
+const (
+	heavyFrames     = 96  // 10700210/0，17340006214530000。
+	fastHeavyFrames = 65  // 10700210/1，17750143746030000。
+	eFrames         = 104 // 10700212，17359015591100000。末两击为脱手轨。
+	qFrames         = 216 // 10700213，17198276618300001。
+)
+
 var skills = map[string][]float64{
-	"light":  {355, 391, 426, 462, 497, 533, 568, 604, 639, 675, 710, 746},
-	"heavy":  {105, 116, 126, 137, 147, 158, 168, 179, 189, 200, 210, 221},
-	"thorns": {10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21},
-	"e":      {360, 396, 432, 468, 504, 540, 576, 612, 648, 684, 720, 756},
-	"q":      {625, 688, 750, 813, 875, 938, 1000, 1063, 1125, 1188, 1250, 1313},
+	"light":  progression.Percentages(355),
+	"heavy":  progression.Percentages(105),
+	"thorns": progression.Percentages(10),
+	"e":      progression.Percentages(360),
+	"q":      progression.Percentages(625),
 	"qBonus": {16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16},
-	"qHeal":  {6, 6.6, 7.2, 7.8, 8.4, 9, 9.6, 10.2, 10.8, 11.4, 12, 12.6},
-	"exit":   {2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.2},
+	"qHeal":  progression.Percentages(6),
+	"exit":   progression.Percentages(2),
 }
+
+// 107002137×2、248×4、082×11、212×8+242。
+var lightBase = [...]float64{10, 100, 110, 135}
 
 // CN_PC_3217420 hero 107002, numeric.ranks. Each row includes the five runes of
 // that rank and the promotion bonuses from completed earlier ranks.

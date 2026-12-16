@@ -30,8 +30,9 @@ func (c *card) grantBuff(ctx combat.Context) {
 }
 
 func (c *card) upgrade(ctx combat.Context, steps int) {
-	for i := 0; i < steps && c.coffin > 0 && c.coffin < 3; i++ {
-		c.coffin++
+	// 官方修复说明第 13 条：满级后再升级仍触发鼓起勇气。
+	for i := 0; i < steps && c.coffin > 0; i++ {
+		c.coffin = min(3, c.coffin+1)
 		c.grantBuff(ctx)
 	}
 }
@@ -99,7 +100,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		stage := c.lightStage%4 + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("湮魂·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
 			c.lightStage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
 			if stage == 4 {
@@ -107,7 +108,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			}
 		}}, nil
 	case combat.Heavy:
-		return combat.Plan{Name: "湮魂·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "湮魂·重击", DurationMS: combat.FramesMS(heavyFrames), Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "湮魂·重击", Ratio: c.ratio("heavy", a)})
 			c.soulHit(ctx)
@@ -116,7 +117,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("e") > 0 {
 			return combat.Plan{}, fmt.Errorf("幽寒柩冷却还剩 %d ms", ctx.Cooldown("e"))
 		}
-		return combat.Plan{Name: "幽寒柩", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "幽寒柩", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ratio, marks := c.ratio("e", a), 1
 			if c.tuning >= 1 {
@@ -137,8 +138,8 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		// 无棺时从零提升两级，触发召唤伤害；已有木棺时只升级。
-		return combat.Plan{Name: "深窟幽兰", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		// 无棺时召唤第二型，触发召唤伤害；已有木棺时只升级。
+		return combat.Plan{Name: "深窟幽兰", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "深窟幽兰", Element: "dark", Ratio: c.ratio("q", a)})
 			ctx.ApplyResource("q")

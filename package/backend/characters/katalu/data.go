@@ -1,6 +1,20 @@
 package katalu
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 10800501–03 轻击直连及末段恢复普攻的帧。木桩不触发受击反击。
+// 17458300014190000 第 9 帧注入 108005171，3 秒后可反击，
+// 17478230046490000 从反击起手再过 120 帧可接普攻。
+var lightFrames = [...]int{32, 52, 62}
+
+const (
+	heavyFrames = 9 + 180 + 120
+	eFrames     = 135 // 10800512
+	qFrames     = 252 // 10800513
+)
 
 // 公测客户端 3217420，角色 108005。轻击逐段倍率由各段原生伤害与命中数合计。
 var levels = map[int]combat.Stats{
@@ -18,19 +32,19 @@ var levels = map[int]combat.Stats{
 }
 
 var skills = map[string][]float64{
-	"light":         {107, 118, 128, 139, 150, 161, 171, 182, 193, 203, 214, 225},
-	"lightEarth":    {40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84},
-	"heavy":         {94, 103, 113, 122, 132, 141, 150, 160, 169, 179, 188, 197},
+	"light":         progression.Percentages(107),
+	"lightEarth":    progression.Percentages(40),
+	"heavy":         progression.Percentages(94),
 	"counterShield": {200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200},
-	"e":             {325, 358, 390, 423, 455, 488, 520, 553, 585, 618, 650, 683},
+	"e":             progression.Percentages(325),
 	"vulnerability": {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10},
-	"q":             {550, 605, 660, 715, 770, 825, 880, 935, 990, 1045, 1100, 1155},
+	"q":             progression.Percentages(550),
 	"willShield":    {400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 400},
-	"exit":          {150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315},
+	"exit":          progression.Percentages(150),
 	"exitAttack":    {20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20},
-	"light1":        {24, 26.4, 28.8, 31.2, 33.6, 36, 38.4, 40.8, 43.2, 45.6, 48, 50.4},
-	"light2":        {48, 52.8, 57.6, 62.4, 67.2, 72, 76.8, 81.6, 86.4, 91.2, 96, 100.8},
-	"light3":        {35, 38.5, 42, 45.5, 49, 52.5, 56, 59.5, 63, 66.5, 70, 73.5},
+	"light1":        progression.Percentages(24),
+	"light2":        progression.Percentages(48),
+	"light3":        progression.Percentages(35),
 }
 
 // CN_PC_3217420 hero 108005, numeric.ranks. Each row includes the five runes of

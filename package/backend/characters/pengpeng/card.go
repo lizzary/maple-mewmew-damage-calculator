@@ -18,7 +18,7 @@ func (c *card) ratio(key string, a combat.Action) float64 {
 
 func (c *card) light() combat.Plan {
 	if c.stage == 0 || c.flurry == len(flurryHits) {
-		return combat.Plan{Name: "芃式截拳·轻击一二段", ResourceKey: combat.ManualResource, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "芃式截拳·轻击一二段", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(light12Frames), Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 2, 0
 			ctx.Hit(combat.Hit{Name: "芃式截拳·轻击1", Ratio: c.ratio("light1", combat.Light)})
 			ctx.ApplyResource("light1")
@@ -27,7 +27,7 @@ func (c *card) light() combat.Plan {
 		}}
 	}
 	if c.stage == 2 {
-		return combat.Plan{Name: "芃式截拳·轻击3", ResourceKey: "light3", DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "芃式截拳·轻击3", ResourceKey: "light3", DurationMS: combat.FramesMS(light3Frames), Apply: func(ctx combat.Context) {
 			c.stage = 3
 			ctx.Hit(combat.Hit{Name: "芃式截拳·轻击3", Ratio: c.ratio("light3", combat.Light)})
 		}}
@@ -35,7 +35,7 @@ func (c *card) light() combat.Plan {
 	// 第四段的 6 轮原生攻击各占一次轻击输入。至第六轮完整打完，期间随时可接派生重击。
 	round := c.flurry + 1
 	name, key := fmt.Sprintf("芃式截拳·轻击4·第%d轮", round), fmt.Sprintf("flurry%d", round)
-	p := combat.Plan{Name: name, ResourceKey: key, DurationMS: 500}
+	p := combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(flurryFrames[round-1])}
 	if c.tuning >= 4 {
 		p.ResourceKey = combat.ManualResource
 	}
@@ -90,11 +90,13 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		return c.light(), nil
 	case combat.Heavy:
 		follow := c.stage == 4
-		key, name := "heavy", "芃式截拳·重击"
+		key, name, frames := "heavy", "芃式截拳·重击", heavyFrames
+		var poise *combat.Buff
 		if follow {
-			key, name = "heavyFollow", "芃式截拳·派生重击"
+			key, name, frames = "heavyFollow", "芃式截拳·派生重击", heavyFollowFrames
+			poise = &combat.Buff{Key: "pengpeng.heavyPoise", Name: name, Target: "self", Poise: 1}
 		}
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(frames), During: poise, Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 0, 0
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
 			if follow {
@@ -108,7 +110,11 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("蛟龙戏珠冷却还剩 %d ms", ms)
 		}
-		return combat.Plan{Name: "蛟龙戏珠", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		frames := eFrames
+		if c.empowered {
+			frames = empoweredEFrames
+		}
+		return combat.Plan{Name: "蛟龙戏珠", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 0, 0
 			ratio := c.ratio("e", a)
 			if c.tuning >= 1 {
@@ -132,7 +138,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.SetCooldown("e", 20000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "猛虎扑食", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "猛虎扑食", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 0, 0
 			ctx.Hit(combat.Hit{Name: "猛虎扑食", Ratio: c.ratio("q", a)})
 			// 17199179081180001 的第 157、171、240 帧在伤害后注入 650。

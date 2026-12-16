@@ -1,6 +1,20 @@
 package ainisi
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 11200201–03 轻击直连和恢复普攻的帧。11200210 二型的两条分轨
+// 17496295860260000、17749600948180000 均在第 158 帧开放普攻。
+var lightFrames = [...]int{11, 25, 101}
+
+const (
+	heavyFrames  = 65
+	heavy2Frames = 158
+	eFrames      = 58  // 11200212 第 55 帧仅开放其他动作
+	qFrames      = 173 // 11200213
+)
 
 // 公测客户端 3217420，角色 112002。轻击逐段倍率由各段原生伤害与命中数合计。
 var levels = map[int]combat.Stats{
@@ -18,21 +32,21 @@ var levels = map[int]combat.Stats{
 }
 
 var skills = map[string][]float64{
-	"light":      {139, 153, 167, 181, 195, 209, 222, 236, 250, 264, 278, 292},
+	"light":      progression.Percentages(139),
 	"lightHeal":  {0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3},
-	"heavy":      {66, 73, 79, 86, 92, 99, 106, 112, 119, 125, 132, 139},
-	"heavy2":     {224, 246, 269, 291, 314, 336, 358, 381, 403, 426, 448, 470},
+	"heavy":      progression.Percentages(66),
+	"heavy2":     progression.Percentages(224),
 	"heavyHeal":  {0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3},
-	"e":          {136, 150, 163, 177, 190, 204, 218, 231, 245, 258, 272, 286},
+	"e":          progression.Percentages(136),
 	"eHeal":      {6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6},
 	"eAttack":    {8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8},
-	"q":          {280, 308, 336, 364, 392, 420, 448, 476, 504, 532, 560, 588},
+	"q":          progression.Percentages(280),
 	"qHeal":      {2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2},
 	"heavyBonus": {15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15},
 	"exit":       {8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8},
-	"light1":     {10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21},
-	"light2":     {24, 26.4, 28.8, 31.2, 33.6, 36, 38.4, 40.8, 43.2, 45.6, 48, 50.4},
-	"light3":     {105, 115.5, 126, 136.5, 147, 157.5, 168, 178.5, 189, 199.5, 210, 220.5},
+	"light1":     progression.Percentages(10),
+	"light2":     progression.Percentages(24),
+	"light3":     progression.Percentages(105),
 }
 
 // CN_PC_3217420 hero 112002, numeric.ranks. Each row includes the five runes of

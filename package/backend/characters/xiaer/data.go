@@ -1,6 +1,9 @@
 package xiaer
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
 
 // 公测 3217420：hero-loadout 的基础面板，角色 109002 的各级技能与命中资源表。
 var levels = map[int]combat.Stats{
@@ -17,15 +20,42 @@ var levels = map[int]combat.Stats{
 	100: {HP: 3821, Attack: 862, Defense: 172, Overlimit: 190, CritRate: 0.05, CritDamage: 1.5},
 }
 
+// 10900201–05 的普攻衔接帧。第二、三次输入用 17295133743490000 和
+// 17308910479120000，后者含 099 的三次攻击框。
+var lightFrames = [...]int{20, 21, 44, 42, 55, 58}
+
+const (
+	// 10900210 在第 90 帧由 393、383、415 跳到 10900241/0、1、2。
+	chargeFrames     = 90
+	heavyFrames      = chargeFrames + 23  // 17198286803870001。
+	spearFrames      = chargeFrames + 103 // 17240513358270000。
+	spearComboFrames = chargeFrames + 148 // 17739871115850000，含一弦连击。
+	eFrames          = 86                 // 10900212。
+	qFrames          = 228                // 10900213。
+	entryFrames      = 154                // 10900221。
+	light5StartFrame = 8                  // 踏波和投枪的普攻桥接从 10900204 第 8 帧进入。
+)
+
 var skills = map[string][]float64{
-	"light": {441, 485, 529, 573, 617, 662, 706, 750, 794, 838, 882, 926},
-	"heavy": {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105},
-	"spear": {350, 385, 420, 455, 490, 525, 560, 595, 630, 665, 700, 735},
-	"combo": {200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420},
-	"e":     {460, 506, 552, 598, 644, 690, 736, 782, 828, 874, 920, 966},
+	// 10900201–05 中 10900202 拆成两次输入，与资源表共用段号。
+	"light":  progression.Percentages(441),
+	"light1": progression.Percentages(15 + 10),
+	"light2": progression.Percentages(2 * 12),
+	"light3": progression.Percentages(3 * 14),
+	"light4": progression.Percentages(30 + 60),
+	"light5": progression.Percentages(5 * 25),
+	"light6": progression.Percentages(9 * 15),
+	"heavy":  progression.Percentages(50),
+	// 10900241 六击合计：109002136 + 4 × 109002339，第三击按无双印、双印、双印且星鸣/星决后 8 秒内
+	// 分别取 109002377、109002394、109002439。一级对应 70% + 4 × 20% + (200% / 300% / 500%)。
+	"spear":         progression.Percentages(70 + 4*20 + 200),
+	"spearMarked":   progression.Percentages(70 + 4*20 + 300),
+	"spearEnhanced": progression.Percentages(70 + 4*20 + 500),
+	"combo":         progression.Percentages(4*30 + 80),
+	"e":             progression.Percentages(10*40 + 60),
 	// 恒世之枪全中：109002151 × 4、109002056 × 6、109002371 × 1。二级起与展示总值不同。
-	"q":     {1540, 1694, 1848, 2002, 2156, 2310, 2464, 2618, 2772, 2926, 3080, 3234},
-	"entry": {260, 286, 312, 338, 364, 390, 416, 442, 468, 494, 520, 546},
+	"q":     progression.Percentages(4*100 + 6*140 + 300),
+	"entry": progression.Percentages(50 + 4*35 + 70),
 }
 
 // CN_PC_3217420 hero 109002, numeric.ranks. Each row includes the five runes of
@@ -69,7 +99,7 @@ var Definition = combat.Character{
 		"light4": {EnergyGain: 2 * .6999, ToughnessRatio: 2 * .175, Hits: 2},
 		"light5": {EnergyGain: 5 * .37, ToughnessRatio: 5 * .0916, Hits: 5},
 		"light6": {EnergyGain: 9 * .2099, ToughnessRatio: 9 * .0537, Hits: 9},
-		// 重击的突刺、收尾各 5 击。10900241 的投枪 136、339×4、377（强化亦为 1716）另计一弦连击。
+		// 重击的突刺、收尾各 5 击。投枪三档均为 6 击，另计一弦连击。
 		"heavy": {EnergyGain: 10 * .61, ToughnessRatio: 10 * .1516, Hits: 10, Element: "light"},
 		"spear": {EnergyGain: 6 * .6899, ToughnessRatio: 6 * .1716, Hits: 6, Element: "light"},
 		"combo": {EnergyGain: 5 * .31, ToughnessRatio: 5 * .0783, Hits: 5, Element: "light"},

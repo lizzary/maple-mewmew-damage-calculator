@@ -2,6 +2,7 @@ package misha
 
 import (
 	"fmt"
+	"maple/characters/progression"
 	"maple/combat"
 )
 
@@ -77,10 +78,10 @@ func (c *card) heal(ctx combat.Context, name, table string, action combat.Action
 func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, error) {
 	switch action {
 	case combat.Light:
-		stage := c.stage%4 + 1
+		stage := c.stage%len(lightBase) + 1
 		name := fmt.Sprintf("轻语·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Healing: stage == 3, Apply: func(ctx combat.Context) {
-			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 4})
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), Healing: stage == 3, Apply: func(ctx combat.Context) {
+			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightBase[stage-1], c.levels["light"])})
 			c.stage = stage
 			if stage == 3 {
 				c.pick(ctx, action, 1, 0)
@@ -90,10 +91,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			}
 		}}, nil
 	case combat.Heavy:
-		p := combat.Plan{Name: "轻语·重击", DurationMS: 1000}
+		p := combat.Plan{Name: "轻语·重击", DurationMS: combat.FramesMS(heavyFrames)}
 		if c.fastHeavy {
-			// 10700210 两条子技能的末击帧分别为 59 和 90，按原 1 秒重击等比折算。
-			p.Name, p.DurationMS = "轻语·快速重击", 656
+			p.Name, p.DurationMS = "轻语·快速重击", combat.FramesMS(fastHeavyFrames)
 		}
 		if c.tuning >= 1 {
 			p.During = &combat.Buff{Key: "misha.poise", Name: "根脉于幽暗中积蓄", Target: "self", Poise: 1}
@@ -109,7 +109,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("浮茵冷却还剩 %d ms", ms)
 		}
-		return combat.Plan{Name: "浮茵", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "浮茵", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ratio := c.ratio("e", action)
 			if c.tuning >= 4 {
@@ -121,7 +121,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "森之祈愿", DurationMS: 1000, Healing: true, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "森之祈愿", DurationMS: combat.FramesMS(qFrames), Healing: true, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			c.fastHeavy = c.tuning >= 2
 			ratio := c.ratio("q", action)

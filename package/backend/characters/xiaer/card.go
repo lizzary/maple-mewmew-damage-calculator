@@ -9,6 +9,7 @@ type card struct {
 	tuning, nextRefund int
 	skillLevels        map[string]int
 	lightStage         int
+	shortcut           bool
 	courageUntil       int
 	enhancedUntil      int
 }
@@ -35,11 +36,16 @@ func (c *card) courage(ctx combat.Context) {
 func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, error) {
 	switch action {
 	case combat.Light:
-		stage := c.lightStage%6 + 1
+		stage := c.lightStage%len(lightFrames) + 1
 		name := fmt.Sprintf("流水贯石·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
-			c.lightStage = stage
-			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 6})
+		key := fmt.Sprintf("light%d", stage)
+		frames := lightFrames[stage-1]
+		if stage == 5 && c.shortcut {
+			frames -= light5StartFrame
+		}
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
+			c.lightStage, c.shortcut = stage, false
+			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, action)})
 			if stage == 6 {
 				c.courage(ctx)
 				ctx.AddMarks("water", 1)
@@ -48,16 +54,24 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Heavy:
 		// 统一按满蓄力输入。形态在起手选定，印记条件在命中时检查。
 		if ctx.Now() < c.courageUntil {
-			return combat.Plan{Name: "流水贯石·投枪", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+			frames := spearFrames
+			if c.tuning >= 1 {
+				frames = spearComboFrames
+			}
+			return combat.Plan{Name: "流水贯石·投枪", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
 				factor := 1.0
 				if c.tuning >= 2 {
 					factor = 1.15
 				}
-				ratio := c.ratio("spear", action) * factor
-				if ctx.Now() < c.enhancedUntil && (ctx.Marks("water") >= 2 || ctx.Marks("light") >= 2) {
-					ratio *= 4
+				// 109002375 只检查同色双印，不消耗。109002438 决定第三击取哪一档。
+				spear := "spear"
+				if ctx.Marks("water") >= 2 || ctx.Marks("light") >= 2 {
+					spear = "spearMarked"
+					if ctx.Now() < c.enhancedUntil {
+						spear = "spearEnhanced"
+					}
 				}
-				ctx.Hit(combat.Hit{Name: "流水贯石·投枪", Element: "light", Ratio: ratio})
+				ctx.Hit(combat.Hit{Name: "流水贯石·投枪", Element: "light", Ratio: c.ratio(spear, action) * factor})
 				ctx.ApplyResource("spear")
 				if c.tuning >= 1 {
 					// 109002420 × 4 + 109002421 × 1；追加连击不吃主投枪的印记倍率。
@@ -71,24 +85,24 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 						combat.SetRemainingSkillCooldown(ctx, max(0, left-1000))
 					}
 				}
-				c.lightStage = 4
+				c.lightStage, c.shortcut = 4, true
 				c.courageUntil = 0
 				ctx.Log("投枪消耗勇毅")
 			}}, nil
 		}
-		return combat.Plan{Name: "流水贯石·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.lightStage = 0
+		return combat.Plan{Name: "流水贯石·重击", DurationMS: combat.FramesMS(heavyFrames), Apply: func(ctx combat.Context) {
+			c.lightStage, c.shortcut = 0, false
 			ctx.Hit(combat.Hit{Name: "流水贯石·重击", Element: "light", Ratio: 2 * c.ratio("heavy", action)})
 		}}, nil
 	case combat.E, combat.Q:
-		name := "旋光"
+		name, frames := "旋光", eFrames
 		if action == combat.Q {
-			name = "恒世之枪"
+			name, frames = "恒世之枪", qFrames
 		} else if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("旋光冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: name, DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.lightStage = 0
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
+			c.lightStage, c.shortcut = 0, false
 			ctx.Hit(combat.Hit{Name: name, Element: "light", Ratio: c.ratio(string(action), action)})
 			c.courage(ctx)
 			c.enhancedUntil = ctx.Now() + 8000
@@ -103,13 +117,13 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "踏波", DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.lightStage = 4
+		return combat.Plan{Name: "踏波", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+			c.lightStage, c.shortcut = 4, true
 			ctx.Hit(combat.Hit{Name: "踏波", Element: "light", Ratio: c.ratio("entry", action)})
 			ctx.SetCooldown("entry", 24000)
 		}}, nil
 	case combat.Exit:
-		return combat.Plan{Apply: func(combat.Context) { c.lightStage = 0 }}, nil
+		return combat.Plan{Apply: func(combat.Context) { c.lightStage, c.shortcut = 0, false }}, nil
 	case combat.Kibo:
 		return combat.Plan{}, nil
 	default:

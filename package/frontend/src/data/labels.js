@@ -62,7 +62,7 @@ const GROUP_OVERRIDES = {
   xinglinzhe: { thrust: 'normal' },
   hanyouyou: { fireworks: 'other' },
   jisebeilu: { breakAttack: 'q' },
-  xiaer: { spear: 'normal', combo: 'normal' },
+  xiaer: { spear: 'normal', spearMarked: 'normal', spearEnhanced: 'normal', combo: 'normal' },
   moyin: { follow: 'normal' },
 };
 
@@ -76,21 +76,30 @@ export function skillGroup(characterId, key) {
   return 'other';
 }
 
-/** Label and unit for a spirit or kibo skill field. */
-export function gearSkillLabel(key) {
-  const label = tOr(`glossary.gearSkill.${key}`, null) ?? humanize(key);
+/** Label and unit for a spirit or kibo skill field. A kibo may name a field its own way (glossary.kiboSkill). */
+export function gearSkillLabel(key, kiboId) {
+  const label = (kiboId && tOr(`glossary.kiboSkill.${kiboId}.${key}`, null)) || tOr(`glossary.gearSkill.${key}`, null) || humanize(key);
   return { label, unit: gearSkillUnit(key) };
 }
 
+// Counts of how often something happens; counts of things (水柱数量…) take no unit.
+const TIMES = /^(hits|ticks|dashCount|hitCount|beamCount)$|(Hits|Ticks|BeforeFinal)$/;
+// Fields that say whether something applies rather than how much.
+const FLAGS = new Set(['kiboControlImmunity']);
+
 export function gearSkillUnit(key) {
   if (/Percent/.test(key) || key === 'attack' || key === 'earthDamagePerStack') return t('glossary.unit.percent');
-  if (/Seconds$/.test(key)) return t('glossary.unit.seconds');
+  if (/(Seconds|Ms)$/.test(key)) return t('glossary.unit.seconds');
   if (/Stacks$/.test(key)) return t('glossary.unit.stacks');
-  if (/Marks$/.test(key)) return t('glossary.unit.marks');
+  if (/Marks(Consumed)?$/.test(key)) return t('glossary.unit.marks');
   if (key === 'energy') return t('glossary.unit.points');
-  if (key === 'hits' || key === 'dashCount') return t('glossary.unit.count');
+  if (TIMES.test(key)) return t('glossary.unit.count');
   return '';
 }
+
+/** A field's value in the unit gearSkillUnit names: milliseconds read as seconds. */
+export const gearSkillValue = (key, value) => (/Ms$/.test(key) ? value / 1000 : value);
+export const isGearFlag = (key) => FLAGS.has(key);
 
 function humanize(key) {
   return key.replace(/([a-z])([A-Z0-9])/g, '$1 $2');

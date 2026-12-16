@@ -10,6 +10,7 @@ type card struct {
 	skillLevels            map[string]int
 	lightStage             int
 	chaseStage             int
+	chaseFromE             bool
 	chaseUntil             int
 	wingStacks             int
 	guaranteed, nextShield int
@@ -52,8 +53,9 @@ func (c *card) wings(ctx combat.Context) {
 	ctx.Buff(combat.Buff{Key: "falanta.wings", Name: "扬翼", Target: "active", CritDamage: 0.08 * float64(c.wingStacks), DurationMS: 24000})
 }
 
-func (c *card) openChase(ctx combat.Context) {
+func (c *card) openChase(ctx combat.Context, origin combat.Action) {
 	c.chaseStage = 1
+	c.chaseFromE = origin == combat.E
 	c.chaseUntil = ctx.Now() + 2000
 }
 
@@ -120,7 +122,13 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			stage := max(1, c.chaseStage)
 			key := fmt.Sprintf("chase%d", stage)
 			name := fmt.Sprintf("疾风投羽·追击%d", stage)
-			return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 500, Apply: func(ctx combat.Context) {
+			frames := chaseFrames[stage-1]
+			if c.chaseFromE {
+				frames = eChaseFrames[stage-1]
+			} else if guaranteed {
+				frames = guaranteedChaseFrames[stage-1]
+			}
+			return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
 				c.wings(ctx)
 				ratio := c.ratio(key, action)
 				if c.tuning >= 1 {
@@ -129,7 +137,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				ctx.Hit(combat.Hit{Name: name, Ratio: ratio})
 				c.chaseResource(ctx, key, stage)
 				if stage == 3 {
-					c.chaseStage = 0
+					c.chaseStage, c.chaseFromE = 0, false
 					// 111001554 只在追击第三段扣除一层，非每一击都扣。
 					if guaranteed {
 						c.guaranteed--
@@ -145,35 +153,35 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				}
 			}}, nil
 		}
-		stage := c.lightStage%4 + 1
+		stage := c.lightStage%len(lightFrames) + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("疾风投羽·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
 			c.lightStage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) * lightStageRatio[stage-1] / 263})
-			c.openChase(ctx)
+			c.openChase(ctx, action)
 		}}, nil
 	case combat.Heavy:
-		return combat.Plan{Name: "疾风投羽·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.lightStage, c.chaseStage = 0, 0
+		return combat.Plan{Name: "疾风投羽·重击", DurationMS: combat.FramesMS(heavyFrames), Apply: func(ctx combat.Context) {
+			c.lightStage, c.chaseStage, c.chaseFromE = 0, 0, false
 			ctx.Hit(combat.Hit{Name: "疾风投羽·重击", Ratio: c.ratio("heavy", action)})
 		}}, nil
 	case combat.E:
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("斩彻裂空冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "斩彻裂空", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "斩彻裂空", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "斩彻裂空", Ratio: c.ratio("e", action)})
 			ctx.AddMarks("wind", 2)
-			c.openChase(ctx)
+			c.openChase(ctx, action)
 			c.guarantee(ctx)
 			ctx.Buff(combat.Buff{Key: "falanta.brand", Name: "烙印", Target: "enemy", BrokenVulnerability: 0.15, DurationMS: 15000})
 			ctx.SetCooldown("e", 18000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "风暴再临", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.lightStage, c.chaseStage = 0, 0
+		return combat.Plan{Name: "风暴再临", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+			c.lightStage, c.chaseStage, c.chaseFromE = 0, 0, false
 			ctx.Hit(combat.Hit{Name: "风暴再临", Ratio: c.ratio("q", action)})
 			if c.tuning >= 4 {
 				ctx.Buff(combat.Buff{Key: "falanta.blade", Name: "锋刃被风雕琢", Target: "enemy", Vulnerability: .15, DurationMS: 24000})
@@ -191,16 +199,16 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "追猎之翼", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "追猎之翼", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			c.wings(ctx)
 			ctx.Hit(combat.Hit{Name: "追猎之翼", Ratio: c.ratio("entry", action)})
 			ctx.ApplyResource("entryArrow")
-			c.openChase(ctx)
+			c.openChase(ctx, action)
 			ctx.SetCooldown("entry", 24000)
 		}}, nil
 	case combat.Exit:
-		return combat.Plan{Apply: func(combat.Context) { c.lightStage, c.chaseStage = 0, 0 }}, nil
+		return combat.Plan{Apply: func(combat.Context) { c.lightStage, c.chaseStage, c.chaseFromE = 0, 0, false }}, nil
 	case combat.Kibo:
 		return combat.Plan{}, nil
 	default:

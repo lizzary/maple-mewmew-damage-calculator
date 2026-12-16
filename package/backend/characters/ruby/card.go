@@ -2,6 +2,7 @@ package ruby
 
 import (
 	"fmt"
+	"maple/characters/progression"
 	"maple/combat"
 )
 
@@ -35,16 +36,20 @@ func (c *card) prepare(ready bool) {
 	c.stage, c.enhancedStage, c.heavyWindow = 0, 0, 0
 }
 
+func (c *card) dawn(ctx combat.Context) {
+	if c.tuning >= 1 {
+		// 103002442 的派生窗口与 103002419 的暴伤有独立时长。
+		ctx.Buff(combat.Buff{Key: "ruby.seventh", Name: "强化普攻·第七段起手", Target: "self", DurationMS: 1000})
+		ctx.Buff(combat.Buff{Key: "ruby.dawn", Name: "火焰在黎明前低语", Target: "self", CritDamage: .20, DurationMS: 15000})
+	}
+}
+
 func (c *card) consume(ctx combat.Context, element string) int {
 	spent := ctx.ConsumeMarks(element, 1)
 	if spent > 0 {
 		ctx.Burst(element, spent)
 		c.ammo = 12 // 以一次十二段强化连射为满匣，初始弹药按零处理。
-		if c.tuning >= 1 {
-			// 103002442 的派生窗口与 103002419 的暴伤有独立时长。
-			ctx.Buff(combat.Buff{Key: "ruby.seventh", Name: "强化普攻·第七段起手", Target: "self", DurationMS: 1000})
-			ctx.Buff(combat.Buff{Key: "ruby.dawn", Name: "火焰在黎明前低语", Target: "self", CritDamage: .20, DurationMS: 15000})
-		}
+		c.dawn(ctx)
 	}
 	return spent
 }
@@ -54,34 +59,39 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 	case combat.Light:
 		enhanced := c.ready && (c.heavyWindow == 0 || ctx.Now() < c.heavyWindow) && (c.ammo > 0 || ctx.HasBuff("ruby.unlimited"))
 		key := fmt.Sprintf("light%d", c.stage%3+1)
+		frames := lightFrames[c.stage%len(lightFrames)]
 		name := fmt.Sprintf("灵感的火花·轻击%d", c.stage%3+1)
+		var ratio float64
 		stage := c.enhancedStage + 1
 		if enhanced {
 			if stage == 1 && ctx.HasBuff("ruby.seventh") {
 				stage = 7
 			}
 			key = "empowered"
+			frames = empoweredFrames[stage-1]
 			name = fmt.Sprintf("灵感的火花·强化普攻%d", stage)
+			ratio = progression.Ratio(empoweredBase[stage-1], c.skillLevels["light"])
+			if stage >= 7 {
+				key = "empoweredLate"
+			}
+			if c.tuning >= 6 {
+				ratio *= 1.15
+			}
+		} else {
+			ratio = c.ratio(key, a)
+			if c.stage == 2 && (c.ammo > 0 || ctx.HasBuff("ruby.unlimited")) {
+				frames = loadedThirdFrames
+			}
 		}
-		resource := key
-		if enhanced && stage >= 7 {
-			resource = "empoweredLate"
-		}
-		return combat.Plan{Name: name, DurationMS: 500, ResourceKey: resource, Apply: func(ctx combat.Context) {
-			ratio := c.ratio(key, a)
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), ResourceKey: key, Apply: func(ctx combat.Context) {
 			if enhanced {
-				// 伤害沿用十二段均分，削韧和回能按前六段各三击、后六段各四击。
-				ratio /= 12
-				if c.tuning >= 6 {
-					ratio *= 1.15
-				}
 				if !ctx.HasBuff("ruby.unlimited") {
 					c.ammo = max(0, c.ammo-1)
 				}
 				c.heat(ctx, 1)
 				c.enhancedStage = stage
 				c.heavyWindow = 0
-				if c.enhancedStage >= 12 {
+				if c.enhancedStage >= len(empoweredBase) {
 					c.prepare(false)
 				}
 			} else {
@@ -98,7 +108,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			}
 		}}, nil
 	case combat.Heavy:
-		return combat.Plan{Name: "灵感的火花·装填", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "灵感的火花·装填", DurationMS: combat.FramesMS(heavyFrames), Apply: func(ctx combat.Context) {
 			c.prepare(true)
 			c.heavyWindow = ctx.Now() + 4000
 			c.ammo = min(12, c.ammo+1)
@@ -112,14 +122,14 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("e") > 0 {
 			return combat.Plan{}, fmt.Errorf("艺术的舞曲冷却还剩 %d ms", ctx.Cooldown("e"))
 		}
-		return combat.Plan{Name: "艺术的舞曲", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "艺术的舞曲", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "艺术的舞曲", Ratio: c.ratio("e", a)})
 			c.consume(ctx, "fire")
 			c.prepare(true)
 			ctx.SetCooldown("e", 16000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "封印，解除！", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "封印，解除！", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			stacks, perMarkMS := 6, 5000
 			if c.tuning >= 4 {
 				stacks += 3
@@ -140,9 +150,12 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "一瞬的灼热", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "一瞬的灼热", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "一瞬的灼热", Ratio: c.ratio("entry", a)})
-			c.consume(ctx, "thunder")
+			// 官方修复说明第 6 条：未消耗雷印也触发一弦，但不凭空补充弹药。
+			if c.consume(ctx, "thunder") == 0 {
+				c.dawn(ctx)
+			}
 			c.prepare(true)
 			ctx.SetCooldown("entry", 16000)
 		}}, nil

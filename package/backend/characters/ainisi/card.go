@@ -32,7 +32,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		stage := c.stage%3 + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("慈爱的惩戒·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 500, Healing: stage == 3, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), Healing: stage == 3, Apply: func(ctx combat.Context) {
 			c.stage, c.fromSkill = stage, false
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, action)})
 			if stage == 3 {
@@ -40,12 +40,14 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			}
 		}}, nil
 	case combat.Heavy:
+		frames := heavyFrames
 		key, name := "heavy", "慈爱的惩戒·重击"
 		fromSkill := c.fromSkill
 		if c.stage == 3 || fromSkill {
+			frames = heavy2Frames
 			key, name = "heavy2", "慈爱的惩戒·重击第二型"
 		}
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000, Healing: key == "heavy2", Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(frames), Healing: key == "heavy2", Apply: func(ctx combat.Context) {
 			c.stage, c.fromSkill = 0, false
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, action)})
 			if fromSkill {
@@ -59,7 +61,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("不许捣乱哦冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "不许捣乱哦", DurationMS: 1000, Healing: true, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "不许捣乱哦", DurationMS: combat.FramesMS(eFrames), Healing: true, Apply: func(ctx combat.Context) {
 			c.stage, c.fromSkill = 0, c.tuning >= 2
 			ctx.Hit(combat.Hit{Name: "不许捣乱哦", Ratio: c.ratio("e", action)})
 			c.heal(ctx, "不许捣乱哦", action, c.ratio("eHeal", action))
@@ -72,7 +74,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "治疗时间到", ResourceKey: combat.ManualResource, DurationMS: 1000, Healing: true, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "治疗时间到", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Healing: true, Apply: func(ctx combat.Context) {
 			c.stage, c.fromSkill = 0, false
 			ctx.Hit(combat.Hit{Name: "治疗时间到", Ratio: c.ratio("q", action)})
 			ctx.ApplyResource("q")

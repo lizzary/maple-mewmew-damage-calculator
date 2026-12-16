@@ -13,7 +13,7 @@ export function sourceIcon(source) {
 }
 
 export function modifierText(m, effect) {
-  const value = m.flat ? `+${trim(m.value, 1)}` : signedPercent(m.value, 2);
+  const value = m.flat ? `${m.value < 0 ? '−' : '+'}${trim(Math.abs(m.value), 1)}` : signedPercent(m.value, 2);
   const scope = [effect.element && `${elementLabel(effect.element)}`, effect.actionFilter && actionLabel(effect.actionFilter), effect.kiboOnly && t('replay.kiboHit')].filter(Boolean).join('·');
   return { label: `${scope ? `${scope} ` : ''}${modifierLabel(m.field)}`, value };
 }

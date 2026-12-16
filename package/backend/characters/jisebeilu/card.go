@@ -85,7 +85,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		stage := c.lightStage%5 + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("女仆的清扫·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = stage, 0
 			if stage >= 2 {
 				c.nextHeavy = 2
@@ -98,13 +98,20 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 	case combat.Heavy:
 		// 两型蓄力重击按满蓄力。E、入场或对应普攻段可衔接二型，Q、普攻四五段可衔接三型。
 		key, name, limit := "heavy", "女仆的清扫·重击", 0
+		frames := heavyFrames
 		switch c.nextHeavy {
 		case 2:
 			key, name, limit = "heavy2", "女仆的清扫·重击第二型", 1
+			frames = heavy2Frames
 		case 3:
 			key, name, limit = "heavy3", "女仆的清扫·重击第三型", 2
+			frames = heavy3Frames
 		}
-		return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		var charge *combat.Buff
+		if limit > 0 {
+			charge = &combat.Buff{Key: "jisebeilu.charge", Name: name, Target: "self", Poise: 1}
+		}
+		return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), During: charge, Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 0
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
 			if limit == 0 {
@@ -132,7 +139,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("女仆的问候礼冷却还剩 %d ms", ms)
 		}
-		return combat.Plan{Name: "女仆的问候礼", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "女仆的问候礼", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 2
 			if c.tuning >= 1 {
 				c.nextHeavy = 3 // 112001281 将 E 后的重击输入从分轨 10 切至 11。
@@ -144,7 +151,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.SetCooldown("e", 16000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "女仆的逐客令", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "女仆的逐客令", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 3
 			c.breakDeadline = ctx.Now() + 12000
 			ctx.Hit(combat.Hit{Name: "女仆的逐客令", Ratio: c.ratio("q", a)})
@@ -157,7 +164,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "女仆的心得", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "女仆的心得", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 2
 			// 17492803313660000 的 279 在第 0 帧，先于第 7 帧的入场首击。
 			if c.tuning >= 1 {

@@ -1,9 +1,20 @@
 package lily
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 10200101–05 前四段直接衔接下一段，第五段取首次允许普攻。
+var lightFrames = [...]int{19, 32, 40, 42, 56}
 
 const (
-	lightStages   = 5
+	heavyFrames = 55  // 10200110 分轨 0，五击轨 17217140971690000
+	eFrames     = 93  // 10200112 五击轨 17199183579400001
+	qFrames     = 276 // 10200113
+)
+
+const (
 	windDuration  = 24000
 	windBonus     = 0.20
 	skillCooldown = 18000
@@ -27,12 +38,15 @@ var levels = map[int]combat.Stats{
 
 // 皇家枪术的 light 一栏是整套五段的总倍率，exit 一栏是减伤百分比。
 var skills = map[string][]float64{
-	"light": {245, 270, 294, 319, 343, 368, 392, 417, 441, 466, 490, 515},
-	"heavy": {60, 66, 72, 78, 84, 90, 96, 102, 108, 114, 120, 126},
-	"e":     {200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420},
-	"q":     {400, 440, 480, 520, 560, 600, 640, 680, 720, 760, 800, 840},
+	"light": progression.Percentages(245),
+	"heavy": progression.Percentages(60),
+	"e":     progression.Percentages(200),
+	"q":     progression.Percentages(400),
 	"exit":  {19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30},
 }
+
+// 10200101–05 各段分别命中 3、4、6、5、5 次。
+var lightBase = [...]float64{15, 25, 45, 70, 90}
 
 // CN_PC_3217420 hero 102001, numeric.ranks. Each row includes the five runes of
 // that rank and the promotion bonuses from completed earlier ranks.

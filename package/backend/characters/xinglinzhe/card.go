@@ -2,16 +2,18 @@ package xinglinzhe
 
 import (
 	"fmt"
-	"maple/combat"
 	"math/rand/v2"
+
+	"maple/characters/progression"
+	"maple/combat"
 )
 
 type card struct {
-	tuning     int
-	levels     map[string]int
-	stage      int
-	thrustFrom combat.Action
-	random     *rand.Rand
+	tuning      int
+	levels      map[string]int
+	stage       int
+	thrustReady bool
+	random      *rand.Rand
 }
 
 func (c *card) ratio(key string, origin combat.Action) float64 {
@@ -70,38 +72,40 @@ func moment(ctx combat.Context, slot int) {
 func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 	switch a {
 	case combat.Light:
-		if c.thrustFrom != "" {
-			source := c.thrustFrom
-			return combat.Plan{Name: "跃动之星·突刺", ResourceKey: "thrust", DurationMS: 500, Apply: func(ctx combat.Context) {
-				c.thrustFrom, c.stage = "", 2
-				ctx.Hit(combat.Hit{Name: "跃动之星·突刺", Ratio: c.ratio("thrust", source)})
+		if c.thrustReady {
+			// 两种起手都跳转到 19900101 子技能 1。199001075 归普攻，使用普攻等级。
+			return combat.Plan{Name: "跃动之星·突刺", ResourceKey: "thrust", DurationMS: combat.FramesMS(thrustFrames), Apply: func(ctx combat.Context) {
+				c.thrustReady, c.stage = false, 2
+				ctx.Hit(combat.Hit{Name: "跃动之星·突刺", Ratio: c.ratio("thrust", combat.Light)})
 			}}, nil
 		}
 		stage := c.stage%lightStages + 1
 		name := fmt.Sprintf("跃动之星·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
 			c.stage = stage
-			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", a) * lightParts[stage-1] / 202})
+			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightParts[stage-1], c.levels["light"])})
 		}}, nil
 	case combat.Heavy:
+		frames := heavyFrames
 		key, name := "heavy", "跃动之星·重击"
 		if c.stage >= 4 {
+			frames = derivedHeavyFrames
 			key, name = "derivedHeavy", "跃动之星·派生重击"
 		}
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.stage, c.thrustFrom = 0, ""
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
+			c.stage, c.thrustReady = 0, false
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
 			if key == "derivedHeavy" {
 				c.radiance(ctx)
-				c.thrustFrom = a
+				c.thrustReady = true
 			}
 		}}, nil
 	case combat.E:
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("明耀之光冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "明耀之光", DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.stage, c.thrustFrom = 0, a
+		return combat.Plan{Name: "明耀之光", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+			c.stage, c.thrustReady = 0, true
 			ctx.Hit(combat.Hit{Name: "明耀之光", Ratio: c.ratio("e", a)})
 			c.copyMark(ctx)
 			c.radiance(ctx)
@@ -116,8 +120,8 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "终将归于星海", DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.stage, c.thrustFrom = 0, ""
+		return combat.Plan{Name: "终将归于星海", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+			c.stage, c.thrustReady = 0, false
 			multiplier := 1.0
 			if c.tuning >= 1 {
 				multiplier += .10
@@ -135,10 +139,10 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			c.copyMark(ctx)
 		}}, nil
 	case combat.Exit:
-		p := combat.Plan{Apply: func(combat.Context) { c.stage, c.thrustFrom = 0, "" }}
+		p := combat.Plan{Apply: func(combat.Context) { c.stage, c.thrustReady = 0, false }}
 		if ctx.Cooldown("exit") == 0 {
 			p = combat.Plan{Name: "星辉之环", Apply: func(ctx combat.Context) {
-				c.stage, c.thrustFrom = 0, ""
+				c.stage, c.thrustReady = 0, false
 				c.copyMark(ctx)
 				ctx.Buff(combat.Buff{Key: "xinglinzhe.ring", Name: "星辉之环", Target: "team", Attack: c.ratio("exit", a), DurationMS: effectDuration})
 				ctx.SetCooldown("exit", 24000)

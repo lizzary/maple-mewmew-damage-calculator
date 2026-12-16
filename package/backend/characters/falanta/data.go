@@ -1,8 +1,28 @@
 package falanta
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
 
 var lightStageRatio = [...]float64{48, 50, 60, 105}
+
+// 11100101–04 连续轻击按能接 11100105 的时点计。提前 3 帧会走普通连段。
+var lightFrames = [...]int{24, 45, 52, 47}
+
+// 11100105/0–2 的目押窗口和一弦「普攻必追击」窗口。
+var chaseFrames = [...]int{34, 74, 63}
+var guaranteedChaseFrames = [...]int{31, 71, 63}
+
+// E 命中后的 111001500 将追击改为 11100105/3–5。
+var eChaseFrames = [...]int{31, 73, 63}
+
+const (
+	heavyFrames = 80  // 11100110，六击所在 17302707505620000。
+	eFrames     = 100 // 11100112，17575749674060000。
+	qFrames     = 240 // 11100113，17199180309990001。
+	entryFrames = 136 // 11100121，133 帧过早，136 帧接追击。
+)
 
 // 公测 3217420：hero-loadout 的基础面板，角色 111001 的各级技能与命中资源表。
 var levels = map[int]combat.Stats{
@@ -20,16 +40,16 @@ var levels = map[int]combat.Stats{
 }
 
 var skills = map[string][]float64{
-	"light":  {263, 289, 316, 342, 368, 395, 421, 447, 473, 500, 526, 552},
-	"chase1": {105, 116, 126, 137, 147, 158, 168, 179, 189, 200, 210, 221},
-	"chase2": {150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315},
-	"chase3": {180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378},
-	"heavy":  {100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210},
-	"e":      {225, 248, 270, 293, 315, 338, 360, 383, 405, 428, 450, 473},
-	"q":      {1110, 1221, 1332, 1443, 1554, 1665, 1776, 1887, 1998, 2109, 2220, 2331},
+	"light":  progression.Percentages(263),
+	"chase1": progression.Percentages(105),
+	"chase2": progression.Percentages(150),
+	"chase3": progression.Percentages(180),
+	"heavy":  progression.Percentages(100),
+	"e":      progression.Percentages(225),
+	"q":      progression.Percentages(1110),
 	// 111001577：成功消耗两枚同色印记后获得的架势破坏效率。
-	"qBreakEfficiency": {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
-	"entry":            {185, 204, 222, 241, 259, 278, 296, 315, 333, 352, 370, 389},
+	"qBreakEfficiency": progression.Percentages(20),
+	"entry":            progression.Percentages(185),
 }
 
 // CN_PC_3217420 hero 111001, numeric.ranks. Each row includes the five runes of

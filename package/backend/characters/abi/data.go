@@ -1,6 +1,9 @@
 package abi
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
 
 // 客户端 3217420 的基础成长面板和定弦 0 技能百分比。附加效果随所属动作的技能等级成长。
 var levels = map[int]combat.Stats{
@@ -16,17 +19,33 @@ var levels = map[int]combat.Stats{
 	90:  {HP: 3372, Attack: 700, Defense: 147, Overlimit: 161.5, CritRate: 0.05, CritDamage: 1.5},
 	100: {HP: 3794, Attack: 786, Defense: 168, Overlimit: 190, CritRate: 0.05, CritDamage: 1.5},
 }
+
+// 10700301–04 的每段原始倍率分别为 10×2+15、5×4+7×2、20×2+40、60×2。
+var lightStageRatio = [...]float64{35, 34, 80, 120}
+
+// 10700301–04 的普攻跳转及末段全动作打断。第四段用 252 + 132 所在分轨。
+var lightFrames = [...]int{27, 34, 37, 53}
+
+// 10700310 的普通、二型、三型满蓄和入场派生分别对应子技能 0、1、2、4。
+var heavyFrames = [...]int{0: 73, 2: 67, 3: 255, entryHeavy3: 141}
+
+const (
+	eFrames     = 140 // 10700312，111 帧只能派生重击。
+	qFrames     = 270 // 10700313。
+	entryFrames = 87  // 10700321，17321855978330000。
+)
+
 var skills = map[string][]float64{
-	"light":         {269, 296, 323, 350, 377, 404, 430, 457, 484, 511, 538, 565},
-	"heavy":         {120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252},
-	"heavy2":        {160, 176, 192, 208, 224, 240, 256, 272, 288, 304, 320, 336},
-	"heavy3a":       {120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252},
-	"heavy3b":       {180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378},
-	"heavy3c":       {320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 640, 672},
-	"e":             {180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378},
-	"q":             {1170, 1287, 1404, 1521, 1638, 1755, 1872, 1989, 2106, 2223, 2340, 2457},
-	"vulnerability": {15, 17, 18, 20, 21, 23, 24, 26, 27, 29, 30, 32},
-	"entry":         {125, 138, 150, 163, 175, 188, 200, 213, 225, 238, 250, 263},
+	"light":         progression.Percentages(269),
+	"heavy":         progression.Percentages(120),
+	"heavy2":        progression.Percentages(160),
+	"heavy3a":       progression.Percentages(120),
+	"heavy3b":       progression.Percentages(180),
+	"heavy3c":       progression.Percentages(320),
+	"e":             progression.Percentages(180),
+	"q":             progression.Percentages(1170),
+	"vulnerability": progression.Percentages(15),
+	"entry":         progression.Percentages(125),
 }
 
 // CN_PC_3217420 hero 107003, numeric.ranks. Each row includes the five runes of
@@ -53,7 +72,7 @@ var Definition = combat.Character{
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "阿比咕噜噜", Description: "星携技后韧性提高1级，受到伤害降低80%，持续8秒。架势破坏效率提高20%。", Bonuses: []combat.Buff{{BreakEfficiency: .20}}},
-		{Name: "阿比扑过去", Description: "超限命中后星鸣技冷却减少3秒，伤害提高12%，持续10秒，15秒内至多触发1次。"},
+		{Name: "阿比扑过去", Description: "阿比造成超限伤害后，全队星鸣技冷却减少3秒，阿比自身伤害提高12%，持续10秒，15秒内至多触发1次。"},
 		{Name: "阿比咔嚓咔嚓", Description: "攻击力+50，破韧值+50，架势破坏效率+8%。", Attack: 50, BreakPower: 50, Bonuses: []combat.Buff{{BreakEfficiency: .08}}},
 		{Name: "阿比肚肚圆滚滚", Description: "攻击命中后回复15点星决蓄能，20秒内至多触发1次。重击伤害倍率提高10%。"},
 		{Name: "阿比吃饱了", Description: "攻击力+50，能量回复增幅+5%，水属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{EnergyRecharge: .05}, {Element: "water", ElementalDamage: .08}}},

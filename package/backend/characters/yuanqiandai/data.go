@@ -1,6 +1,19 @@
 package yuanqiandai
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 10400110 普通和快速满蓄取首个可接普攻的分轨窗口。
+// 取可输入帧，脱手攻击仍与本次动作合并结算。
+const (
+	heavyFrames      = 186 // 17199186087430001
+	quickHeavyFrames = 126 // 17232736964440000
+	eFrames          = 79  // 10400112 主轨
+	qFrames          = 294 // 10400113 主轨 17792681264810000
+	entryFrames      = 141 // 10400121
+)
 
 // 公测 3217420，template_hero.type=1 的各档基值乘 template_value[104001]。
 // 生命、攻击、防御按角色详情口径向下取整，超限强度保留小数。满好感单独装配。
@@ -43,36 +56,28 @@ type lightStep struct {
 	suffix, label      string
 	hits               []int
 	spendAt, ghostHits int
+	frames             int // 该次输入至可接下一次普攻
 }
 
 var lightSteps = [...]lightStep{
-	{"1", "1", []int{20}, 0, 0},
-	{"2", "2", []int{15, 15, 20}, 0, 0},
-	{"3a", "3·第1轮", []int{15, 20, 20}, 1, 1},
-	{"3b", "3·第2轮", []int{25, 25, 25}, 2, 1},
-	{"3c", "3·第3轮", []int{25, 25}, 1, 1},
-	{"3d", "3·第4轮", []int{25, 25, 25, 25, 25}, 1, 3},
-	{"4", "4", []int{12, 12, 12, 12, 12, 12, 12, 12}, 0, 3},
-	{"5", "5", []int{20, 20, 20, 20, 20, 20}, 2, 3},
-}
-
-// skillsub_ele_value 中每级增加一级倍率的 10%，保留原生小数，避免展示取整误差。
-func percentages(base int) []float64 {
-	values := make([]float64, 12)
-	for i := range values {
-		values[i] = float64(base*(10+i)) / 10
-	}
-	return values
+	{"1", "1", []int{20}, 0, 0, 15},
+	{"2", "2", []int{15, 15, 20}, 0, 0, 41},
+	{"3a", "3·第1轮", []int{15, 20, 20}, 1, 1, 32},
+	{"3b", "3·第2轮", []int{25, 25, 25}, 2, 1, 28},
+	{"3c", "3·第3轮", []int{25, 25}, 1, 1, 20},
+	{"3d", "3·第4轮", []int{25, 25, 25, 25, 25}, 1, 3, 37},
+	{"4", "4", []int{12, 12, 12, 12, 12, 12, 12, 12}, 0, 3, 49},
+	{"5", "5", []int{20, 20, 20, 20, 20, 20}, 2, 3, 85},
 }
 
 func skillTable() map[string][]float64 {
 	table := map[string][]float64{
-		"lightGhost":         percentages(90),
-		"lightGhostEnhanced": percentages(135),
-		"heavy":              percentages(45 + 2*20 + 6*30),
-		"e":                  percentages(70 + 6*50),
-		"q":                  percentages(5*100 + 200 + 500),
-		"entry":              percentages(20 + 8*10),
+		"lightGhost":         progression.Percentages(90),
+		"lightGhostEnhanced": progression.Percentages(135),
+		"heavy":              progression.Percentages(45 + 2*20 + 6*30),
+		"e":                  progression.Percentages(70 + 6*50),
+		"q":                  progression.Percentages(5*100 + 200 + 500),
+		"entry":              progression.Percentages(20 + 8*10),
 	}
 	total := 0
 	for _, step := range lightSteps {
@@ -80,10 +85,10 @@ func skillTable() map[string][]float64 {
 		for _, hit := range step.hits {
 			sum += hit
 		}
-		table["light"+step.suffix] = percentages(sum)
+		table["light"+step.suffix] = progression.Percentages(float64(sum))
 		total += sum
 	}
-	table["light"] = percentages(total)
+	table["light"] = progression.Percentages(float64(total))
 	return table
 }
 

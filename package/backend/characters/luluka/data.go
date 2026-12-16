@@ -1,6 +1,9 @@
 package luluka
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
 
 // 客户端 3217420 的基础成长面板和定弦 0 技能百分比。附加效果随所属动作的技能等级成长。
 var levels = map[int]combat.Stats{
@@ -16,20 +19,36 @@ var levels = map[int]combat.Stats{
 	90:  {HP: 3508, Attack: 667, Defense: 144, Overlimit: 201.96, CritRate: 0.05, CritDamage: 1.5},
 	100: {HP: 3947, Attack: 750, Defense: 165, Overlimit: 237.6, CritRate: 0.05, CritDamage: 1.5},
 }
+
+// 108002002、005、008/223，第三段为八次 4% 加两次 30%。
+var lightStageRatio = [...]float64{20, 30, 92}
+
+// 10800201–03 的普攻跳转和允许再次普攻帧。第三段第 47 帧只能派生重击。
+var lightFrames = [...]int{22, 29, 87}
+
+const (
+	heavyFrames       = 205 // 10800210/0，17225865766680000 第 184 帧发射，第 205 帧开放普攻。
+	fastHeavyFrames   = 140 // 10800210/3、/4，17628588559490000、17581809822460000。
+	directHeavyFrames = 40  // 四弦 108002284 切到 10800242，17722705184750000。
+	eFrames           = 55  // 17229283878630000，52 帧仅能转重击。
+	qFrames           = 233 // 17200861490840001。
+)
+
 var skills = map[string][]float64{
-	"light":       {142, 156, 170, 185, 199, 213, 227, 241, 256, 270, 284, 298},
-	"heavy":       {240, 264, 288, 312, 336, 360, 384, 408, 432, 456, 480, 504},
-	"heavy2":      {130, 143, 156, 169, 182, 195, 208, 221, 234, 247, 260, 273},
-	"defense":     {10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21},
-	"e":           {160, 176, 192, 208, 224, 240, 256, 272, 288, 304, 320, 336},
+	"light":       progression.Percentages(142),
+	"heavy":       progression.Percentages(240),
+	"heavy2":      progression.Percentages(130),
+	"defense":     progression.Percentages(10),
+	"e":           progression.Percentages(160),
 	"wisdomCrit":  {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10},
-	"q":           {150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315},
-	"courageCrit": {10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21},
-	"arrival":     {170, 187, 204, 221, 238, 255, 272, 289, 306, 323, 340, 357},
-	"bite":        {28, 31, 34, 36, 39, 42, 45, 48, 50, 53, 56, 59},
-	"tear":        {35, 39, 42, 46, 49, 53, 56, 60, 63, 67, 70, 74},
-	"icicle":      {40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84},
-	"exit":        {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},
+	"q":           progression.Percentages(150),
+	"courageCrit": progression.Percentages(10),
+	// 10800213 召唤 310963。按其 005、001、003、013 的逐级元素倍率结算。
+	"arrival": progression.Percentages(170),
+	"bite":    progression.Percentages(4 * 7),
+	"tear":    progression.Percentages(35),
+	"icicle":  progression.Percentages(5 * 8),
+	"exit":    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},
 }
 
 // CN_PC_3217420 hero 108002, numeric.ranks. Each row includes the five runes of
@@ -72,10 +91,12 @@ var Definition = combat.Character{
 		"light2": {EnergyGain: 2 * .4799, ToughnessRatio: 2 * .1208, Hits: 2},
 		"light3": {EnergyGain: 10 * .2899, ToughnessRatio: 10 * .0725, Hits: 10},
 		// 默认满蓄和四弦直接三蓄均走 108002135/253/249 的 4 + 1 + 4 击。
-		"heavy": {EnergyGain: 9 * .7599, ToughnessRatio: 9 * .1898, Hits: 9},
-		"e":     {},
-		"q":     {ToughnessRatio: 1.9416, Untagged: true}, // 108002041 标 310，无 303。
-		"exit":  {},
+		"heavy":      {EnergyGain: 9 * .7599, ToughnessRatio: 9 * .1898, Hits: 9},
+		"heavyStart": {EnergyGain: 5 * .7599, ToughnessRatio: 5 * .1898, Hits: 5},
+		"heavyTail":  {EnergyGain: 4 * .7599, ToughnessRatio: 4 * .1898, Hits: 4},
+		"e":          {},
+		"q":          {ToughnessRatio: 1.9416, Untagged: true}, // 108002041 标 310，无 303。
+		"exit":       {},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

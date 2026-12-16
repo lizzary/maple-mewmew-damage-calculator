@@ -2,13 +2,15 @@ package luluka
 
 import (
 	"fmt"
+	"maple/characters/progression"
 	"maple/combat"
 )
 
 type card struct {
-	tuning int
-	levels map[string]int
-	stage  int
+	tuning    int
+	levels    map[string]int
+	stage     int
+	fastHeavy bool
 	// 每次充能按顺序恢复。记录最近一次消耗的充能何时补满。
 	fullyChargedAt    int
 	courageGeneration int
@@ -25,38 +27,48 @@ func (c *card) ratio(table string, skill combat.Action) float64 {
 func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, error) {
 	switch action {
 	case combat.Light:
-		stage := c.stage%3 + 1
+		stage := c.stage%len(lightFrames) + 1
 		name := fmt.Sprintf("涟漪之舞·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
 			c.stage = stage
-			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) / 3})
+			c.fastHeavy = stage == len(lightFrames)
+			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightStageRatio[stage-1], c.levels[string(action)])})
 		}}, nil
 	case combat.Heavy:
 		// 108002284 的四秒窗口按起手判断，直接打出第三段仍有重击动作时间。
 		quick := ctx.HasBuff("luluka.quick")
-		p := combat.Plan{Name: "涟漪之舞·三段蓄力", DurationMS: 3000}
+		p := combat.Plan{Name: "涟漪之舞·三段蓄力", DurationMS: combat.FramesMS(heavyFrames), ResourceKey: combat.ManualResource}
 		if quick {
-			p.Name, p.DurationMS = "涟漪之舞·直接三蓄", 1000
+			p.Name, p.DurationMS = "涟漪之舞·直接三蓄", combat.FramesMS(directHeavyFrames)
+		} else if c.fastHeavy {
+			// 普攻末段或 E 后紧接重击，瞬发奇波不打断派生。
+			p.DurationMS = combat.FramesMS(fastHeavyFrames)
 		}
+		p.During = &combat.Buff{Key: "luluka.charge", Name: "水柱·蓄力", Target: "self", Poise: 1}
 		if c.tuning >= 2 {
-			p.During = &combat.Buff{Key: "luluka.guard", Name: "借我片刻的力量", Target: "self", Reduction: .70}
+			p.During = &combat.Buff{Key: "luluka.guard", Name: "借我片刻的力量", Target: "self", Poise: 1, Reduction: .70}
 		}
 		p.Apply = func(ctx combat.Context) {
-			c.stage = 0
+			c.stage, c.fastHeavy = 0, false
 			if quick {
 				ctx.RemoveBuff("luluka.quick")
 			}
-			ctx.Hit(combat.Hit{Name: p.Name, Ratio: c.ratio("heavy", action)})
+			// 第五击后授水印和减防。108002135×4 + 253 为 180%，249×4 为 60%。
+			ratio := c.ratio("heavy", action)
+			ctx.Hit(combat.Hit{Name: p.Name, Ratio: ratio * 3 / 4})
+			ctx.ApplyResource("heavyStart")
 			ctx.AddMarks("water", 1)
 			ctx.Buff(combat.Buff{Key: "luluka.flow", Name: "流水之灵", Target: "enemy", DurationMS: 24000, DefenseReduction: c.ratio("defense", action)})
+			ctx.Hit(combat.Hit{Name: p.Name + "·后四击", Ratio: ratio / 4})
+			ctx.ApplyResource("heavyTail")
 		}
 		return p, nil
 	case combat.E:
 		if remaining := ctx.Cooldown("e"); remaining > 0 {
 			return combat.Plan{}, fmt.Errorf("洑流之源下次充能还需 %d ms", remaining)
 		}
-		return combat.Plan{Name: "洑流之源", DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.stage = 0
+		return combat.Plan{Name: "洑流之源", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+			c.stage, c.fastHeavy = 0, true
 			ctx.Hit(combat.Hit{Name: "洑流之源", Ratio: c.ratio("e", action)})
 			recharge := combat.SkillCooldown(ctx, 24000)
 			c.fullyChargedAt = max(ctx.Now(), c.fullyChargedAt) + recharge
@@ -72,8 +84,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.Buff(combat.Buff{Key: fmt.Sprintf("luluka.wisdom.%d", ctx.Now()), Name: "智慧之灵", Target: "self", DurationMS: duration})
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "万灵的誓约", DurationMS: 1000, Apply: func(ctx combat.Context) {
-			c.stage = 0
+		return combat.Plan{Name: "万灵的誓约", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+			c.stage, c.fastHeavy = 0, false
 			ctx.Hit(combat.Hit{Name: "万灵的誓约", Ratio: c.ratio("q", action)})
 			for _, element := range []string{"water", "ice"} {
 				if ctx.ConsumeMarks(element, 1) > 0 {
@@ -89,15 +101,15 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}}, nil
 	case combat.Exit:
 		if ctx.Cooldown("exit") > 0 {
-			return combat.Plan{Apply: func(combat.Context) { c.stage = 0 }}, nil
+			return combat.Plan{Apply: func(combat.Context) { c.stage, c.fastHeavy = 0, false }}, nil
 		}
 		return combat.Plan{Name: "幽浪之声", Healing: true, Apply: func(ctx combat.Context) {
-			c.stage = 0
+			c.stage, c.fastHeavy = 0, false
 			ctx.SetCooldown("exit", 24000)
 			ctx.Buff(combat.Buff{Key: "luluka.vitality", Name: "活力之灵", Target: "team", DurationMS: 12000})
 			// 活力之灵 48006601 按 60 帧/秒折算六次治疗，回能对象取治疗时的主控。
 			for _, frame := range [...]int{13, 125, 245, 370, 485, 605} {
-				ctx.After((frame*1000+30)/60, func(ctx combat.Context) {
+				ctx.After(combat.FramesMS(frame), func(ctx combat.Context) {
 					ctx.Log("活力之灵·全队治疗")
 					ctx.Heal(combat.Heal{Name: "活力之灵", Action: action, Amount: ctx.MaxHP() * c.ratio("exit", action)})
 					if c.tuning >= 2 {
@@ -138,7 +150,7 @@ func (c *card) summonCourage(ctx combat.Context) {
 		spirit.SummonMaxHP = 2 * ctx.MaxHP() * 2
 	}
 	ctx.Buff(spirit)
-	// 资料只有三种攻击倍率，暂按每两秒轮换一招，40秒结束前的最后一次在第38秒。
+	// 31096301–03 各自冷却 4 秒，未确定 AI 出招间隔，暂按每两秒轮换一招。
 	attacks := [...]struct{ key, name string }{{"bite", "啃咬"}, {"tear", "撕裂"}, {"icicle", "冰锥"}}
 	for tick := 1; tick*2000 < 40000; tick++ {
 		attack := attacks[(tick-1)%len(attacks)]

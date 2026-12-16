@@ -1,20 +1,43 @@
 package xiaoyu
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
 
-// Percentages are the twelve displayed BWIKI skill tiers. Derived attacks
-// use the level of the skill from which they originate.
+// 10101001–05 的普攻衔接。结缘走 01/04/05 分轨 1（Skill0_8/9/10），
+// 允许接续时同一动作可能仍有伤害轨未播放，整段仍在衔接点合并结算。
+var lightFrames = [...]int{20, 35, 47, 30, 80}
+var bondedLightFrames = [...]int{72, 75, 40}
+
+const (
+	heavyFrames         = 75  // 10101010 左右两轨
+	bondedHeavyFrames   = 64  // 10101010 Skill2_End
+	specialFrames       = 90  // 10101042 分轨 1，直接接普攻第三段
+	bondedSpecialFrames = 60  // 10101042 分轨 2
+	eFrames             = 120 // 10101012 普通形态第 86 帧仅可接重击
+	bondedEFrames       = 86  // 101010129 结缘分轨允许普攻
+	qFrames             = 295 // 10101013
+	entryFrames         = 95  // 10101021
+)
+
+// 国服 3217420 的逐击倍率按技能等级成长，保留未取整的总和。
 var skills = map[string][]float64{
-	"light":         {358, 394, 430, 465, 501, 537, 573, 609, 644, 680, 716, 752},
-	"bondedLight":   {380, 418, 456, 494, 532, 570, 608, 646, 684, 722, 760, 798},
-	"heavy":         {145, 160, 174, 189, 203, 218, 232, 247, 261, 276, 290, 305},
-	"bondedHeavy":   {135, 149, 162, 176, 189, 203, 216, 230, 243, 257, 270, 284},
-	"specialHeavy":  {160, 176, 192, 208, 224, 240, 256, 272, 288, 304, 320, 336},
-	"bondedSpecial": {216, 238, 259, 281, 302, 324, 346, 367, 389, 410, 432, 454},
-	"e":             {300, 330, 360, 390, 420, 450, 480, 510, 540, 570, 600, 630},
-	"q":             {760, 836, 912, 988, 1064, 1140, 1216, 1292, 1368, 1444, 1520, 1596},
-	"entry":         {200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420},
+	"light":         progression.Percentages(358),
+	"bondedLight":   progression.Percentages(380),
+	"heavy":         progression.Percentages(145),
+	"bondedHeavy":   progression.Percentages(135),
+	"specialHeavy":  progression.Percentages(160),
+	"bondedSpecial": progression.Percentages(216),
+	"e":             progression.Percentages(300),
+	"q":             progression.Percentages(760),
+	"entry":         progression.Percentages(200),
 }
+
+// 普通 101010000/084/150/091/107/099，第三段弹体按十次接触。
+// 结缘 124×6+134×3、125×2+126×2+127×8、128×5。
+var lightBase = [...]float64{20, 50, 80, 80, 128}
+var bondedLightBase = [...]float64{120, 160, 100}
 
 func base(hp, attack, defense, overlimit float64) combat.Stats {
 	return combat.Stats{HP: hp, Attack: attack, Defense: defense, CritRate: 0.05, CritDamage: 1.5, Overlimit: overlimit}

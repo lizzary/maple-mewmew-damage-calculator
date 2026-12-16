@@ -1,33 +1,52 @@
 package ruby
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 10300201–03。第三段 17416767293130000 有弹时走红枪分轨。
+// 强化连射依次对应 10300201–04 中带 208/209 至 228/229、456 的分轨。
+var lightFrames = [...]int{15, 23, 38}
+var empoweredFrames = [...]int{24, 24, 32, 24, 24, 32, 18, 18, 28, 18, 37, 57}
+
+const (
+	loadedThirdFrames = 34
+	heavyFrames       = 39  // 10300210 基础装填轨 17387497098050000
+	eFrames           = 64  // 10300212
+	qFrames           = 335 // 10300213，17903906502040000 第 325 帧仅能进入连发
+	entryFrames       = 80  // 10300221
+)
 
 // 公测客户端 3217420 的基础等级面板，未叠加临阶。百分比技能表按游戏等级从 1 开始。
 var levels = map[int]combat.Stats{
-	1:   {HP: 255, Attack: 57, Defense: 3, Overlimit: 13.332, CritRate: 0.05, CritDamage: 1.5},
-	10:  {HP: 438, Attack: 97, Defense: 12, Overlimit: 33.33, CritRate: 0.05, CritDamage: 1.5},
-	20:  {HP: 645, Attack: 142, Defense: 22, Overlimit: 55.55, CritRate: 0.05, CritDamage: 1.5},
-	30:  {HP: 906, Attack: 199, Defense: 32, Overlimit: 77.77, CritRate: 0.05, CritDamage: 1.5},
-	40:  {HP: 1167, Attack: 255, Defense: 42, Overlimit: 111.1, CritRate: 0.05, CritDamage: 1.5},
-	50:  {HP: 1581, Attack: 346, Defense: 60, Overlimit: 155.54, CritRate: 0.05, CritDamage: 1.5},
-	60:  {HP: 1994, Attack: 436, Defense: 79, Overlimit: 199.98, CritRate: 0.05, CritDamage: 1.5},
-	70:  {HP: 2410, Attack: 527, Defense: 99, Overlimit: 244.42, CritRate: 0.05, CritDamage: 1.5},
-	80:  {HP: 2877, Attack: 628, Defense: 119, Overlimit: 311.08, CritRate: 0.05, CritDamage: 1.5},
-	90:  {HP: 3348, Attack: 730, Defense: 139, Overlimit: 377.74, CritRate: 0.05, CritDamage: 1.5},
-	100: {HP: 3766, Attack: 821, Defense: 159, Overlimit: 444.4, CritRate: 0.05, CritDamage: 1.5},
+	1:   {HP: 255, Attack: 56, Defense: 2, Overlimit: 13.332, CritRate: 0.05, CritDamage: 1.5},
+	10:  {HP: 438, Attack: 97, Defense: 11, Overlimit: 33.33, CritRate: 0.05, CritDamage: 1.5},
+	20:  {HP: 645, Attack: 142, Defense: 21, Overlimit: 55.55, CritRate: 0.05, CritDamage: 1.5},
+	30:  {HP: 905, Attack: 198, Defense: 31, Overlimit: 77.77, CritRate: 0.05, CritDamage: 1.5},
+	40:  {HP: 1167, Attack: 255, Defense: 41, Overlimit: 111.1, CritRate: 0.05, CritDamage: 1.5},
+	50:  {HP: 1580, Attack: 345, Defense: 59, Overlimit: 155.54, CritRate: 0.05, CritDamage: 1.5},
+	60:  {HP: 1993, Attack: 436, Defense: 79, Overlimit: 199.98, CritRate: 0.05, CritDamage: 1.5},
+	70:  {HP: 2410, Attack: 526, Defense: 99, Overlimit: 244.42, CritRate: 0.05, CritDamage: 1.5},
+	80:  {HP: 2876, Attack: 628, Defense: 119, Overlimit: 311.08, CritRate: 0.05, CritDamage: 1.5},
+	90:  {HP: 3347, Attack: 730, Defense: 138, Overlimit: 377.74, CritRate: 0.05, CritDamage: 1.5},
+	100: {HP: 3765, Attack: 820, Defense: 158, Overlimit: 444.4, CritRate: 0.05, CritDamage: 1.5},
 }
 
 var skills = map[string][]float64{
-	"light":     {90, 99, 108, 117, 126, 135, 144, 153, 162, 171, 180, 189},
-	"empowered": {920, 1012, 1104, 1196, 1288, 1380, 1472, 1564, 1656, 1748, 1840, 1932},
-	"e":         {143, 157, 172, 186, 200, 215, 229, 243, 257, 272, 286, 300},
-	"q":         {1212, 1333, 1454, 1576, 1697, 1818, 1939, 2060, 2182, 2303, 2424, 2545},
-	"entry":     {240, 264, 288, 312, 336, 360, 384, 408, 432, 456, 480, 504},
+	"light":     progression.Percentages(90),
+	"empowered": progression.Percentages(920),
+	"e":         progression.Percentages(143),
+	"q":         progression.Percentages(1212),
+	"entry":     progression.Percentages(240),
 	"heavy":     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-	"light1":    {16, 17.6, 19.2, 20.8, 22.4, 24, 25.6, 27.2, 28.8, 30.4, 32, 33.6},
-	"light2":    {26, 28.6, 31.2, 33.8, 36.4, 39, 41.6, 44.2, 46.8, 49.4, 52, 54.6},
-	"light3":    {48, 52.8, 57.6, 62.4, 67.2, 72, 76.8, 81.6, 86.4, 91.2, 96, 100.8},
+	"light1":    progression.Percentages(16),
+	"light2":    progression.Percentages(26),
+	"light3":    progression.Percentages(48),
 }
+
+// 103002139 前六段每段三击，之后五段每段四击，末段换成 103002140 四击。
+var empoweredBase = [...]float64{60, 60, 60, 60, 60, 60, 80, 80, 80, 80, 80, 160}
 
 // CN_PC_3217420 hero 103002, numeric.ranks. Each row includes the five runes of
 // that rank and the promotion bonuses from completed earlier ranks.
@@ -52,7 +71,7 @@ var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 var Definition = combat.Character{
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
-		{Name: "火焰在黎明前低语", Description: "消耗印记后短时间内强化普攻从第七段起算，暴击伤害提高20%，持续15秒。"},
+		{Name: "火焰在黎明前低语", Description: "施放星携技或消耗印记后短时间内强化普攻从第七段起算，暴击伤害提高20%，持续15秒。"},
 		{Name: "光与影交错的誓言", Description: "星决技末击命中后攻击力提高10%，持续30秒。每枚印记的无限弹药时间延长2秒。"},
 		{Name: "子弹穿越梦境", Description: "攻击力+50，暴击伤害+8%，火属性伤害+8%。", Attack: 50, Bonuses: []combat.Buff{{CritDamage: .08}, {Element: "fire", ElementalDamage: .08}}},
 		{Name: "与夜色共饮", Description: "星决技额外获得3层红温，上限升至9层，每层额外提高2%造成伤害。"},

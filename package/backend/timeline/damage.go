@@ -18,6 +18,10 @@ func (a *actor) BaseAttack() float64 {
 	return attack
 }
 
+func (a *actor) Attack() float64 {
+	return a.hitPanel(combat.Hit{Element: a.def.Element}, a.resolvingAction).Attack
+}
+
 // Attribute conversions sample the same loadout as damage, before battle buffs.
 func (a *actor) attackPanel(h combat.Hit, action combat.Action) (Panel, float64) {
 	thunder := float64(a.Marks("thunder"))

@@ -1,6 +1,20 @@
 package teilala
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 10800101–05 前四段取直连下段的窗口，末段取再次开放普攻的帧。
+var lightFrames = [...]int{17, 31, 50, 60, 74}
+
+const (
+	heavyFrames        = 65  // 10800110
+	derivedHeavyFrames = 187 // 17199127754510000 打满十二刺和收尾，跳过提前松手桥接
+	eFrames            = 83  // 10800112
+	qFrames            = 140 // 10800113 的攻击键先于第 180 帧移动解锁
+	entryFrames        = 102 // 10800121
+)
 
 // 忒拉拉，公测 3217420 的基础成长面板与角色 108001 各级技能描述。
 var levels = map[int]combat.Stats{
@@ -17,15 +31,18 @@ var levels = map[int]combat.Stats{
 	100: {HP: 3572, Attack: 679, Defense: 157, Overlimit: 431.2, CritRate: 0.05, CritDamage: 1.5},
 }
 
+// 10800101–05 全中。第四段采用子技能 1，第五段的 120 在 293 的有印和无印分支各出现一次。
+var lightParts = [...]float64{2 * 10, 2*8 + 2*12, 4*6 + 3*16, 4*11 + 4*12, 3*20 + 50}
+
 var skills = map[string][]float64{
-	"light":        {334, 367, 401, 434, 468, 501, 534, 568, 601, 635, 668, 701},
-	"heavy":        {140, 154, 168, 182, 196, 210, 224, 238, 252, 266, 280, 294},
-	"derivedHeavy": {360, 396, 432, 468, 504, 540, 576, 612, 648, 684, 720, 756},
-	"e":            {144, 158, 173, 187, 202, 216, 230, 245, 259, 274, 288, 302},
-	"q":            {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105},
-	"qWind":        {160, 176, 192, 208, 224, 240, 256, 272, 288, 304, 320, 336},
+	"light":        progression.Percentages(334),
+	"heavy":        progression.Percentages(140),
+	"derivedHeavy": progression.Percentages(360),
+	"e":            progression.Percentages(144),
+	"q":            progression.Percentages(50),
+	"qWind":        progression.Percentages(160),
 	"qStrength":    {20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20},
-	"entry":        {144, 158, 173, 187, 202, 216, 230, 245, 259, 274, 288, 302},
+	"entry":        progression.Percentages(144),
 }
 
 // CN_PC_3217420 hero 108001, numeric.ranks. Each row includes the five runes of

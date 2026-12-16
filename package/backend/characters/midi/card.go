@@ -3,6 +3,7 @@ package midi
 import (
 	"fmt"
 
+	"maple/characters/progression"
 	"maple/combat"
 )
 
@@ -32,13 +33,12 @@ func (c *card) heavy(ctx combat.Context) combat.Plan {
 	if ctx.Now() < c.chargedUntil {
 		arrows = 3
 	}
-	duration := 1000
+	frames := heavyFrames
 	quick := c.tuning >= 4 && ctx.HasBuff("midi.quick")
 	if quick {
-		// 10800310 分轨 16/10 在第 14/52 帧跳转，10800342 再过 3 帧放箭。
-		duration = 309 // 1000 × (14+3)/(52+3)
+		frames = quickHeavyFrames
 	}
-	return combat.Plan{Name: "破空箭·满蓄力", ResourceKey: combat.ManualResource, DurationMS: duration, Apply: func(ctx combat.Context) {
+	return combat.Plan{Name: "破空箭·满蓄力", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
 		c.stage, c.chargedUntil = 0, 0
 		if quick {
 			// 108003191 在放箭前生效；同一星决只加速一次。
@@ -81,9 +81,9 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage % 3
 		name := fmt.Sprintf("破空箭·轻击%d", stage+1)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage+1), DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage+1), DurationMS: combat.FramesMS(lightFrames[stage]), Apply: func(ctx combat.Context) {
 			c.stage = stage + 1
-			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) * lightPortions[stage] / 170})
+			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightPortions[stage], c.levels["light"])})
 		}}, nil
 	case combat.Heavy:
 		return c.heavy(ctx), nil
@@ -91,7 +91,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("迅风箭冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "迅风箭", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "迅风箭", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ratio := c.ratio("e", action)
 			if c.tuning >= 1 {
@@ -114,7 +114,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "雷电强袭", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "雷电强袭", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "雷电强袭·落雷", Ratio: c.ratio("q", action)})
 			ctx.ApplyResource("q")

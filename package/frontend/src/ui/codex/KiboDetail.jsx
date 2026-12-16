@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../i18n/index.js';
-import { factorChoices, kiboSkillLevel } from '../../data/catalog.js';
+import { factorChoices, isLevelTierField, kiboSkillLevel } from '../../data/catalog.js';
 import { gearSkillLabel } from '../../data/labels.js';
 import { trim } from '../../data/format.js';
 import { Segmented } from '../kit/Segmented.jsx';
@@ -17,7 +17,10 @@ export function KiboDetail({ kibo, catalog }) {
   const initial = factorChoices(kibo, 'initial', catalog);
   const flash = factorChoices(kibo, 'flash', catalog);
   const level = kiboSkillLevel(kibo, source);
-  const entries = Object.entries(kibo.skills);
+  const entries = Object.entries(kibo.skills).filter(([key]) => !isLevelTierField(key));
+  // Base stats listed per level tier, not per skill level.
+  const perLevel = Object.keys(kibo.skills).filter(isLevelTierField);
+  const label = (key) => gearSkillLabel(key, kibo.id).label;
   const tiered = entries.filter(([, v]) => v.length > 1);
   const fixed = entries.filter(([, v]) => v.length <= 1);
   const tiers = Math.max(1, ...tiered.map(([, v]) => v.length));
@@ -52,7 +55,7 @@ export function KiboDetail({ kibo, catalog }) {
             columns={[{ key: 'name', label: '' }, ...Array.from({ length: tiers }, (_, i) => ({ key: `l${i + 1}`, label: `Lv.${i + 1}` }))]}
             rows={tiered.map(([key, values]) => ({
               key,
-              cells: { name: gearSkillLabel(key).label, ...Object.fromEntries(values.map((v, i) => [`l${i + 1}`, `${trim(v, 2)}${gearSkillLabel(key).unit}`])) },
+              cells: { name: label(key), ...Object.fromEntries(values.map((v, i) => [`l${i + 1}`, gearValueText(key, v)])) },
             }))}
             highlight={`l${level}`}
           />
@@ -64,7 +67,7 @@ export function KiboDetail({ kibo, catalog }) {
           <ul className={styles.rows}>
             {fixed.map(([key, values]) => (
               <li key={key} className={styles.row}>
-                <span className={styles.rowLabel}>{gearSkillLabel(key).label}</span>
+                <span className={styles.rowLabel}>{label(key)}</span>
                 <span className={styles.rowValue}>{gearValueText(key, values[0])}</span>
               </li>
             ))}
@@ -85,13 +88,23 @@ export function KiboDetail({ kibo, catalog }) {
       )}
 
       <Section title={t('codex.levelTiers')} note={t('editor.noKiboStats')}>
-        <div className={styles.tiers}>
-          {kibo.levels.map((lv) => (
-            <span key={lv} className={styles.tier}>
-              Lv.{lv}
-            </span>
-          ))}
-        </div>
+        {perLevel.length > 0 ? (
+          <ValueTable
+            columns={[{ key: 'level', label: t('common.level') }, ...perLevel.map((key) => ({ key, label: label(key) }))]}
+            rows={kibo.levels.map((lv, i) => ({
+              key: lv,
+              cells: { level: `Lv.${lv}`, ...Object.fromEntries(perLevel.map((key) => [key, gearValueText(key, kibo.skills[key][i])])) },
+            }))}
+          />
+        ) : (
+          <div className={styles.tiers}>
+            {kibo.levels.map((lv) => (
+              <span key={lv} className={styles.tier}>
+                Lv.{lv}
+              </span>
+            ))}
+          </div>
+        )}
       </Section>
     </div>
   );

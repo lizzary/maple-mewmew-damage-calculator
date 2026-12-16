@@ -1,42 +1,59 @@
 package pepe
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 10100801–04。聚气时对应帧改为跳转 10100842，衔接时点相同。
+var lightFrames = [...]int{15, 35, 36, 93}
+
+// 10100842 各段长按至第 30 帧才转入 10100843，提前松手会转回轻击。
+// 收招没有通用 allowAttack，按最早允许接续下一段的 allowSkill1 桥接计时。
+var empoweredFrames = [...]int{30 + 25, 30 + 25, 30 + 61, 30 + 90}
+
+const (
+	heavyFrames = 55  // 10100810
+	eFrames     = 100 // 10100812
+	qFrames     = 235 // 10100813
+	entryFrames = 120 // 10100821
+)
 
 // 公测客户端 3217420 的基础等级面板，未叠加临阶。百分比技能表按游戏等级从 1 开始。
 var levels = map[int]combat.Stats{
-	1:   {HP: 243, Attack: 50, Defense: 3, Overlimit: 6, CritRate: 0.05, CritDamage: 1.5},
-	10:  {HP: 417, Attack: 87, Defense: 12, Overlimit: 15, CritRate: 0.05, CritDamage: 1.5},
-	20:  {HP: 615, Attack: 127, Defense: 22, Overlimit: 25, CritRate: 0.05, CritDamage: 1.5},
-	30:  {HP: 863, Attack: 177, Defense: 32, Overlimit: 35, CritRate: 0.05, CritDamage: 1.5},
-	40:  {HP: 1112, Attack: 228, Defense: 41, Overlimit: 50, CritRate: 0.05, CritDamage: 1.5},
+	1:   {HP: 243, Attack: 50, Defense: 2, Overlimit: 6, CritRate: 0.05, CritDamage: 1.5},
+	10:  {HP: 417, Attack: 86, Defense: 11, Overlimit: 15, CritRate: 0.05, CritDamage: 1.5},
+	20:  {HP: 614, Attack: 126, Defense: 21, Overlimit: 25, CritRate: 0.05, CritDamage: 1.5},
+	30:  {HP: 862, Attack: 177, Defense: 31, Overlimit: 35, CritRate: 0.05, CritDamage: 1.5},
+	40:  {HP: 1111, Attack: 227, Defense: 41, Overlimit: 50, CritRate: 0.05, CritDamage: 1.5},
 	50:  {HP: 1505, Attack: 308, Defense: 59, Overlimit: 70, CritRate: 0.05, CritDamage: 1.5},
-	60:  {HP: 1899, Attack: 389, Defense: 79, Overlimit: 90, CritRate: 0.05, CritDamage: 1.5},
-	70:  {HP: 2295, Attack: 470, Defense: 99, Overlimit: 110, CritRate: 0.05, CritDamage: 1.5},
+	60:  {HP: 1898, Attack: 389, Defense: 78, Overlimit: 90, CritRate: 0.05, CritDamage: 1.5},
+	70:  {HP: 2295, Attack: 469, Defense: 98, Overlimit: 110, CritRate: 0.05, CritDamage: 1.5},
 	80:  {HP: 2739, Attack: 560, Defense: 118, Overlimit: 140, CritRate: 0.05, CritDamage: 1.5},
-	90:  {HP: 3188, Attack: 651, Defense: 138, Overlimit: 170, CritRate: 0.05, CritDamage: 1.5},
-	100: {HP: 3586, Attack: 732, Defense: 158, Overlimit: 200, CritRate: 0.05, CritDamage: 1.5},
+	90:  {HP: 3187, Attack: 651, Defense: 137, Overlimit: 170, CritRate: 0.05, CritDamage: 1.5},
+	100: {HP: 3585, Attack: 731, Defense: 157, Overlimit: 200, CritRate: 0.05, CritDamage: 1.5},
 }
 
 var skills = map[string][]float64{
-	"light":       {322, 354, 386, 419, 451, 483, 515, 547, 580, 612, 644, 676},
-	"heavy":       {60, 66, 72, 78, 84, 90, 96, 102, 108, 114, 120, 126},
-	"e":           {180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378},
-	"eLight":      {180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378},
-	"q":           {950, 1045, 1140, 1235, 1330, 1425, 1520, 1615, 1710, 1805, 1900, 1995},
-	"qLight":      {375, 413, 450, 488, 525, 563, 600, 638, 675, 713, 750, 788},
-	"entry":       {250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500, 525},
-	"light1":      {25, 27.5, 30, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50, 52.5},
-	"light2":      {55, 60.5, 66, 71.5, 77, 82.5, 88, 93.5, 99, 104.5, 110, 115.5},
-	"light3":      {64, 70.4, 76.8, 83.2, 89.6, 96, 102.4, 108.8, 115.2, 121.6, 128, 134.4},
-	"light4":      {178, 195.8, 213.6, 231.4, 249.2, 267, 284.8, 302.6, 320.4, 338.2, 356, 373.8},
-	"heavyEarth1": {135, 148.5, 162, 175.5, 189, 202.5, 216, 229.5, 243, 256.5, 270, 283.5},
-	"heavyEarth2": {200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420},
-	"heavyEarth3": {240, 264, 288, 312, 336, 360, 384, 408, 432, 456, 480, 504},
-	"heavyEarth4": {300, 330, 360, 390, 420, 450, 480, 510, 540, 570, 600, 630},
-	"heavyLight1": {100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210},
-	"heavyLight2": {100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210},
-	"heavyLight3": {120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252},
-	"heavyLight4": {250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500, 525},
+	"light":       progression.Percentages(322),
+	"heavy":       progression.Percentages(60),
+	"e":           progression.Percentages(180),
+	"eLight":      progression.Percentages(180),
+	"q":           progression.Percentages(950),
+	"qLight":      progression.Percentages(375),
+	"entry":       progression.Percentages(250),
+	"light1":      progression.Percentages(25),
+	"light2":      progression.Percentages(55),
+	"light3":      progression.Percentages(64),
+	"light4":      progression.Percentages(178),
+	"heavyEarth1": progression.Percentages(135),
+	"heavyEarth2": progression.Percentages(200),
+	"heavyEarth3": progression.Percentages(240),
+	"heavyEarth4": progression.Percentages(300),
+	"heavyLight1": progression.Percentages(100),
+	"heavyLight2": progression.Percentages(100),
+	"heavyLight3": progression.Percentages(120),
+	"heavyLight4": progression.Percentages(250),
 }
 
 // CN_PC_3217420 hero 101008, numeric.ranks. Each row includes the five runes of

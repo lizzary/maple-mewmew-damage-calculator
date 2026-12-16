@@ -2,6 +2,7 @@ package hanyouyou
 
 import (
 	"fmt"
+	"maple/characters/progression"
 	"maple/combat"
 )
 
@@ -39,10 +40,9 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 	case combat.Light:
 		stage := c.lightStage%5 + 1
 		name := fmt.Sprintf("鸢回影·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: 500, ResourceKey: fmt.Sprintf("light%d", stage), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(lightFrames[stage-1]), ResourceKey: fmt.Sprintf("light%d", stage), Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = stage, false
-			// 伤害沿用五段均分，回能和削韧分别取各段命中表。
-			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", a) / 5})
+			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightStageRatio[stage-1], c.levels[string(a)])})
 			if c.tuning >= 4 && stage == 5 && ctx.HasBuff("hanyouyou.scorch") {
 				// 第五段的球（101003157）与三次爆弹（101003179）各回 5 点。
 				ctx.RestoreEnergy(4 * 5)
@@ -51,10 +51,12 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 	case combat.Heavy:
 		second := c.secondHeavy
 		key, name, count := "heavy", "鸢回影·重击一段", 4
+		frames := heavyFrames
 		if second {
 			key, name, count = "heavy2", "鸢回影·重击二段", 6
+			frames = heavy2Frames
 		}
-		p := combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 1000}
+		p := combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames)}
 		if c.tuning >= 1 {
 			p.During = &combat.Buff{Key: "hanyouyou.poise", Name: "谜图指向·韧性", Target: "self", Poise: 1}
 		}
@@ -83,7 +85,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("花照夜冷却还剩 %d ms", ms)
 		}
-		return combat.Plan{Name: "花照夜", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "花照夜", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = 0, false
 			c.extraMark = true
 			ratio := c.ratio("e", a)
@@ -106,7 +108,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			}
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "沐星雨", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "沐星雨", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = 0, false
 			// 1 级由六次 40% 和一次 150% 构成，正文为七段合计倍率。
 			ratio := c.ratio("q", a)

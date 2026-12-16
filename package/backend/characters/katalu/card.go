@@ -22,7 +22,8 @@ func shielded(ctx combat.Context) bool {
 }
 
 func (c *card) grantShield(ctx combat.Context, key, name string, ratio float64) {
-	shield := combat.Buff{Key: key, Name: name, Target: "active", Shield: ctx.Defense() * ratio, DurationMS: 24000}
+	// 108005151/160/401/402 的函数 24 使用 DEF[4]，只有直伤的函数 23 使用 DEF[0]。
+	shield := combat.Buff{Key: key, Name: name, Target: "active", Shield: ctx.BaseDefense() * ratio, DurationMS: 24000}
 	if c.tuning >= 1 {
 		shield.DurationMS = 0
 	}
@@ -51,7 +52,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		stage := c.stage%3 + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("坚盾乱打·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
 			c.stage = stage
 			ctx.Hit(combat.Hit{Name: name + "·火", Element: "fire", Ratio: c.ratio(key, action)})
 			ctx.ApplyResource(key)
@@ -61,8 +62,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			}
 		}}, nil
 	case combat.Heavy:
-		// 木桩不会攻击，重击输入视为已长按满三秒后释放；动作耗时沿用统一的 1 秒。
-		return combat.Plan{Name: "坚盾乱打·反击", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "坚盾乱打·反击", DurationMS: combat.FramesMS(heavyFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			// 17478230046490000 和 17458302424180000 均在第 0 帧获得护盾。
 			c.grantShield(ctx, "katalu.counter", "坚盾乱打·护盾", c.ratio("counterShield", action))
@@ -72,7 +72,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("掩身冲锋冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "掩身冲锋", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "掩身冲锋", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "掩身冲锋", Flat: ctx.Defense() * c.ratio("e", action)})
 			ctx.ApplyResource("e")
@@ -97,7 +97,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "弯角的意志", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "弯角的意志", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			c.grantShield(ctx, "katalu.will", "弯角的意志·护盾", c.ratio("willShield", action))
 			ctx.Hit(combat.Hit{Name: "弯角的意志", Flat: ctx.Defense() * c.ratio("q", action)})

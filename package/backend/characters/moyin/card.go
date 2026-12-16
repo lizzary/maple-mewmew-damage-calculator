@@ -46,7 +46,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 }
 
 func (c *card) brilliance(ctx combat.Context) {
-	ctx.Buff(combat.Buff{Key: "moyin.brilliance", Name: "璀璨", Target: "self", DurationMS: 8000})
+	ctx.Buff(combat.Buff{Key: "moyin.brilliance", Name: "璀璨", Target: "self", Poise: 1, DurationMS: 8000})
 	if c.tuning >= 6 {
 		if !ctx.HasBuff("moyin.radiance") {
 			c.brillianceStacks = 0
@@ -61,7 +61,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		if c.follow != "" {
 			origin := c.follow
-			return combat.Plan{Name: "哈库茵剑舞·追击", ResourceKey: "follow", DurationMS: 500, Apply: func(ctx combat.Context) {
+			return combat.Plan{Name: "哈库茵剑舞·追击", ResourceKey: "follow", DurationMS: combat.FramesMS(followFrames), Apply: func(ctx combat.Context) {
 				c.follow = ""
 				c.lightStage = 3
 				ctx.Hit(combat.Hit{Name: "哈库茵剑舞·追击", Ratio: c.ratio(string(origin)+"Follow", origin)})
@@ -69,10 +69,10 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 				ctx.Burst("thunder", ctx.ConsumeMarks("thunder", 1))
 			}}, nil
 		}
-		stage := c.lightStage%5 + 1
+		stage := c.lightStage%len(lightFrames) + 1
 		name := fmt.Sprintf("哈库茵剑舞·轻击%d", stage)
 		key := fmt.Sprintf("light%d", stage)
-		p := combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: 500}
+		p := combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(lightFrames[stage-1])}
 		if c.tuning >= 1 && stage >= 4 {
 			p.During = &combat.Buff{Key: "moyin.poise", Name: "标记", Target: "self", Poise: 2}
 		}
@@ -92,7 +92,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}
 		return p, nil
 	case combat.Heavy:
-		return combat.Plan{Name: "哈库茵剑舞·重击", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "哈库茵剑舞·重击", DurationMS: combat.FramesMS(heavyFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.follow = 0, ""
 			ctx.Hit(combat.Hit{Name: "哈库茵剑舞·重击", Ratio: c.ratio("heavy", action)})
 			if ctx.Marks("thunder") > 0 {
@@ -103,7 +103,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Now() < c.recharge[0] {
 			return combat.Plan{}, fmt.Errorf("涌雷动之跃充能还剩 %d ms", c.recharge[0]-ctx.Now())
 		}
-		return combat.Plan{Name: "涌雷动之跃", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "涌雷动之跃", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.follow = 0, combat.E
 			ctx.Hit(combat.Hit{Name: "涌雷动之跃", Ratio: c.ratio("e", action)})
 			// 充能逐次回复，Q 刷新全部充能。
@@ -111,7 +111,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			combat.SetRemainingSkillCooldown(ctx, max(0, c.recharge[0]-ctx.Now()))
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "绽华章之舞", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "绽华章之舞", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.follow = 0, ""
 			ctx.Hit(combat.Hit{Name: "绽华章之舞", Ratio: c.ratio("q", action)})
 			for _, el := range []string{"thunder", "wind"} {
@@ -123,12 +123,14 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			}
 			c.recharge = [2]int{}
 			ctx.SetCooldown("e", 0)
+			// 12 月 11 日官方修复说明第 5 项：同时刷新星携技。
+			ctx.SetCooldown("entry", 0)
 		}}, nil
 	case combat.Entry:
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "凝飓风之旋", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "凝飓风之旋", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
 			c.lightStage, c.follow = 0, combat.Entry
 			ctx.Hit(combat.Hit{Name: "凝飓风之旋", Ratio: c.ratio("entry", action)})
 			ctx.SetCooldown("entry", 24000)

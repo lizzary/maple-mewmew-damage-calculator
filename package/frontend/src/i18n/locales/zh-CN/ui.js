@@ -101,6 +101,8 @@ export default {
     less: '收起',
     reset: '重置',
     undo: '撤销',
+    yes: '是',
+    no: '否',
   },
   time: {
     today: '今天',

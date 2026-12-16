@@ -71,13 +71,13 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage % 3
 		name := fmt.Sprintf("疾风之箭·轻击%d", stage+1)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage+1), DurationMS: 500, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage+1), DurationMS: combat.FramesMS(lightFrames[stage]), Apply: func(ctx combat.Context) {
 			c.stage = stage + 1
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) * lightPortions[stage] / 111})
 			c.whisper(ctx, lightArrows[stage])
 		}}, nil
 	case combat.Heavy:
-		return combat.Plan{Name: "疾风之箭·重击", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "疾风之箭·重击", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(heavyFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "疾风之箭·重击", Ratio: c.ratio("heavy", action)})
 			ctx.ApplyResource("heavy")
@@ -111,7 +111,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("穿流之舞冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "穿流之舞", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "穿流之舞", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			// 木段四次等倍率命中；第一击消耗木印记后，盛放可提升后续命中的超限强度。
 			wood := c.ratio("e", action)
@@ -132,7 +132,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 18000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "烈风回旋曲", ResourceKey: combat.ManualResource, DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "烈风回旋曲", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "烈风回旋曲", Ratio: c.ratio("q", action)})
 			ctx.ApplyResource("q")
@@ -149,7 +149,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "余音之痕", DurationMS: 1000, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "余音之痕", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
 			// 10700121 的 209/210 均为单箭倍率。沿用固定目标全中，合并为一次伤害。
 			ctx.Hit(combat.Hit{Name: "余音之痕", Ratio: entryArrows * (c.ratio("entry", action) + c.ratio("entryGround", action))})
 			ctx.AddMarks("wood", 1)

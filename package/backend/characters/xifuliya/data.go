@@ -1,8 +1,22 @@
 package xifuliya
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
 
 const windBreathKey = "xifuliya.breath"
+
+// 10700101–03 取原地普攻，第二、三段均不加移动射击。
+var lightFrames = [...]int{20, 23, 60}
+
+const (
+	heavyFrames = 38 // 10700110 允许攻击键接 10700141，第 45 帧轨已静音
+	// 固定木桩按滑铲首次检测就命中。10700112 第 3 帧由 107001266 触发 10700142。
+	eFrames     = 3 + 117
+	qFrames     = 170 // 10700113
+	entryFrames = 106 // 10700121
+)
 
 // 一级原生单箭 15/15/22%，三段按 1/2/3 箭闭合总倍率 111%。
 var lightArrows = [...]int{1, 2, 3}
@@ -24,17 +38,17 @@ var levels = map[int]combat.Stats{
 }
 
 var skills = map[string][]float64{
-	"light":       {111, 122, 133, 144, 155, 167, 178, 189, 200, 211, 222, 233},
-	"lumiLight":   {12, 13.2, 14.4, 15.6, 16.8, 18, 19.2, 20.4, 21.6, 22.8, 24, 25.2},
-	"heavy":       {48, 52.8, 57.6, 62.4, 67.2, 72, 76.8, 81.6, 86.4, 91.2, 96, 100.8},
-	"bloom":       {80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168},
-	"lumiHeavy":   {25, 28, 30, 33, 35, 38, 40, 43, 45, 48, 50, 53},
-	"e":           {80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168},
-	"eWind":       {75, 83, 90, 98, 105, 113, 120, 128, 135, 143, 150, 158},
-	"lumiE":       {120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252},
-	"q":           {200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420},
-	"entry":       {15, 16.5, 18, 19.5, 21, 22.5, 24, 25.5, 27, 28.5, 30, 31.5},
-	"entryGround": {20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42},
+	"light":       progression.Percentages(111),
+	"lumiLight":   progression.Percentages(12),
+	"heavy":       progression.Percentages(48),
+	"bloom":       progression.Percentages(80),
+	"lumiHeavy":   progression.Percentages(25),
+	"e":           progression.Percentages(80),
+	"eWind":       progression.Percentages(75),
+	"lumiE":       progression.Percentages(120),
+	"q":           progression.Percentages(200),
+	"entry":       progression.Percentages(15),
+	"entryGround": progression.Percentages(20),
 }
 
 // CN_PC_3217420 hero 107001, numeric.ranks. Each row includes the five runes of

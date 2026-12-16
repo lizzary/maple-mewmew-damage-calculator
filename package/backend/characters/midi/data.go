@@ -1,6 +1,20 @@
 package midi
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 10800301–03 的普攻衔接帧，第三段取含 095、005 的 17325205236310000。
+var lightFrames = [...]int{35, 50, 70}
+
+const (
+	// 10800310 分轨 10/16 跳至 10800342，释放后第 25 帧重新开放普攻。
+	heavyFrames      = 52 + 25
+	quickHeavyFrames = 14 + 25
+	eFrames          = 112 // 10800312
+	qFrames          = 200 // 10800313
+)
 
 var lightPortions = [...]float64{30, 60, 80} // 原生单箭 15/20/20%，每段射出 2/3/4 箭。
 
@@ -20,15 +34,15 @@ var levels = map[int]combat.Stats{
 }
 
 var skills = map[string][]float64{
-	"light":  {170, 187, 204, 221, 238, 255, 272, 289, 306, 323, 340, 357},
-	"heavy":  {140, 154, 168, 182, 196, 210, 224, 238, 252, 266, 280, 294},
+	"light":  progression.Percentages(170),
+	"heavy":  progression.Percentages(140),
 	"hunted": {6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6},
-	"orb":    {8, 8.8, 9.6, 10.4, 11.2, 12, 12.8, 13.6, 14.4, 15.2, 16, 16.8},
-	"e":      {210, 231, 252, 273, 294, 315, 336, 357, 378, 399, 420, 441},
-	"q":      {340, 374, 408, 442, 476, 510, 544, 578, 612, 646, 680, 714},
-	"qArrow": {15, 17, 18, 20, 21, 23, 24, 26, 27, 29, 30, 32},
+	"orb":    progression.Percentages(8),
+	"e":      progression.Percentages(210),
+	"q":      progression.Percentages(340),
+	"qArrow": progression.Percentages(15),
 	"qBonus": {20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20},
-	"exit":   {5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5},
+	"exit":   progression.Percentages(5),
 }
 
 // CN_PC_3217420 hero 108003, numeric.ranks. Each row includes the five runes of

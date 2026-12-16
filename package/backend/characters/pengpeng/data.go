@@ -1,38 +1,55 @@
 package pengpeng
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+const (
+	// 10100701 第 6 帧发射即命中，101007167 自动转入 10100702，后者第 31 帧可接三段。
+	light12Frames     = 6 + 31
+	light3Frames      = 31  // 10100703
+	heavyFrames       = 43  // 10100710 取首个分支 17218174815630000
+	heavyFollowFrames = 86  // 10100705
+	eFrames           = 204 // 10100712 普通轨
+	empoweredEFrames  = 146 // 10100712 强化轨
+	qFrames           = 322 // 10100713
+)
+
+// 10100704 六轮按各自攻击键桥接计时，末轮可衔接 10100705。
+var flurryFrames = [...]int{13, 36, 28, 28, 28, 62}
 
 // 公测客户端 3217420 的基础成长面板和定弦 0 技能数据。技能表中 100 表示 100%。
 var levels = map[int]combat.Stats{
 	1:   {HP: 243, Attack: 50, Defense: 3, Overlimit: 8.232, CritRate: .05, CritDamage: 1.5},
-	10:  {HP: 417, Attack: 87, Defense: 12, Overlimit: 20.58, CritRate: .05, CritDamage: 1.5},
-	20:  {HP: 615, Attack: 127, Defense: 22, Overlimit: 34.3, CritRate: .05, CritDamage: 1.5},
-	30:  {HP: 863, Attack: 177, Defense: 32, Overlimit: 48.02, CritRate: .05, CritDamage: 1.5},
-	40:  {HP: 1112, Attack: 228, Defense: 43, Overlimit: 68.6, CritRate: .05, CritDamage: 1.5},
-	50:  {HP: 1505, Attack: 308, Defense: 61, Overlimit: 96.04, CritRate: .05, CritDamage: 1.5},
-	60:  {HP: 1899, Attack: 389, Defense: 81, Overlimit: 123.48, CritRate: .05, CritDamage: 1.5},
-	70:  {HP: 2295, Attack: 470, Defense: 101, Overlimit: 150.92, CritRate: .05, CritDamage: 1.5},
-	80:  {HP: 2739, Attack: 560, Defense: 122, Overlimit: 192.08, CritRate: .05, CritDamage: 1.5},
-	90:  {HP: 3188, Attack: 651, Defense: 142, Overlimit: 233.24, CritRate: .05, CritDamage: 1.5},
-	100: {HP: 3586, Attack: 732, Defense: 162, Overlimit: 274.4, CritRate: .05, CritDamage: 1.5},
+	10:  {HP: 417, Attack: 86, Defense: 12, Overlimit: 20.58, CritRate: .05, CritDamage: 1.5},
+	20:  {HP: 614, Attack: 126, Defense: 22, Overlimit: 34.3, CritRate: .05, CritDamage: 1.5},
+	30:  {HP: 862, Attack: 177, Defense: 32, Overlimit: 48.02, CritRate: .05, CritDamage: 1.5},
+	40:  {HP: 1111, Attack: 227, Defense: 42, Overlimit: 68.6, CritRate: .05, CritDamage: 1.5},
+	50:  {HP: 1505, Attack: 308, Defense: 60, Overlimit: 96.04, CritRate: .05, CritDamage: 1.5},
+	60:  {HP: 1898, Attack: 389, Defense: 81, Overlimit: 123.48, CritRate: .05, CritDamage: 1.5},
+	70:  {HP: 2295, Attack: 469, Defense: 101, Overlimit: 150.92, CritRate: .05, CritDamage: 1.5},
+	80:  {HP: 2739, Attack: 560, Defense: 121, Overlimit: 192.08, CritRate: .05, CritDamage: 1.5},
+	90:  {HP: 3187, Attack: 651, Defense: 142, Overlimit: 233.24, CritRate: .05, CritDamage: 1.5},
+	100: {HP: 3585, Attack: 731, Defense: 162, Overlimit: 274.4, CritRate: .05, CritDamage: 1.5},
 }
 
 var skills = map[string][]float64{
-	"light":       {367, 404, 440, 477, 514, 551, 587, 624, 661, 697, 734, 771},
-	"heavy":       {60, 66, 72, 78, 84, 90, 96, 102, 108, 114, 120, 126},
-	"heavyFollow": {170, 187, 204, 221, 238, 255, 272, 289, 306, 323, 340, 357},
-	"e":           {165, 182, 198, 215, 231, 248, 264, 281, 297, 314, 330, 347},
-	"q":           {750, 825, 900, 975, 1050, 1125, 1200, 1275, 1350, 1425, 1500, 1575},
-	"exit":        {120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252},
-	"light1":      {16, 17.6, 19.2, 20.8, 22.4, 24, 25.6, 27.2, 28.8, 30.4, 32, 33.6},
-	"light2":      {30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63},
-	"light3":      {30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63},
-	"flurry1":     {6, 6.6, 7.2, 7.8, 8.4, 9, 9.6, 10.2, 10.8, 11.4, 12, 12.6},
-	"flurry2":     {25, 27.5, 30, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50, 52.5},
-	"flurry3":     {25, 27.5, 30, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50, 52.5},
-	"flurry4":     {25, 27.5, 30, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50, 52.5},
-	"flurry5":     {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105},
-	"flurry6":     {160, 176, 192, 208, 224, 240, 256, 272, 288, 304, 320, 336},
+	"light":       progression.Percentages(367),
+	"heavy":       progression.Percentages(60),
+	"heavyFollow": progression.Percentages(170),
+	"e":           progression.Percentages(165),
+	"q":           progression.Percentages(750),
+	"exit":        progression.Percentages(120),
+	"light1":      progression.Percentages(16),
+	"light2":      progression.Percentages(30),
+	"light3":      progression.Percentages(30),
+	"flurry1":     progression.Percentages(6),
+	"flurry2":     progression.Percentages(25),
+	"flurry3":     progression.Percentages(25),
+	"flurry4":     progression.Percentages(25),
+	"flurry5":     progression.Percentages(50),
+	"flurry6":     progression.Percentages(160),
 }
 
 // CN_PC_3217420 hero 101007, numeric.ranks. Each row includes the five runes of

@@ -1,9 +1,23 @@
 package moyin
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
 
 var lightThunder = [...]float64{14, 30, 56, 94, 169}
 var lightWind = [...]float64{14, 29, 70, 54, 36}
+
+// 10900101–05 的普攻跳转及末段全技能打断。
+var lightFrames = [...]int{16, 35, 65, 64, 78}
+
+const (
+	heavyFrames  = 83  // 10900110。
+	eFrames      = 40  // 10900112 和入场均能直接接 10900143。
+	entryFrames  = 108 // 10900121。
+	followFrames = 33  // 10900143，17217271627580000 接第四段。
+	qFrames      = 235 // 10900113。
+)
 
 // 公测 3217420：hero-loadout 的基础面板，角色 109001 的各级技能与命中资源表。
 var levels = map[int]combat.Stats{
@@ -21,14 +35,14 @@ var levels = map[int]combat.Stats{
 }
 
 var skills = map[string][]float64{
-	"light":       {363, 399, 436, 472, 508, 545, 581, 617, 653, 690, 726, 762},
-	"lightWind":   {203, 223, 244, 264, 284, 305, 325, 345, 365, 386, 406, 426},
-	"heavy":       {189, 208, 227, 246, 265, 284, 302, 321, 340, 359, 378, 397},
-	"e":           {144, 158, 173, 187, 202, 216, 230, 245, 259, 274, 288, 302},
-	"eFollow":     {126, 139, 151, 164, 176, 189, 202, 214, 227, 239, 252, 265},
-	"q":           {684, 752, 821, 889, 958, 1026, 1094, 1163, 1231, 1300, 1368, 1436},
-	"entry":       {180, 198, 216, 234, 252, 270, 288, 306, 324, 342, 360, 378},
-	"entryFollow": {126, 139, 151, 164, 176, 189, 202, 214, 227, 239, 252, 265},
+	"light":       progression.Percentages(363),
+	"lightWind":   progression.Percentages(203),
+	"heavy":       progression.Percentages(189),
+	"e":           progression.Percentages(144),
+	"eFollow":     progression.Percentages(126),
+	"q":           progression.Percentages(684),
+	"entry":       progression.Percentages(180),
+	"entryFollow": progression.Percentages(126),
 }
 
 // CN_PC_3217420 hero 109001, numeric.ranks. Each row includes the five runes of

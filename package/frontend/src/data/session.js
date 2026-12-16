@@ -201,7 +201,7 @@ export async function compute({ record = true } = {}) {
   try {
     const result = await api.simulate(request.body, controller.signal);
     if (controller.signal.aborted) return;
-    const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap });
+    const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap, builds: request.body.team });
     const snapshot = { team: state.team, sequence: Seq.toSaved(state.sequence), hash: request.hash, summary: Library.summarize(state.team, request, result, catalog), result };
     session.set((s) => ({ ...s, run: { status: 'ready', replay, error: null, key: request.key, id: s.run.id + 1, snapshot, origin: null } }));
     if (record) Library.recordRun(snapshot).catch(() => {});
@@ -476,7 +476,7 @@ async function restore(kind, id) {
   if (!team) return { failure: 'expired' };
   const sequence = Seq.fromSaved(entry.sequence);
   const request = buildRequest(team, sequence);
-  const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap });
+  const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap, builds: request.body.team });
   const before = session.get();
   runController?.abort();
   session.set((s) => ({

@@ -1,9 +1,22 @@
 package maple
 
-import "maple/combat"
+import (
+	"maple/characters/progression"
+	"maple/combat"
+)
+
+// 19900801–04 的基础普攻桥接。第二段取 17617311450400000，
+// 第三段取六击轨 17562905657920000，排除静音攻击框。
+var lightFrames = [...]int{28, 43, 36, 66}
 
 const (
-	lightStages   = 4
+	heavyFrames      = 65  // 19900810
+	eFrames          = 60  // 19900812 Skill3
+	secondSpinFrames = 84  // 19900812 Skill3_1
+	qFrames          = 179 // 19900813，后续法阵独立
+)
+
+const (
 	heavyHits     = 5
 	spinHits      = 7
 	comboDuration = 10000
@@ -38,13 +51,16 @@ var levels = map[int]combat.Stats{
 // light 为四段合计，e 为二段旋风合计。BWIKI 的法阵倍率表随等级递增，
 // 但公测客户端 3217420 的各级技能文本与原生伤害参数均为 20%，按后者取值。
 var skills = map[string][]float64{
-	"light":  {186, 205, 223, 242, 260, 279, 298, 316, 335, 353, 372, 391},
-	"heavy":  {30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63},
-	"e":      {245, 270, 294, 319, 343, 368, 392, 417, 441, 466, 490, 515},
-	"q":      {280, 308, 336, 364, 392, 420, 448, 476, 504, 532, 560, 588},
+	"light":  progression.Percentages(186),
+	"heavy":  progression.Percentages(30),
+	"e":      progression.Percentages(245),
+	"q":      progression.Percentages(280),
 	"qField": {20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20},
-	"exit":   {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105},
+	"exit":   progression.Percentages(50),
 }
+
+// 199008000–006，第三段取基础形态的六次接触。
+var lightBase = [...]float64{22, 36, 48, 80}
 
 // CN_PC_3217420 hero 199008, numeric.ranks. Each row includes the five runes of
 // that rank and the promotion bonuses from completed earlier ranks.
