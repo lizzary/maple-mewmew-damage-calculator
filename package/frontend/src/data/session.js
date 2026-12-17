@@ -25,6 +25,8 @@ export const session = createStore({
   team: Team.emptyTeam(),
   sequence: Seq.emptySequence(),
   history: { past: [], future: [] },
+  // The inputs last copied or cut in the editor, as saved inputs; kept for this page only.
+  clipboard: null,
   composer: { status: 'idle', model: null, error: null },
   run: idleRun(0),
   // itemColumns: 1 or 2 columns in the equipment pickers; null leaves it to the screen.
@@ -165,8 +167,10 @@ async function probe() {
   const request = currentRequest(state);
   const { sequence } = state;
   const invalid = new Set(request.invalid.map((x) => x.index));
+  // Options are tried where the next input goes: the caret, or the start of the selection it replaces.
+  const point = Seq.insertionPoint(sequence);
   let cursor = 0;
-  for (let i = 0; i < sequence.caret; i++) if (!invalid.has(i)) cursor++;
+  for (let i = 0; i < point; i++) if (!invalid.has(i)) cursor++;
   const controller = new AbortController();
   probeController = controller;
   session.set((s) => ({ ...s, composer: { ...s.composer, status: 'pending' } }));
@@ -359,33 +363,131 @@ export const teamActions = {
 
 // ---------------------------------------------------------------- rotation
 
+/** Apply an edit as one undo step; returns the edited sequence, or null when nothing changed. */
 function editSequence(update) {
   const state = session.get();
   const sequence = update(state.sequence);
-  if (sequence === state.sequence) return;
+  if (sequence === state.sequence) return null;
   patch({ sequence, history: { past: [...state.history.past, state.sequence].slice(-UNDO_LIMIT), future: [] } });
   changed();
+  return sequence;
+}
+
+/** Move the caret or the selection. Not an undo step; the editor is checked again only where the next input goes moved. */
+function placeCaret(next) {
+  const before = session.get().sequence;
+  if (next.caret === before.caret && (next.anchor ?? null) === (before.anchor ?? null)) return;
+  patch({ sequence: next });
+  if (next.caret !== before.caret) persist();
+  if (Seq.insertionPoint(next) !== Seq.insertionPoint(before)) scheduleProbe();
+}
+
+/** The position that opens the battle: the first filled one. */
+const opener = (state = session.get()) => Team.filledPositions(state.team)[0] ?? 0;
+
+/** Undo `edited` if it is still the latest edit, so an undo offered after it never takes back a later one. */
+function undoOf(edited) {
+  return () => {
+    if (session.get().sequence === edited) sequenceActions.undo();
+  };
+}
+
+/** Remove the selection: {count, undo}, or null when nothing is selected. */
+function removeSelection() {
+  const range = Seq.selection(session.get().sequence);
+  if (!range) return null;
+  const edited = editSequence(Seq.removeSelection);
+  return { count: range.end - range.start, undo: undoOf(edited) };
 }
 
 export const sequenceActions = {
-  /** Insert at the caret; false when the rotation already holds MAX_ACTIONS inputs. */
+  /**
+   * Type one input at the caret, in place of the selection if there is one; false when
+   * the rotation has no room. A switch to the member whose switch comes next steps past it.
+   */
   insert: (action, position) => {
-    if (Seq.isFull(session.get().sequence)) return false;
+    const sequence = session.get().sequence;
+    if (!Seq.fits(sequence, 1)) return false;
+    const next = sequence.items[sequence.caret];
+    if (action === 'switch' && !Seq.selection(sequence) && next?.action === 'switch' && next.position === position) {
+      placeCaret(Seq.moveCaret(sequence, sequence.caret + 1));
+      return true;
+    }
     editSequence((seq) => Seq.insert(seq, Seq.makeInput(action, position)));
     return true;
   },
-  removeBefore: () => editSequence((seq) => (seq.caret > 0 ? Seq.removeAt(seq, seq.caret - 1) : seq)),
-  removeAfter: () => editSequence((seq) => Seq.removeAt(seq, seq.caret)),
+  /** Backspace: the selection ({count, undo}, as removeSelection), or else the input before the caret (null). */
+  removeBefore: () => {
+    const removed = removeSelection();
+    if (!removed) editSequence((seq) => (seq.caret > 0 ? Seq.removeAt(seq, seq.caret - 1) : seq));
+    return removed;
+  },
+  /** Delete: the selection ({count, undo}), or else the input after the caret (null). */
+  removeAfter: () => {
+    const removed = removeSelection();
+    if (!removed) editSequence((seq) => Seq.removeAt(seq, seq.caret));
+    return removed;
+  },
   removeAt: (index) => editSequence((seq) => Seq.removeAt(seq, index)),
+  removeSelection,
   move: (from, to) => editSequence((seq) => Seq.move(seq, from, to)),
   clear: () => editSequence((seq) => (seq.items.length ? Seq.emptySequence() : seq)),
-  setCaret: (caret) => {
-    const sequence = session.get().sequence;
-    const next = Seq.moveCaret(sequence, caret);
-    if (next.caret === sequence.caret) return;
-    patch({ sequence: next });
-    persist();
-    scheduleProbe();
+  /** Place the caret; `extend` moves the selected end instead, from where the selection started. */
+  setCaret: (caret, { extend = false } = {}) => placeCaret(Seq.moveCaret(session.get().sequence, caret, extend)),
+  /** Select from `anchor` to `caret`. */
+  select: (anchor, caret) => placeCaret(Seq.select(session.get().sequence, anchor, caret)),
+  selectAll: () => placeCaret(Seq.selectAll(session.get().sequence)),
+  /** Drop the selection, leaving the caret at its end (or its start). */
+  collapse: (toEnd = true) => placeCaret(Seq.collapse(session.get().sequence, toEnd)),
+  /**
+   * Keep the selection for pasting: {count, text}, with `text` the inputs written as the
+   * keys that type them, or null when nothing is selected. A copy that does not start
+   * with a switch is kept behind one to the member performing it.
+   */
+  copy: () => {
+    const state = session.get();
+    const range = Seq.selection(state.sequence);
+    const block = Seq.selectedBlock(state.sequence, opener(state));
+    if (!range || !block) return null;
+    const saved = Seq.toSaved({ items: block });
+    patch({ clipboard: saved });
+    return { count: range.end - range.start, text: Seq.toKeys(saved) };
+  },
+  /** Copy the selection, then remove it: {count, text}, or null when nothing is selected. */
+  cut: () => {
+    const copied = sequenceActions.copy();
+    if (copied) editSequence(Seq.removeSelection);
+    return copied;
+  },
+  /**
+   * Put saved inputs ({action, position?}) at the caret, or in place of the selection; the
+   * last copy when `saved` is left out. A pasted block keeps who performs the inputs around
+   * it (see Seq.placeBlock). Returns {count} or {refused: 'empty' | 'full'}.
+   */
+  paste: (saved) => {
+    const state = session.get();
+    const source = saved ?? state.clipboard;
+    if (!source?.length) return { refused: 'empty' };
+    const placed = Seq.placeBlock(state.sequence, source.map((x) => Seq.makeInput(x.action, x.position)), opener(state));
+    if (!placed) return { refused: 'full' };
+    if (placed.count || Seq.selection(state.sequence)) editSequence(() => placed.sequence);
+    return { count: placed.count };
+  },
+  /** Repeat the selection right after itself and select the copy: {count}, or {refused: 'empty' | 'full'}. */
+  repeat: () => {
+    const state = session.get();
+    if (!Seq.selection(state.sequence)) return { refused: 'empty' };
+    const repeated = Seq.repeatSelection(state.sequence, opener(state));
+    if (!repeated) return { refused: 'full' };
+    if (repeated.count) editSequence(() => repeated.sequence);
+    return { count: repeated.count };
+  },
+  /** Move the selection to caret position `to`, or copy it there; it stays selected. False when nothing moved. */
+  moveSelection: (to, { copy = false } = {}) => {
+    const state = session.get();
+    const moved = Seq.moveSelection(state.sequence, to, opener(state), copy);
+    if (moved) editSequence(() => moved.sequence);
+    return Boolean(moved);
   },
   undo: () => {
     const { history, sequence } = session.get();

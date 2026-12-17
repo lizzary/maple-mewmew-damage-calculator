@@ -1,0 +1,91 @@
+.menu {
+  position: fixed;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  min-width: 184px;
+  padding: 5px;
+  border-radius: var(--r-3);
+  background: var(--paper-0);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-3);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px 0 9px;
+  border-radius: var(--r-2);
+  color: var(--ink-1);
+  font-size: var(--fs-13);
+  text-align: left;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast);
+}
+
+.item:hover:not(:disabled),
+.item:focus-visible {
+  background: var(--maple-50);
+  box-shadow: none;
+}
+
+.item:hover:not(:disabled) .icon,
+.item:focus-visible .icon {
+  color: var(--maple-600);
+}
+
+.item:disabled {
+  color: var(--ink-4);
+}
+
+.icon {
+  flex: none;
+  color: var(--ink-2);
+  transition: color var(--t-fast);
+}
+
+.item:disabled .icon {
+  color: var(--ink-4);
+}
+
+.danger:hover:not(:disabled),
+.danger:focus-visible {
+  background: var(--bad-soft);
+}
+
+.danger:hover:not(:disabled) .icon,
+.danger:focus-visible .icon {
+  color: var(--bad);
+}
+
+.label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.keys {
+  margin-left: 18px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.item:disabled .keys {
+  color: var(--ink-4);
+}
+
+.rule {
+  display: block;
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line-1);
+}
+
+@media (hover: none) {
+  .item {
+    height: 42px;
+    font-size: var(--fs-14);
+  }
+}

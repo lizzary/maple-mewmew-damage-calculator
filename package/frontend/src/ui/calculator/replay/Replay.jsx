@@ -31,7 +31,7 @@ export function Replay() {
     if (replay) playback.load(replay.duration);
   }, [replay]);
 
-  useHotkeys({ ' ': playback.toggle }, Boolean(replay) && !mobile);
+  useHotkeys({ ' ': playback.toggle }, Boolean(replay) && !mobile, { zone: 'replay' });
 
   const error = run.status === 'error' ? run.error : null;
   const staleNotice = replay && stale && (
@@ -45,7 +45,7 @@ export function Replay() {
   );
 
   return (
-    <section className={styles.replay} aria-label={t('replay.title')}>
+    <section className={styles.replay} aria-label={t('replay.title')} data-zone="replay">
       <SectionTitle
         aside={
           <>

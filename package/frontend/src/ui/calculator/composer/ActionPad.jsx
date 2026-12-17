@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../../i18n/index.js';
 import { optionName } from '../../../data/composer.js';
-import { MAX_ACTIONS } from '../../../data/sequence.js';
+import { ACTION_KEYS, MAX_ACTIONS } from '../../../data/sequence.js';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Tooltip } from '../../kit/Tooltip.jsx';
 import { Keycap } from '../../kit/Bits.jsx';
@@ -9,7 +9,6 @@ import { Icon } from '../../icons/Icon.jsx';
 import styles from './ActionPad.module.css';
 
 const HOLD_MS = 380;
-const KEYS = { light: 'J', heavy: 'K', e: 'E', q: 'Q', kibo: 'R' };
 
 /** Remaining cooldown text such as 12.0s. */
 const secs = (ms) => `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
@@ -107,7 +106,7 @@ function PadButton({ action, state, onInsert, shake, compact, sweep = 0, sweepTe
         </span>
         <span className={styles.label}>{t(`action.${action}`)}</span>
         {!compact && <span className={styles.sub}>{sub}</span>}
-        {!compact && <Keycap className={styles.key}>{KEYS[action]}</Keycap>}
+        {!compact && <Keycap className={styles.key}>{ACTION_KEYS[action]}</Keycap>}
       </button>
     </Tooltip>
   );
@@ -165,7 +164,7 @@ function LightButton({ state, heavy, onInsert, shake, compact }) {
         </span>
         <span className={styles.label}>{t('action.light')}</span>
         {!compact && <span className={styles.sub}>{name ?? ''}</span>}
-        {!compact && <Keycap className={styles.key}>J</Keycap>}
+        {!compact && <Keycap className={styles.key}>{ACTION_KEYS.light}</Keycap>}
       </button>
     </Tooltip>
   );

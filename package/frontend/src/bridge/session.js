@@ -36,6 +36,8 @@ export const useComposer = () => useSession((s) => s.composer);
 export const useRun = () => useSession((s) => s.run);
 export const usePrefs = () => useSession((s) => s.prefs);
 export const useStale = () => useSession((s) => isStale(s));
+/** Whether the editor holds copied inputs to paste. */
+export const useCanPaste = () => useSession((s) => Boolean(s.clipboard?.length));
 export const useCanUndo = () => useSession((s) => s.history.past.length > 0);
 export const useCanRedo = () => useSession((s) => s.history.future.length > 0);
 export const useInvalidInputs = () => useSession((s) => currentRequest(s).invalid);

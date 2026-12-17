@@ -3,7 +3,7 @@ import { t } from '../../../i18n/index.js';
 import { actionTimes } from '../../../data/replay.js';
 import { clock } from '../../../data/format.js';
 import { playback, usePlayback } from '../../../bridge/playback.js';
-import { useHotkeys, useIsMobile } from '../../../bridge/ui.js';
+import { hotkeyZone, useHotkeys, useIsMobile } from '../../../bridge/ui.js';
 import { IconButton } from '../../kit/Button.jsx';
 import { Segmented } from '../../kit/Segmented.jsx';
 import { Icon } from '../../icons/Icon.jsx';
@@ -24,7 +24,9 @@ export function Transport({ replay }) {
     playback.seek(next ?? (direction > 0 ? replay.duration : 0));
   };
 
-  useHotkeys({ 'shift+ArrowLeft': () => step(-1), 'shift+ArrowRight': () => step(1) }, !mobile);
+  // The rotation editor extends its selection with the same keys while it has the keyboard.
+  const stepKey = (direction) => () => (hotkeyZone() === 'composer' ? false : step(direction));
+  useHotkeys({ 'shift+ArrowLeft': stepKey(-1), 'shift+ArrowRight': stepKey(1) }, !mobile, { zone: 'replay' });
 
   return (
     <div className={styles.transport}>

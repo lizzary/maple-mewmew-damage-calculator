@@ -122,6 +122,39 @@ export const ICONS = {
       <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
     </>
   ),
+  cut: (
+    <>
+      <circle cx="7" cy="17.2" r="2.8" />
+      <circle cx="17" cy="17.2" r="2.8" />
+      <path d="M8.8 15L16.6 4.3M15.2 15L7.4 4.3" />
+      <circle {...solid} cx="12" cy="10.6" r="1" />
+    </>
+  ),
+  paste: (
+    <>
+      <path {...soft} d="M7.2 5.3h9.6a1.7 1.7 0 0 1 1.7 1.7v11.8a1.7 1.7 0 0 1-1.7 1.7H7.2a1.7 1.7 0 0 1-1.7-1.7V7a1.7 1.7 0 0 1 1.7-1.7z" />
+      <path d="M8.6 5.3H7.2A1.7 1.7 0 0 0 5.5 7v11.8a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V7a1.7 1.7 0 0 0-1.7-1.7h-1.4" />
+      <rect x="8.6" y="3.5" width="6.8" height="3.6" rx="1.2" />
+      <path d="M9 11.6h6M9 15.2h3.8" />
+    </>
+  ),
+  // A marquee around everything.
+  selectAll: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="2.6" strokeDasharray="2.4 3.1" />
+      <rect {...soft} x="8.2" y="8.2" width="7.6" height="7.6" rx="1.4" />
+      <rect x="8.2" y="8.2" width="7.6" height="7.6" rx="1.4" />
+    </>
+  ),
+  // An input and its copy right after it: the selection played once more.
+  repeat: (
+    <>
+      <rect x="3.6" y="6.4" width="8.2" height="11.2" rx="1.8" />
+      <rect {...soft} x="13.6" y="6.4" width="6.8" height="11.2" rx="1.8" />
+      <rect x="13.6" y="6.4" width="6.8" height="11.2" rx="1.8" />
+      <path d="M17 9.9v4.2M14.9 12h4.2" />
+    </>
+  ),
   external: (
     <>
       <path d="M13.5 4.5h6v6M19.5 4.5L11 13" />

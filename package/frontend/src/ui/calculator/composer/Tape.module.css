@@ -1,4 +1,5 @@
 .tape {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12,6 +13,9 @@
   border: 1px solid var(--line-1);
   box-shadow: var(--shadow-inset);
   cursor: text;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .empty {
@@ -26,6 +30,9 @@
   box-shadow: var(--shadow-inset);
   color: var(--ink-3);
   cursor: text;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .phrase {
@@ -62,6 +69,28 @@
 @keyframes blink {
   0%, 55% { opacity: 1; }
   56%, 100% { opacity: 0; }
+}
+
+/* Beside a chip the caret takes no room, so moving it never shifts the chips. */
+.caret[data-side] {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  margin: -15px 0 0;
+  pointer-events: none;
+}
+
+.caret[data-side='before'] {
+  left: -4px;
+}
+
+.caret[data-side='after'] {
+  right: -4px;
+}
+
+.selecting .caret[data-side],
+.lifting .caret[data-side] {
+  visibility: hidden;
 }
 
 .chip,
@@ -156,7 +185,7 @@
   color: var(--slot-ink);
 }
 
-.ghost {
+.ghostSlot {
   display: grid;
   place-items: center;
   width: 26px;
@@ -179,6 +208,7 @@
 
 .wrap {
   position: relative;
+  z-index: 1;
   display: inline-flex;
 }
 
@@ -229,6 +259,163 @@
   opacity: 0.85;
 }
 
+/*
+ * The selection, like selected text: one band per row behind the selected chips, which
+ * turn see-through so the band reads as a single area.
+ */
+.band {
+  position: absolute;
+  z-index: 0;
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--maple-300) 52%, transparent);
+  pointer-events: none;
+}
+
+.selected .chip,
+.selected .switch {
+  background: color-mix(in srgb, var(--paper-0) 45%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--maple-500) 22%, transparent);
+}
+
+.selected .skipped,
+.selected .pending {
+  opacity: 0.78;
+}
+
+@media (hover: hover) {
+  .selected .chip,
+  .selected .switch {
+    cursor: grab;
+  }
+}
+
+/* Dragged elsewhere, the selection stays behind as a faint outline. */
+.lifting .selected .chip,
+.lifting .selected .switch {
+  opacity: 0.34 !important;
+}
+
+.lifting .remove {
+  display: none;
+}
+
+.lifting .band {
+  opacity: 0.4;
+}
+
+/* Where dragged inputs would land. */
+.drop {
+  position: absolute;
+  z-index: 3;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--maple-600);
+  box-shadow: 0 0 0 2px var(--paper-0);
+  pointer-events: none;
+  animation: dropIn var(--t-fast) var(--ease-out);
+}
+
+.drop::before,
+.drop::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: var(--maple-600);
+  box-shadow: 0 0 0 2px var(--paper-0);
+}
+
+.drop::before {
+  top: -4px;
+}
+
+.drop::after {
+  bottom: -4px;
+}
+
+.drop[data-side='before'] {
+  left: -4.5px;
+}
+
+.drop[data-side='after'] {
+  right: -4.5px;
+}
+
+@keyframes dropIn {
+  from { transform: scaleY(0.4); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* What is being dragged, under the pointer. */
+.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px 0 5px;
+  border-radius: var(--r-3);
+  background: var(--paper-0);
+  box-shadow: 0 0 0 1px var(--line-2), var(--shadow-3);
+  color: var(--ink-1);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  rotate: -2deg;
+}
+
+.ghostStack {
+  display: inline-flex;
+}
+
+.ghostIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: var(--r-2);
+  background: var(--slot-soft);
+  color: var(--slot-ink);
+  box-shadow: 0 0 0 2px var(--paper-0);
+}
+
+.ghostIcon + .ghostIcon {
+  margin-left: -9px;
+}
+
+.ghostCopy {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--maple-500);
+  color: #fffaf2;
+  box-shadow: 0 0 0 2px var(--paper-0);
+}
+
+:global(:root[data-tape-drag='move']),
+:global(:root[data-tape-drag='move']) * {
+  cursor: grabbing !important;
+}
+
+:global(:root[data-tape-drag='copy']),
+:global(:root[data-tape-drag='copy']) * {
+  cursor: copy !important;
+}
+
 .tip {
   display: flex;
   flex-direction: column;
@@ -254,6 +441,11 @@
     max-height: none;
     min-height: 96px;
     padding: 10px;
+  }
+
+  /* Brought into view clear of the headers above and the bottom bar below. */
+  .caret {
+    scroll-margin: calc(var(--header-h) + 52px) 0 calc(var(--mobile-nav-h) + 24px);
   }
 
   .chip {

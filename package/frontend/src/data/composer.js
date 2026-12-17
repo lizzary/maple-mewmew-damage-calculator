@@ -74,8 +74,10 @@ export function composerModel(probe, request, sequence) {
       }
     : null;
 
+  // The backend checks nothing at a cursor that sits after a failed input.
+  const afterFailure = probe && !probe.cursor && failedIndex != null ? t('composer.afterFailure', { n: failedIndex + 1 }) : null;
   const options = { switch: {} };
-  for (const action of ACTIONS) options[action] = { ok: false, reason: null, casts: [] };
+  for (const action of ACTIONS) options[action] = { ok: false, reason: afterFailure, casts: [] };
   probe?.options?.forEach((option) => {
     const entry = {
       ok: option.ok,
