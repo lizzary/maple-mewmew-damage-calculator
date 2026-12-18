@@ -113,12 +113,11 @@ export function Composer({ onComputed }) {
       if (action === 'switch') {
         if (!team.slots[position]) return;
         if (position === active && ready) return refuse(key);
-        if (!sequenceActions.insert('switch', position)) tooMany();
-        return;
       }
-      const option = model?.options?.[action];
-      if (ready && option && !option.ok) return refuse(action, option.reason);
-      if (!sequenceActions.insert(action)) tooMany();
+      // A switch can be refused too: once the battle is on, switching has a cooldown.
+      const option = action === 'switch' ? model?.options?.switch?.[position] : model?.options?.[action];
+      if (ready && option && !option.ok) return refuse(key, option.reason);
+      if (!sequenceActions.insert(action, position)) tooMany();
     },
     [active, empty, model, ready, refuse, sequence, team.slots],
   );

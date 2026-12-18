@@ -1,16 +1,29 @@
 // Shapes a probe result for the rotation editor.
 import { t } from '../i18n/index.js';
 import { ACTIONS } from './sequence.js';
-import { trim } from './format.js';
+import { countdown, trim } from './format.js';
 import { readTiming, timeAxes } from './timeAxis.js';
 
 /**
  * A backend reason with its countdown in seconds: "闪亮旋风冷却还剩 22000 ms" and
- * "震地回响冷却中，还需 500 毫秒" read "… 22 秒" and "… 0.5 秒".
+ * "震地回响冷却中，还需 500 毫秒" read "… 22 秒" and "… 0.5 秒". Countdowns round up
+ * to a tenth, so "切换角色冷却中，还需 83 毫秒" reads "… 0.1 秒", never 0.
  */
 export function readableReason(reason) {
   if (!reason) return reason ?? null;
-  return reason.replace(/(\d+)\s*(?:毫秒|ms(?![A-Za-z]))/g, (_, ms) => t('common.seconds', { n: trim(Number(ms) / 1000, 1) }));
+  return reason.replace(/(\d+)\s*(?:毫秒|ms(?![A-Za-z]))/g, (_, ms) => t('common.seconds', { n: trim(countdown(Number(ms)), 1) }));
+}
+
+/**
+ * Once the battle is on, every switch puts the whole team on one cooldown. The backend
+ * keeps it with the member on the field; null when a switch may go at the cursor.
+ */
+function switchCooldown(cursor) {
+  for (const member of cursor.team ?? []) {
+    const cd = member.cooldowns?.switch;
+    if (cd && cd.untilMs > cursor.timeMs) return { remaining: cd.untilMs - cursor.timeMs, total: Math.max(1, cd.untilMs - cd.fromMs) };
+  }
+  return null;
 }
 
 /**
@@ -72,6 +85,7 @@ export function composerModel(probe, request, sequence) {
             },
           ]),
         ),
+        switchCooldown: switchCooldown(probe.cursor),
       }
     : null;
 

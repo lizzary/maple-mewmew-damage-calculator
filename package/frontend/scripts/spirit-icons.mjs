@@ -3,6 +3,7 @@
 // promilia.wiki serves spirit (soul essence) icons under content hashes instead of
 // game IDs, so this looks each backend spirit up in the wiki's soul essence catalog.
 // The game ID comes from the comment in package/backend/spirits/<id>/data.go.
+import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -28,7 +29,7 @@ async function backendSpirits() {
     }
     const id = source.match(/\bID:\s*"([^"]+)"/)?.[1];
     // "soul essence 10122", "灵子 10216" or "Client 10147"; client builds have seven digits.
-    const game = source.match(/(?:soul essence|灵子|Client)\s*(\d{5})\b/)?.[1];
+    const game = source.match(/(?:soul essence|灵子|Client)\s*(\d{5})\b/i)?.[1];
     if (!id || !game) throw new Error(`${entry.name}/data.go: no spirit ID or soul essence number`);
     out.push({ id, game });
   }
@@ -53,13 +54,18 @@ function isWebP(bytes) {
     && bytes.toString('ascii', 8, 12) === 'WEBP' && bytes.readUInt32LE(4) + 8 === bytes.length;
 }
 
-async function ensurePortrait(hash) {
-  const file = path.join(portraitsDir, `${hash}.webp`);
+async function hasPortrait(hash) {
   try {
-    if (isWebP(await readFile(file))) return;
+    return isWebP(await readFile(path.join(portraitsDir, `${hash}.webp`)));
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (error.code === 'ENOENT') return false;
+    throw error;
   }
+}
+
+async function ensurePortrait(hash) {
+  if (await hasPortrait(hash)) return;
+  const file = path.join(portraitsDir, `${hash}.webp`);
   const url = new URL(`/media/catalog-thumbs/${hash}.webp`, CATALOG);
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
@@ -76,12 +82,19 @@ async function ensurePortrait(hash) {
 
 const [spirits, catalog] = await Promise.all([backendSpirits(), wikiCatalog()]);
 await mkdir(portraitsDir, { recursive: true });
+// The wiki replaced its framed card icons with landscape art. Keep existing crops
+// when adding new spirits, unless a full refresh was explicitly requested.
+const saved = !process.argv.includes('--refresh') && existsSync(target)
+  ? (await import('../src/data/spiritIcons.js')).SPIRIT_ICONS : {};
 const lines = [];
 for (const { id, game } of spirits) {
-  const hash = catalog.get(game)?.image?.url?.match(THUMB)?.[1];
+  const item = catalog.get(game);
+  let hash = item?.image?.url?.match(THUMB)?.[1];
   if (!hash) throw new Error(`soul essence ${game} (${id}) has no catalog thumbnail`);
-  await ensurePortrait(hash);
-  lines.push(`  ${id}: '${hash}', // ${game} ${catalog.get(game).title}`);
+  const previous = saved[id];
+  if (previous && previous !== hash && await hasPortrait(previous)) hash = previous;
+  else await ensurePortrait(hash);
+  lines.push(`  ${id}: '${hash}', // ${game} ${item.title}`);
 }
 await writeFile(
   target,

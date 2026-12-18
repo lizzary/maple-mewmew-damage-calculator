@@ -27,11 +27,11 @@
   transition: background-color var(--t-fast), transform var(--t-fast) var(--ease-spring);
 }
 
-.switch:hover {
+.switch:hover:not(.switchBlocked) {
   background: var(--paper-0);
 }
 
-.switch:active {
+.switch:active:not(.switchBlocked) {
   transform: scale(0.95);
 }
 
@@ -62,12 +62,37 @@
   letter-spacing: 0.04em;
 }
 
+/* Under a member on the bench: what is left of the team's switch cooldown, if anything. */
 .offField {
   height: 14px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .switchActive :global(img) {
   filter: none;
+}
+
+/* The portrait, with the cooldown sweep laid over it. */
+.switchFace {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  isolation: isolate;
+  transition: filter var(--t-base), opacity var(--t-base);
+}
+
+.switchBlocked {
+  cursor: not-allowed;
+}
+
+.switchBlocked .switchFace {
+  filter: grayscale(0.6);
+  opacity: 0.75;
 }
 
 .actions {

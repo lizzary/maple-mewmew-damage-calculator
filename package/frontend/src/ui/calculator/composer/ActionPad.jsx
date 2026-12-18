@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../../i18n/index.js';
 import { optionName } from '../../../data/composer.js';
+import { countdown } from '../../../data/format.js';
 import { ACTION_KEYS, MAX_ACTIONS } from '../../../data/sequence.js';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Tooltip } from '../../kit/Tooltip.jsx';
@@ -10,8 +11,8 @@ import styles from './ActionPad.module.css';
 
 const HOLD_MS = 380;
 
-/** Remaining cooldown text such as 12.0s. */
-const secs = (ms) => `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
+/** Remaining cooldown text such as 12.0s, rounded up so it never reads 0.0s while it runs. */
+const secs = (ms) => `${countdown(ms).toFixed(1)}s`;
 
 export function ActionPad({ team, catalog, model, ready, active, onInsert, shake, compact = false, full = false }) {
   const options = model?.options;
@@ -33,6 +34,8 @@ export function ActionPad({ team, catalog, model, ready, active, onInsert, shake
     return cd && cd.remaining > 0 ? { sweep: cd.remaining / cd.total, sweepText: t('composer.cooldown', { s: secs(cd.remaining) }) } : null;
   };
   const energy = cursorMember?.energy ?? 100;
+  // Once the battle is on, a switch puts the whole team on one cooldown; each member on the bench shows it.
+  const switchCooldown = model?.cursor?.switchCooldown;
 
   return (
     <div className={`${styles.pad} ${compact ? styles.compact : ''}`}>
@@ -43,25 +46,37 @@ export function ActionPad({ team, catalog, model, ready, active, onInsert, shake
           const c = catalog.character[m.id];
           const isActive = position === active;
           const option = options?.switch?.[position];
+          const blocked = !isActive && ready && option && !option.ok;
+          const cooling = isActive ? null : switchCooldown;
           const tip = (
             <div className={styles.tip}>
               <strong>{t('composer.switchTo', { name: c.name })}</strong>
-              {option?.casts?.length ? option.casts.map((cast, i) => <span key={i}>{`${catalog.character[team.slots[cast.position]?.id]?.name ?? ''} · ${cast.name}`}</span>) : <span>{t('composer.noTrigger')}</span>}
+              {blocked ? (
+                <span>{option.reason}</span>
+              ) : option?.casts?.length ? (
+                option.casts.map((cast, i) => <span key={i}>{`${catalog.character[team.slots[cast.position]?.id]?.name ?? ''} · ${cast.name}`}</span>)
+              ) : (
+                <span>{t('composer.noTrigger')}</span>
+              )}
             </div>
           );
           return (
-            <Tooltip key={position} content={isActive ? c.name : tip} disabled={compact}>
+            <Tooltip key={position} content={isActive ? c.name : tip} disabled={compact && !blocked}>
               <button
                 type="button"
-                className={`${styles.switch} ${isActive ? styles.switchActive : ''} ${shake === `switch-${position}` ? styles.shake : ''}`}
+                className={`${styles.switch} ${isActive ? styles.switchActive : ''} ${blocked ? styles.switchBlocked : ''} ${shake === `switch-${position}` ? styles.shake : ''}`}
                 style={{ '--slot': `var(--slot-${position + 1})`, '--slot-soft': `var(--slot-${position + 1}-soft)`, '--slot-ink': `var(--slot-${position + 1}-ink)` }}
                 onClick={() => onInsert('switch', position)}
                 aria-label={t('composer.switchTo', { name: c.name })}
                 aria-pressed={isActive}
+                aria-disabled={blocked || undefined}
               >
-                <Portrait src={c.portrait} name={c.name} element={c.element} size={compact ? 38 : 40} shape="round" ring={isActive ? `var(--slot-${position + 1})` : undefined} />
+                <span className={styles.switchFace}>
+                  <Portrait src={c.portrait} name={c.name} element={c.element} size={compact ? 38 : 40} shape="round" ring={isActive ? `var(--slot-${position + 1})` : undefined} />
+                  {cooling && <span className={styles.sweep} style={{ '--sweep': `${(cooling.remaining / cooling.total) * 360}deg` }} />}
+                </span>
                 <span className={styles.switchKey}>{position + 1}</span>
-                {isActive ? <span className={styles.onField}>{t('team.active')}</span> : <span className={styles.offField} />}
+                {isActive ? <span className={styles.onField}>{t('team.active')}</span> : <span className={styles.offField}>{cooling ? t('composer.cooldown', { s: secs(cooling.remaining) }) : null}</span>}
               </button>
             </Tooltip>
           );

@@ -3,11 +3,12 @@ import { t, tOr } from '../../../i18n/index.js';
 import { stateAt } from '../../../data/replay.js';
 import { number, percent } from '../../../data/format.js';
 import { panelLabel } from '../../../data/labels.js';
+import { usePlayback } from '../../../bridge/playback.js';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { NumberText } from '../../kit/NumberText.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { EffectChip } from './EffectChip.jsx';
-import { useCoarseTime, useFrameIndex } from './useReplayTime.js';
+import { useFrameIndex, useTimeLeft } from './useReplayTime.js';
 import styles from './Inspector.module.css';
 
 const KEY_STATS = ['attack', 'critRate', 'critDamage', 'overlimit'];
@@ -104,20 +105,29 @@ function Meter({ icon, label, value, text, color, extra = 0, extraText }) {
   );
 }
 
+/** The cooldowns still running, read against the playhead itself rather than a coarse time (see useTimeLeft). */
 function Cooldowns({ cooldowns }) {
-  const now = useCoarseTime(100);
-  const live = cooldowns.filter((c) => c.until > now);
-  if (!live.length) return null;
+  const running = usePlayback((s) => cooldowns.some((c) => c.until > s.time));
+  if (!running) return null;
   return (
     <div className={styles.cooldowns}>
       <Icon name="clock" size={13} />
-      {live.map((c) => (
-        <span key={c.key} className={styles.cooldown} style={{ '--fraction': (c.until - now) / c.total }}>
-          <span className={styles.cdDial} />
-          {tOr(`action.${c.key}`, t('replay.innerCooldown'))}
-          <span className={styles.cdTime}>{((c.until - now) / 1000).toFixed(1)}s</span>
-        </span>
+      {cooldowns.map((c) => (
+        <Cooldown key={c.key} cooldown={c} />
       ))}
     </div>
+  );
+}
+
+/** One cooldown; it repaints only when the tenth of a second it shows goes by. */
+function Cooldown({ cooldown }) {
+  const left = useTimeLeft(cooldown.until);
+  if (left <= 0) return null;
+  return (
+    <span className={styles.cooldown} style={{ '--fraction': Math.min(1, (left * 1000) / cooldown.total) }}>
+      <span className={styles.cdDial} />
+      {tOr(`action.${cooldown.key}`, t('replay.innerCooldown'))}
+      <span className={styles.cdTime}>{left.toFixed(1)}s</span>
+    </span>
   );
 }

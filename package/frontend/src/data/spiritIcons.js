@@ -10,6 +10,7 @@ export const SPIRIT_ICONS = {
   chargetime: 'e339bf7a771f04f4e6a9072b4bdaab3a93fd1785d409d414ebcdfc9d722d3afe', // 10147 充能时间
   climbingcub: 'c1fc100db8f37d3421480e9e1175d67988a99c43b6e39b21228d0afaf1868e25', // 10170 攀高的幼崽
   companionship: '27a9a5fb3dd81efe6fd81c077893ed330d9938181f59c4519f5c80ea681b6452', // 10094 陪伴
+  courtyardrain: 'cd56137eca276f4f5945402f2b557248009aa66303a410cd2aa6d3a9ee292e23', // 10086 庭有时雨
   deepclean: '7410b077cdef7b8e7371fc10ab69de8c59b03350c7d7110f1fe9411cfd162b98', // 10255 彻底清理！
   desserttime: '95d8dd527000d64239fd6aacc68bacc70c2d66fc27777729e0fcdfd6841c0c69', // 10095 甜点时光
   dreamvows: '991307d65a8e9e611c1e1145e8c9461047de2475be018c6fd37aef46cd566d87', // 10083 一梦千约
@@ -40,6 +41,7 @@ export const SPIRIT_ICONS = {
   origami: '3d5f29e5d80026dab849cd00a3d3c423c87cb4789f046c20782408b90408a370', // 10121 折纸寄情
   painless: '3443f418a252e22f42758d9abad2f3b6f706798928220d505892139c1a905724', // 10175 一点都不痛
   prankprelude: '71da21866227c78cc43b18b6b8117414f5f7b57c614c8d12107121b82f126ce0', // 10155 恶作剧前奏
+  shadowslayer: 'a7e7b847e74a9ca4a84ba850c49aff875b94087b605d7b203f9da2650b4040f0', // 10164 斩尽妖影
   sleeptight: 'e13d2f87033560140ccf9bebc6fc280c6d2418291e3956288d0245f9da725421', // 10197 安睡吧，宝贝
   spiritcall: '8b11d511d30b9292b44be695b1c1f1c704a9bd4bca0cda62ad462c0e2ea35a80', // 10032 唤灵
   springletter: '66d044993776ca87a0941c937c8dcfa0e931800ce52afcd978d4d5ec10c7630e', // 10123 桃芳春笺
@@ -53,6 +55,7 @@ export const SPIRIT_ICONS = {
   whogoesthere: '9a6d1aee8848d864ea279ccb326fceb7dffdf0099c245c78279c2d8e7d59ca18', // 10120 来者何人
   wildflight: 'af35e8fe79714a6e79e82ee8faf66b0a7072fbec58b2cae9517ecb9756bee463', // 10149 失控飞行
   windwish: 'f7c92dd661839bae67790e7424b7f5ec5747d97e3b2d7be63df107fe45828543', // 10084 风语之愿
+  wonderbazaar: 'd3f313b030abddcc932594e82b783f4af4d113e7d122e4b7b08149d32b2febc9', // 10148 不思议集市
   wovenwarmth: 'd4b9036ab7bf7ab448e2574ce00533278708b973ad78187d38565017d99aec15', // 10217 编织温暖
   wreckingking: '9c668e83ed385f2d8c9e331e1f95ef1e919688f8e8ffffcbb2663d473077c99e', // 10238 破坏大王
 };

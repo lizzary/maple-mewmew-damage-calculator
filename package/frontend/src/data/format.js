@@ -44,6 +44,12 @@ export function seconds(ms, digits = 1) {
   return `${(ms / 1000).toFixed(digits)}s`;
 }
 
+/**
+ * Time left on a countdown in seconds, rounded up to a tenth: 83 ms reads 0.1, so a
+ * cooldown reads 0 only once it is over.
+ */
+export const countdown = (ms) => Math.ceil(Math.max(0, ms) / 100) / 10;
+
 /** Milliseconds as a clock: 0:07.50. */
 export function clock(ms) {
   const total = Math.max(0, Math.round(ms));

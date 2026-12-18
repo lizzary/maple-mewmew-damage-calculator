@@ -12,6 +12,9 @@ import (
 // MaxActions caps one rotation, switches and kibo inputs included.
 const MaxActions = 300
 
+// 国服公测 3217420 的 playerSwitch.defaults.switchStateCooldownMs。
+const switchCooldownMS = 400
+
 var errTooManyActions = fmt.Errorf("排轴最多 %d 个操作", MaxActions)
 
 type Input struct {
@@ -255,14 +258,19 @@ func (s *simulation) step(input Input) error {
 		if a.slot == input.Slot {
 			return nil
 		}
+		b := s.actors[input.Slot-1]
 		if s.started {
+			if ms := a.Cooldown("switch"); ms > 0 {
+				return fmt.Errorf("切换角色冷却中，还需 %d 毫秒", ms)
+			}
 			if err := a.perform(combat.Exit); err != nil {
 				return err
 			}
 			s.leaveField(a)
+			// 所有切换都要经过当前主控，故全队共享的窗口只记在新主控上，入场技期间照常计时。
+			b.SetCooldown("switch", switchCooldownMS)
 		}
 		s.active = input.Slot - 1
-		b := s.actors[s.active]
 		b.event("switch", "切换主控", 0)
 		s.broadcast(combat.Signal{Kind: "switch", Slot: b.slot})
 		if s.started {

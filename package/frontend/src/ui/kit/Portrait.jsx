@@ -50,6 +50,13 @@ const SPIRIT_TONE = {
   紫色: { tint: 'var(--el-thunder-soft)', ink: 'var(--el-thunder-ink)', edge: 'rgb(138 102 211 / 0.55)' },
 };
 
+// Landscape illustrations need individual focal points instead of the tilted card's centre.
+const SPIRIT_FOCUS = {
+  courtyardrain: '63% 5%',
+  shadowslayer: '75% 10%',
+  wonderbazaar: '80% 8%',
+};
+
 /** A spirit's card art, cropped to the picture unless `whole` shows the tilted card itself. */
 export function SpiritPortrait({ spirit, size = 36, shape = 'square', whole = false, className = '' }) {
   const tone = SPIRIT_TONE[spirit?.rarity] ?? SPIRIT_TONE.紫色;
@@ -63,7 +70,7 @@ export function SpiritPortrait({ spirit, size = 36, shape = 'square', whole = fa
       ink={tone.ink}
       edge={whole ? undefined : tone.edge}
       zoom={whole ? undefined : 2.1}
-      focus={whole ? undefined : '50% 42%'}
+      focus={whole ? undefined : SPIRIT_FOCUS[spirit?.id] ?? '50% 42%'}
       className={className}
     />
   );
