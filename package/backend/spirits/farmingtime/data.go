@@ -5,6 +5,8 @@ import (
 	"maple/spirits/public"
 )
 
+const maxStacks = 10 // 19007805.combineNumber
+
 // Soul essence 10216, skill 1900780 (stars 1–5, in percent).
 // 护盾按战斗表的万分比结算，技能文案只显示一位小数。
 var shieldPercent = []float64{6.5, 8.13, 9.75, 11.38, 13}

@@ -36,6 +36,11 @@ const (
 	light5StartFrame = 8                  // 踏波和投枪的普攻桥接从 10900204 第 8 帧进入。
 )
 
+var (
+	qTimeStop     = combat.StopMS(combat.FramesMS(126)) // 10900213
+	entryTimeStop = combat.StopMS(combat.FramesMS(51))  // 10900221
+)
+
 var skills = map[string][]float64{
 	// 10900201–05 中 10900202 拆成两次输入，与资源表共用段号。
 	"light":  progression.Percentages(441),

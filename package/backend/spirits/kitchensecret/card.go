@@ -3,14 +3,15 @@ package kitchensecret
 import "maple/combat"
 
 type card struct {
-	grade  int
-	stacks int
+	grade, stacks int
+	nextTrigger   int
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Slot != ctx.Slot() || sig.Kind != "cast" || sig.Action != combat.E {
+	if sig.Slot != ctx.Slot() || sig.Kind != "cast" || sig.Action != combat.E || ctx.Now() < c.nextTrigger {
 		return
 	}
+	c.nextTrigger = ctx.Now() + triggerIntervalMS
 	const key = "kitchensecret.overlimit"
 	if !ctx.HasBuff(key) {
 		c.stacks = 0

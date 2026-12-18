@@ -19,6 +19,11 @@ const (
 	qFrames      = 235 // 10900113。
 )
 
+var (
+	qTimeStop     = combat.StopMS(combat.FramesMS(125)) // 10900113
+	entryTimeStop = combat.StopMS(combat.FramesMS(65))  // 10900121
+)
+
 // 公测 3217420：hero-loadout 的基础面板，角色 109001 的各级技能与命中资源表。
 var levels = map[int]combat.Stats{
 	1:   {HP: 256, Attack: 56, Defense: 3, Overlimit: 13.068, CritRate: 0.05, CritDamage: 1.5},

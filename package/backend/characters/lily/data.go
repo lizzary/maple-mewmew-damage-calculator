@@ -14,6 +14,8 @@ const (
 	qFrames     = 276 // 10200113
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(140)) // 10200113
+
 const (
 	windDuration  = 24000
 	windBonus     = 0.20

@@ -7,7 +7,8 @@ type card struct {
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind == "action" && sig.Slot == ctx.Slot() && (sig.Action == combat.Entry || sig.Action == combat.Exit) {
+	// 19010801 监听事件 5（入场 22 或留场 8），本次星携技也能获得加成。
+	if sig.Kind == "cast" && sig.Slot == ctx.Slot() && (sig.Action == combat.Entry || sig.Action == combat.Exit) {
 		ctx.Buff(combat.Buff{Key: "forestdance.team", Name: "林间舞会", Target: "team", DurationMS: 24000, Damage: damagePercent[c.grade] / 100, Reduction: reductionPercent[c.grade] / 100})
 	}
 }

@@ -84,7 +84,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.Buff(combat.Buff{Key: fmt.Sprintf("luluka.wisdom.%d", ctx.Now()), Name: "智慧之灵", Target: "self", DurationMS: duration})
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "万灵的誓约", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "万灵的誓约", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.stage, c.fastHeavy = 0, false
 			ctx.Hit(combat.Hit{Name: "万灵的誓约", Ratio: c.ratio("q", action)})
 			for _, element := range []string{"water", "ice"} {

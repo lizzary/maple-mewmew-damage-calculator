@@ -5,6 +5,8 @@ import (
 	"maple/spirits/public"
 )
 
+const checkIntervalMS = 200 // 19006503.triggerParam2
+
 // Soul essence 10071, skill 1900650 (stars 1–5, in percent).
 var (
 	heavyCritPercent   = []float64{10, 12.5, 15, 17.5, 20}

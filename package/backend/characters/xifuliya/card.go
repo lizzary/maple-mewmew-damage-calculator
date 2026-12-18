@@ -132,7 +132,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 18000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "烈风回旋曲", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "烈风回旋曲", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "烈风回旋曲", Ratio: c.ratio("q", action)})
 			ctx.ApplyResource("q")
@@ -149,7 +149,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "余音之痕", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "余音之痕", DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			// 10700121 的 209/210 均为单箭倍率。沿用固定目标全中，合并为一次伤害。
 			ctx.Hit(combat.Hit{Name: "余音之痕", Ratio: entryArrows * (c.ratio("entry", action) + c.ratio("entryGround", action))})
 			ctx.AddMarks("wood", 1)

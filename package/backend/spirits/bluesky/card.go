@@ -3,8 +3,8 @@ package bluesky
 import "maple/combat"
 
 type card struct {
-	grade  int
-	stacks int
+	grade, stacks int
+	nextStack     int
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -14,9 +14,10 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	const key = "bluesky.might"
 	switch sig.Kind {
 	case "cast":
-		if sig.Action != combat.Light {
+		if sig.Action != combat.Light || ctx.Now() < c.nextStack {
 			return
 		}
+		c.nextStack = ctx.Now() + stackIntervalMS
 		if !ctx.HasBuff(key) {
 			c.stacks = 0
 		}
@@ -25,8 +26,12 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			Key: key, Name: "碧空之下·威势", Target: "self", DurationMS: 3000,
 			BreakEfficiency: float64(c.stacks) * breakEfficiencyPercentPerStack[c.grade] / 100,
 		})
-	case "markConsume":
-		if sig.Element != "wind" || c.stacks != 2 || !ctx.HasBuff(key) {
+	case "hit":
+		// 19001901 在风超限（796，标签 43 和 32）结算后检查威势层数。
+		// 条件 14,2 与夜栖鸮语、攀高的幼崽相同，推定要求携带者在场。
+		// 耗尽两层后，重新获得两层所需时间已覆盖 19001901 的 100 毫秒间隔。
+		if sig.Kibo || sig.Damage <= 0 || !sig.Overlimit || sig.Element != "wind" ||
+			c.stacks != 2 || !ctx.HasBuff(key) || !ctx.Active() {
 			return
 		}
 		c.stacks = 0

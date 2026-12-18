@@ -2,6 +2,7 @@
 // actions from here; they never reach into the HTTP client or raw responses.
 import { useSyncExternalStore } from 'react';
 import { session, isStale, currentRequest, transferActions } from '../data/session.js';
+import { AXES, DEFAULT_AXIS } from '../data/timeAxis.js';
 import { useIsMobile } from './ui.js';
 
 export { start, compute, teamActions, sequenceActions, prefActions } from '../data/session.js';
@@ -49,4 +50,16 @@ export function useItemColumns() {
   const chosen = useSession((s) => s.prefs.itemColumns);
   const mobile = useIsMobile();
   return chosen === 1 || chosen === 2 ? chosen : mobile ? 1 : 2;
+}
+
+/** The timeline every time is read on: 'dungeon' unless the user picked 'global'. */
+export function useTimeAxisKind() {
+  const chosen = useSession((s) => s.prefs.timeAxis);
+  return AXES.includes(chosen) ? chosen : DEFAULT_AXIS;
+}
+
+/** The chosen timeline of a model that has both ({axes}: a replay or the composer's model). */
+export function useTimeAxis(model) {
+  const kind = useTimeAxisKind();
+  return model?.axes?.[kind] ?? null;
 }

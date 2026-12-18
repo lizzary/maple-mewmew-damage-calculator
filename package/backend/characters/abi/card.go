@@ -92,7 +92,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "饿龙吐息", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "饿龙吐息", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.stage, c.nextHeavy = 0, 0
 			ctx.Hit(combat.Hit{Name: "饿龙吐息", Ratio: c.ratio("q", action)})
 			ctx.ApplyResource("q")
@@ -103,7 +103,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "阿比咆哮", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "阿比咆哮", DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "阿比咆哮", Ratio: c.ratio("entry", action)})
 			if c.tuning >= 1 {
 				ctx.Buff(combat.Buff{Key: "abi.guard", Name: "阿比咕噜噜", Target: "self", Poise: 1, Reduction: .80, DurationMS: 8000})

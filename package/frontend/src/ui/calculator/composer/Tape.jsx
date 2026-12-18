@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { t } from '../../../i18n/index.js';
 import { canDrop, performers, phrases, selection } from '../../../data/sequence.js';
-import { sequenceActions } from '../../../bridge/session.js';
+import { sequenceActions, useTimeAxis } from '../../../bridge/session.js';
 import { useIsMobile } from '../../../bridge/ui.js';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Tooltip } from '../../kit/Tooltip.jsx';
@@ -34,6 +34,7 @@ const isCopyDrag = (e) => e.ctrlKey || e.metaKey || e.altKey;
 export function Tape({ team, catalog, sequence, model, start, emptyHint, onMenu }) {
   const tape = useRef(null);
   const mobile = useIsMobile();
+  const axis = useTimeAxis(model);
   const steps = useMemo(() => new Map((model?.steps ?? []).map((s) => [s.uid, s])), [model]);
   const groups = useMemo(() => phrases(sequence.items, start), [sequence.items, start]);
   const range = selection(sequence);
@@ -340,6 +341,7 @@ export function Tape({ team, catalog, sequence, model, start, emptyHint, onMenu 
                   index={index}
                   input={input}
                   step={steps.get(input.uid)}
+                  axis={axis}
                   team={team}
                   catalog={catalog}
                   character={character}
@@ -428,9 +430,11 @@ function Ghost({ items, leads, range, copy, at, gesture }) {
   );
 }
 
-const Chip = memo(function Chip({ index, input, step, team, catalog, character, selected, caret, drop }) {
+const Chip = memo(function Chip({ index, input, step, axis, team, catalog, character, selected, caret, drop }) {
   const state = step?.state ?? 'pending';
-  const duration = step && step.end != null && step.start != null ? step.end - step.start : null;
+  // Times on the timeline chosen for the replay: on the dungeon timeline a time stop takes none.
+  const at = (ms) => (ms == null || !axis ? ms : axis.at(ms));
+  const duration = step && step.end != null && step.start != null ? at(step.end) - at(step.start) : null;
   // Pointer presses are handled by the tape; this answers Enter or Space on a focused chip.
   const place = (e) => {
     if (e.detail === 0) sequenceActions.setCaret(index + 1);
@@ -455,7 +459,7 @@ const Chip = memo(function Chip({ index, input, step, team, catalog, character, 
       <div className={styles.tip}>
         <strong>{target ? t('composer.switchTo', { name: target.name }) : t('composer.invalidSlot', { n: input.position + 1 })}</strong>
         {casts.length > 0 ? casts.map((c, i) => <span key={i}>{`${catalog.character[team.slots[c.position]?.id]?.name ?? ''} · ${c.name}`}</span>) : step?.state === 'ok' && <span>{t('composer.noTrigger')}</span>}
-        {step?.start != null && <span className={styles.tipTime}>{seconds(step.start)}</span>}
+        {step?.start != null && <span className={styles.tipTime}>{seconds(at(step.start))}</span>}
         {step?.reason && <span className={styles.tipError}>{step.reason}</span>}
       </div>
     );
@@ -488,7 +492,7 @@ const Chip = memo(function Chip({ index, input, step, team, catalog, character, 
     <div className={styles.tip}>
       <strong>{step?.casts?.[0]?.name ?? t(`action.${input.action}`)}</strong>
       <span>{t(`action.${input.action}`)}</span>
-      {step?.start != null && <span className={styles.tipTime}>{instant ? seconds(step.start) : `${seconds(step.start)} → ${seconds(step.end)}`}</span>}
+      {step?.start != null && <span className={styles.tipTime}>{instant ? seconds(at(step.start)) : `${seconds(at(step.start))} → ${seconds(at(step.end))}`}</span>}
       {step?.reason && <span className={styles.tipError}>{step.reason}</span>}
       {state === 'skipped' && <span className={styles.tipError}>{t('composer.notRun')}</span>}
     </div>

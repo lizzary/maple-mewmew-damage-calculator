@@ -114,7 +114,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "雷电强袭", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "雷电强袭", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "雷电强袭·落雷", Ratio: c.ratio("q", action)})
 			ctx.ApplyResource("q")

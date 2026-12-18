@@ -2,11 +2,11 @@ package timeline
 
 import (
 	"fmt"
+
 	"maple/characters/dummy"
 	"maple/combat"
 	item "maple/items/public"
 	spirit "maple/spirits/public"
-	"math"
 )
 
 // MaxActions caps one rotation, switches and kibo inputs included.
@@ -27,6 +27,7 @@ type Request struct {
 type Event struct {
 	KiboHPFraction float64 `json:"kiboHpFraction,omitempty"`
 	TimeMS         int     `json:"timeMs"`
+	DungeonTimeMS  int     `json:"dungeonTimeMs"`
 	Kind           string  `json:"kind"`
 	Slot           int     `json:"slot"`
 	Name           string  `json:"name"`
@@ -52,7 +53,7 @@ type Member struct {
 	Cooldowns map[string]int `json:"cooldownsMs"`
 }
 type Result struct {
-	DurationMS  int            `json:"durationMs"`
+	Timing
 	TotalDamage float64        `json:"totalDamage"`
 	DPS         float64        `json:"dps"`
 	Events      []Event        `json:"events"`
@@ -69,14 +70,12 @@ type Result struct {
 }
 
 type simulation struct {
-	weatherMS   int
-	dotUntil    int // last expiry of independent fire reaction ticks
-	now, active int
-	started     bool
-	queue       eventQueue
-	serial      int
-	actors      []*actor
-	marks       map[string]int
+	scheduler
+	weatherMS int
+	active    int
+	started   bool
+	actors    []*actor
+	marks     map[string]int
 	reactionState
 	buffs     []*effect
 	result    Result
@@ -89,16 +88,14 @@ type actor struct {
 	slot            int
 	build           combat.Build
 	def             combat.Character
-	kiboSkill       string
-	kiboCooldownMS  int
+	kibo            combat.Gear
 	kiboHP          float64 // fraction of the kibo's own max HP, independent of its missing base panel
 	stats           combat.Stats
 	card            combat.Card
 	resolvingAction combat.Action   // set only while applying direct hits
 	autoResource    combat.Resource // consumed by the plan's first direct hit
 	attachments     []combat.Attachment
-	cooldowns       map[string]int
-	cooldownFrom    map[string]int // when the current cooldown window started, for replay
+	cooldowns       map[string]Cooldown
 	warned          map[string]bool
 	energy, damage  float64
 }
@@ -106,14 +103,19 @@ type actor struct {
 // Run simulates the request and returns the summary with replay records.
 // A failed input discards the partial result.
 func Run(registry combat.Registry, req Request) (Result, error) {
-	s, err := newSimulation(registry, req, true)
+	s, err := replay(registry, req, true)
 	if err != nil {
 		return Result{}, err
 	}
-	if err := s.play(req.Actions); err != nil {
-		return Result{}, err
-	}
 	return s.finish(), nil
+}
+
+func replay(registry combat.Registry, req Request, recording bool) (*simulation, error) {
+	s, err := newSimulation(registry, req, recording)
+	if err != nil {
+		return nil, err
+	}
+	return s, s.play(req.Actions)
 }
 
 // newSimulation validates the request and equips the team at time 0.
@@ -151,7 +153,7 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		d := registry.Characters[b.ID]
 		stats := d.Levels[b.Level]
 		a := &actor{simulation: s, slot: i + 1, build: b, def: d, stats: stats, card: card, attachments: gear,
-			cooldowns: map[string]int{}, cooldownFrom: map[string]int{}, warned: map[string]bool{}, energy: maxEnergy}
+			cooldowns: map[string]Cooldown{}, warned: map[string]bool{}, energy: maxEnergy}
 		if b.InitialEnergy != nil {
 			if v := *b.InitialEnergy; !(v >= 0 && v <= maxEnergy) {
 				return nil, &TeamError{i + 1, fmt.Errorf("初始星决能量应为 0 至 %d", maxEnergy)}
@@ -161,13 +163,11 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		a.attachments = append(a.attachments, item.SetBonuses(registry.Items, b.Items)...)
 		if b.Kibo != nil {
 			a.kiboHP = 1
-			def := registry.Kibo[b.Kibo.ID]
-			a.kiboMaxEnergy = def.KiboMaxEnergy
+			a.kibo = registry.Kibo[b.Kibo.ID]
+			a.kiboMaxEnergy = a.kibo.KiboMaxEnergy
 			if a.kiboMaxEnergy <= 0 {
 				a.kiboMaxEnergy = 100
 			}
-			a.kiboSkill = def.ActiveSkill
-			a.kiboCooldownMS = def.EffectiveKiboCooldownMS()
 		}
 		s.actors = append(s.actors, a)
 		a.resolveMissing()
@@ -220,7 +220,7 @@ func (s *simulation) play(inputs []Input) error {
 		if err := s.step(input); err != nil {
 			return &StepError{i, input.Action, err}
 		}
-		s.result.Steps = append(s.result.Steps, Step{Action: input.Action, Slot: input.Slot, Active: s.active + 1, StartMS: start, EndMS: s.now})
+		s.result.Steps = append(s.result.Steps, Step{Action: input.Action, Slot: input.Slot, Active: s.active + 1, Span: s.span(start)})
 		s.capture()
 	}
 	return nil
@@ -228,9 +228,10 @@ func (s *simulation) play(inputs []Input) error {
 
 // finish summarizes the run at the current time.
 func (s *simulation) finish() Result {
-	s.result.DurationMS = s.now
-	if s.now > 0 {
-		s.result.DPS = s.result.TotalDamage * 1000 / float64(s.now)
+	s.result.Timing = s.timing()
+	s.result.projectReplay()
+	if ms := s.result.DungeonDurationMS; ms > 0 {
+		s.result.DPS = s.result.TotalDamage * 1000 / float64(ms)
 	}
 	s.result.ActiveSlot = s.active + 1
 	s.result.Marks = s.marks
@@ -281,36 +282,16 @@ func (s *simulation) step(input Input) error {
 	}
 	if !s.started {
 		s.started = true
-		s.schedule(energyTickMS, 1, s.regenerateEnergy)
+		s.scheduleEnergyTick()
 		s.broadcast(combat.Signal{Kind: "battleStart", Slot: a.slot})
 		if s.weatherMS > 0 {
 			s.broadcast(combat.Signal{Kind: "weatherStart"})
-			s.schedule(s.weatherMS, 0, func() { s.broadcast(combat.Signal{Kind: "weatherEnd"}) })
+			s.schedule(combat.EffectClock, s.weatherMS, expiry, func() { s.broadcast(combat.Signal{Kind: "weatherEnd"}) })
 		}
 	}
 	switch input.Action {
 	case combat.Kibo:
-		name := a.kiboSkill
-		if name == "" {
-			name = "奇波技能"
-		}
-		if a.build.Kibo != nil {
-			if ms := a.Cooldown("kibo"); ms > 0 {
-				return fmt.Errorf("%s冷却中，还需 %d 毫秒", name, ms)
-			}
-			a.SetCooldown("kibo", a.kiboCooldownMS)
-		}
-		a.event("kibo", name, 0)
-		a.cast(combat.Kibo, combat.Kibo, name, a.now)
-		a.resolvingAction = combat.Kibo
-		sig := combat.Signal{Kind: "kibo", Slot: a.slot, Action: combat.Kibo, Name: name, Build: a.build}
-		s.broadcast(sig)
-		if a.build.Kibo != nil {
-			sig.Kind = combat.KiboEnd
-			a.notify(sig)
-		}
-		a.resolvingAction = ""
-		return nil
+		return a.performKibo()
 	case combat.Light, combat.Heavy, combat.E, combat.Q:
 		return a.perform(input.Action)
 	default:
@@ -328,6 +309,9 @@ func (a *actor) perform(action combat.Action) error {
 	if p.Apply == nil && p.Name == "" {
 		return nil
 	}
+	if err := a.beginCast(p.DurationMS, p.TimeStop); err != nil {
+		return fmt.Errorf("%s: %w", p.Name, err)
+	}
 	start := a.now
 	// Spend only after Plan succeeds, before any recovery during the cast.
 	if action == combat.Q {
@@ -336,7 +320,7 @@ func (a *actor) perform(action combat.Action) error {
 	if p.During != nil && p.DurationMS > 0 {
 		b := *p.During
 		b.DurationMS = p.DurationMS
-		a.Buff(b)
+		a.grantBuff(b, combat.GlobalClock)
 	}
 	a.advance(a.now + p.DurationMS)
 	if p.Name != "" {
@@ -374,6 +358,11 @@ func (a *actor) perform(action combat.Action) error {
 	return nil
 }
 func (s *simulation) broadcast(sig combat.Signal) {
+	// 精准防御和完美招架都先授予格挡成功标记 62。必须先开启格挡窗口，
+	// 再让角色被动（如莉莉的意志）同步授予印记。
+	if (sig.Kind == "precisionDefense" || sig.Kind == "perfectParry") && sig.Slot == s.active+1 {
+		s.actors[s.active].notify(combat.Signal{Kind: "guard", Slot: sig.Slot})
+	}
 	for _, a := range s.actors {
 		a.notify(sig)
 	}
@@ -404,7 +393,6 @@ func (a *actor) resolveMissing() {
 }
 func (a *actor) ActiveMember() combat.Context { return a.actors[a.active] }
 func (a *actor) TeamSize() int                { return len(a.actors) }
-func (a *actor) Now() int                     { return a.now }
 func (a *actor) Slot() int                    { return a.slot }
 func (a *actor) Active() bool                 { return a.active+1 == a.slot }
 func (a *actor) MaxHP() float64               { return a.stats.HP*(1+a.stats.HPBonus) + a.stats.HPFlat }
@@ -412,39 +400,8 @@ func (a *actor) BaseHP() float64              { return a.MaxHP() }
 func (a *actor) event(kind, name string, damage float64) {
 	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: kind, Slot: a.slot, Name: name, Damage: damage})
 }
-func (a *actor) Log(name string)         { a.event("state", name, 0) }
-func (a *actor) Cooldown(key string) int { return max(0, a.cooldowns[key]-a.now) }
-func (a *actor) SetCooldown(key string, ms int) {
-	if key == "e" {
-		ms = a.SkillCooldownMS(ms)
-	} else if key == "kibo" || key == combat.KiboSkill {
-		// Attribute 115 is a negative cooldown modifier, not an energy rate.
-		ms = int(math.Round(float64(ms) * max(0, 1-a.kiboPanel().CooldownReduction)))
-	}
-	a.cooldowns[key] = a.now + ms
-	a.cooldownFrom[key] = a.now
-}
-func (a *actor) SetRemainingSkillCooldown(ms int) {
-	// A refund keeps the window's start; a later deadline begins a new window.
-	if a.now+ms > a.cooldowns["e"] {
-		a.cooldownFrom["e"] = a.now
-	}
-	a.cooldowns["e"] = a.now + ms
-}
-func (a *actor) SkillCooldownMS(ms int) int {
-	return int(math.Round(float64(ms) * max(0, 1-a.stats.CooldownReduction)))
-}
-func (a *actor) ReduceTeamSkillCooldown(ms int) {
-	for _, member := range a.actors {
-		if left := member.Cooldown("e"); left > 0 {
-			member.SetRemainingSkillCooldown(max(0, left-ms))
-		}
-		// Charged skills also track when their reserve charge returns.
-		if card, ok := member.card.(interface{ ReduceRecharge(int) }); ok {
-			card.ReduceRecharge(ms)
-		}
-	}
-}
+func (a *actor) Log(name string) { a.event("state", name, 0) }
+
 func (a *actor) TargetState() combat.TargetState {
 	d := a.result.Target
 	t := combat.TargetState{HP: d.HP, MaxHP: d.MaxHP, Toughness: d.Toughness, MaxToughness: d.MaxToughness,

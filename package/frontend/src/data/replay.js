@@ -1,6 +1,8 @@
 // Shapes a POST /api/simulate result for playback: lanes, effect tracks, an event
-// log, damage series and the state of every member at any moment.
+// log, damage series and the state of every member at any moment. Times stay global
+// (see timeAxis.js); `axes` places them on the dungeon or the global timeline.
 import { MARK_ELEMENTS } from './catalog.js';
+import { dungeonTime, globalTime, readTiming, stoppedWithin, timeAxes } from './timeAxis.js';
 
 /**
  * Where an effect comes from, read from its key ("<cardId>.<mechanism>"). Traits several
@@ -43,7 +45,8 @@ function effectGroup(effect) {
 /** `builds` is the request's team, by backend slot: it tells whose kibo a shared kibo trait is. */
 export function buildReplay(result, { positions, catalog, indexMap, builds = [] }) {
   const toPosition = (slot) => (slot ? (positions[slot - 1] ?? null) : null);
-  const duration = result.durationMs;
+  const timing = readTiming(result);
+  const { stops, duration } = timing;
   const total = result.totalDamage;
 
   const members = result.team.map((m, i) => {
@@ -78,7 +81,13 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
     name: c.name,
     start: c.startMs,
     end: c.endMs,
+    stopped: stoppedWithin(stops, c.startMs, c.endMs),
   }));
+  // Each time stop, with the casts it happened in (an ultimate or an entry skill).
+  stops.forEach((stop, index) => {
+    stop.index = index;
+    stop.casts = casts.filter((c) => c.start < stop.end && c.end > stop.start).map((c) => c.id);
+  });
 
   // Effects and their tracks. Refreshes of the same buff from the same source
   // share one track so a reader sees one continuous row.
@@ -96,7 +105,9 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
       end: e.endMs ?? null,
       endReason: e.end ?? null,
       duration: e.durationMs ?? 0,
-      expectedEnd: e.durationMs > 0 ? e.startMs + e.durationMs : null,
+      // The dungeon time it is due to run out: effects pause with the dungeon timer.
+      due: e.durationMs > 0 ? dungeonTime(stops, e.startMs) + e.durationMs : null,
+      stopped: stoppedWithin(stops, e.startMs, e.endMs ?? Math.max(duration, e.startMs)),
       element: e.element ?? null,
       ownerElement: e.ownerElement ?? null,
       actionFilter: e.actionFilter ?? null,
@@ -192,6 +203,8 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
 
   return {
     duration,
+    stops,
+    axes: timeAxes(timing),
     total,
     dps: result.dps,
     members,
@@ -207,7 +220,7 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
     frameTimes,
     marks,
     targetSeries,
-    breaks: breakWindows(result.events, toPosition),
+    breaks: breakWindows(result.events, toPosition, stops),
     brokenAt,
     target: result.target,
     warnings: result.warnings ?? [],
@@ -220,18 +233,20 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
  * The times the dummy's finite toughness ran out: broken from `start` (toughnessBreak),
  * standing up from `end` (toughnessBreakEnd) and back at full toughness at `recovered`
  * (toughnessReset). A stage the rotation does not reach keeps the time the backend
- * planned for it, past the end of the replay. `position` emptied the toughness.
+ * planned for it, past the end of the replay; stages count down on the dungeon timer,
+ * so the stops before it push it back. `position` emptied the toughness.
  */
-function breakWindows(events, toPosition) {
+function breakWindows(events, toPosition, stops) {
+  const planned = (e) => globalTime(stops, dungeonTime(stops, e.timeMs) + (e.durationMs ?? 0));
   const windows = [];
   let open = null;
   for (const e of events) {
     if (e.kind === 'toughnessBreak') {
-      open = { position: toPosition(e.slot), start: e.timeMs, end: e.timeMs + (e.durationMs ?? 0), recovered: null };
+      open = { position: toPosition(e.slot), start: e.timeMs, end: planned(e), recovered: null };
       windows.push(open);
     } else if (open && e.kind === 'toughnessBreakEnd') {
       open.end = e.timeMs;
-      open.recovered = e.timeMs + (e.durationMs ?? 0);
+      open.recovered = planned(e);
     } else if (open && e.kind === 'toughnessReset') {
       open.recovered = e.timeMs;
       open = null;
@@ -249,6 +264,22 @@ export function breakAt(replay, t) {
   }
   return null;
 }
+
+/**
+ * How far a break has gone at global time t: while 'broken', the time `left` and the
+ * share of the break still to come; while 'rising', the share of the stand-up done.
+ * Both count down on the dungeon timer, so they hold still during a time stop.
+ */
+export function breakProgress(replay, window, t) {
+  const at = (time) => dungeonTime(replay.stops, time);
+  const now = at(Math.max(window.start, t));
+  if (t >= window.end) return { phase: 'rising', fill: (now - at(window.end)) / Math.max(1, at(window.recovered) - at(window.end)) };
+  const left = Math.max(0, at(window.end) - now);
+  return { phase: 'broken', left, fill: left / Math.max(1, at(window.end) - at(window.start)) };
+}
+
+/** What is left of an effect at global time t, paused during time stops; null for one without a set duration. */
+export const effectLeft = (replay, effect, t) => (effect.due == null ? null : effect.due - dungeonTime(replay.stops, t));
 
 /**
  * Event log rows. Identical hits and heals in the same millisecond fold into

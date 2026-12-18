@@ -87,6 +87,15 @@ func (a *actor) Hit(h combat.Hit) {
 	if h.Element == "" {
 		h.Element = a.def.Element
 	}
+	sig := combat.Signal{
+		Kind: combat.BeforeHit, Slot: a.slot, Action: a.resolvingAction, Name: h.Name,
+		Element: h.Element, Overlimit: h.Overlimit, SecondaryOverlimit: h.SecondaryOverlimit,
+		True: h.True, Kibo: h.Kibo, TargetBroken: a.result.Target.Broken,
+		Damage: a.stats.Attack*max(0, h.Ratio) + h.Flat,
+	}
+	if sig.Damage > 0 {
+		a.broadcast(sig)
+	}
 	p := a.hitPanel(h, a.resolvingAction)
 	target := a.TargetState()
 	damage := (p.Attack*max(0, h.Ratio) + h.Flat) * a.result.Target.DamageMultiplier()
@@ -127,8 +136,8 @@ func (a *actor) Hit(h combat.Hit) {
 		a.autoResource = combat.Resource{}
 	}
 	a.takeDamage(damage, toughness)
-	a.broadcast(combat.Signal{Kind: "hit", Slot: a.slot, Action: a.resolvingAction, Name: h.Name, Damage: damage,
-		CritChance: critChance, TargetBroken: target.Broken, Element: h.Element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo})
+	sig.Kind, sig.Damage, sig.CritChance, sig.TargetBroken = "hit", damage, critChance, target.Broken
+	a.broadcast(sig)
 	if !h.True && !h.Overlimit {
 		a.onMarkHit()
 	}
@@ -180,11 +189,11 @@ func (a *actor) takeDamage(amount, toughness float64) {
 	}
 	a.toughnessEvent(combat.ToughnessBreak, "木桩破韧", dummy.BreakDurationMS)
 	// Both transitions precede ordinary ticks and actions at the same millisecond.
-	a.schedule(dummy.BreakDurationMS, 0, func() {
+	a.schedule(combat.EffectClock, dummy.BreakDurationMS, expiry, func() {
 		target.Broken = false
 		a.toughnessEvent(combat.ToughnessBreakEnd, "木桩起身", dummy.RecoveryMS)
 	})
-	a.schedule(dummy.BreakDurationMS+dummy.RecoveryMS, 0, func() {
+	a.schedule(combat.EffectClock, dummy.BreakDurationMS+dummy.RecoveryMS, expiry, func() {
 		target.Toughness = target.MaxToughness
 		a.pursuitStacks = 0
 		a.toughnessEvent(combat.ToughnessReset, "木桩韧性回满", 0)

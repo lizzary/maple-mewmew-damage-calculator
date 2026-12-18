@@ -127,6 +127,7 @@ export function summarize(team, request, result, catalog) {
     total: result.totalDamage,
     dps: result.dps,
     duration: result.durationMs,
+    dungeonDuration: result.dungeonDurationMs ?? result.durationMs,
     actions: request.body.actions.length,
     target: { ...team.target },
     members: request.positions.map((position, i) => {
@@ -137,16 +138,28 @@ export function summarize(team, request, result, catalog) {
 }
 
 export const defaultName = (summary) => summary.members.map((member) => member.name).join(' · ');
+
+/** How long a listed run lasted on a timeline ('dungeon' or 'global'). Runs saved before time stops last as long on both. */
+export const summaryDuration = (summary, axis) => (axis === 'dungeon' ? (summary.dungeonDuration ?? summary.duration) : summary.duration);
+
 const cleanName = (name) => [...String(name ?? '').trim().replace(/\s+/g, ' ')].slice(0, NAME_LIMIT).join('');
 
 /**
  * Record a finished run: {team, sequence, hash, summary, result}. A run of the same
  * team and rotation replaces its earlier entry, so each appears once, at its latest time.
+ *
+ * `into` ({id}) gathers runs in one entry, as automatic calculation does while it stays
+ * on: the entry it names is written over in place, at the new time. Until it names one
+ * (or once that entry is removed) the run is added as a new entry, which it then names.
+ * Resolves to the entry, or null when the browser would not save it.
  */
-export function recordRun(run) {
+export function recordRun(run, { into = null } = {}) {
   return serial(async () => {
-    const entry = makeEntry('history', run);
-    return (await insertHistory([{ entry, result: run.result }])) ? entry : null;
+    const kept = into?.id ? library.get().history.find((entry) => entry.id === into.id) : null;
+    const entry = makeEntry('history', run, kept ? { id: kept.id } : {});
+    if (!(await insertHistory([{ entry, result: run.result }]))) return null;
+    if (into) into.id = entry.id;
+    return entry;
   });
 }
 
@@ -155,7 +168,8 @@ function insertHistory(records) {
   const existing = library.get().history;
   const added = records.map(({ entry }) => entry);
   const hashes = new Set(added.map((entry) => entry.hash));
-  const history = [...added, ...existing.filter((entry) => !hashes.has(entry.hash))].sort(newest).slice(0, HISTORY_LIMIT);
+  const ids = new Set(added.map((entry) => entry.id));
+  const history = [...added, ...existing.filter((entry) => !hashes.has(entry.hash) && !ids.has(entry.id))].sort(newest).slice(0, HISTORY_LIMIT);
   const keep = new Set(history.map((entry) => entry.id));
   const changes = existing.filter((entry) => !keep.has(entry.id)).flatMap((entry) => removal('history', entry.id));
   for (const { entry, result } of records) if (keep.has(entry.id)) changes.push(...entryChanges('history', entry, result));

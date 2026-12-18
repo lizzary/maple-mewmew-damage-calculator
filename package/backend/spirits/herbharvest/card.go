@@ -5,7 +5,8 @@ import "maple/combat"
 type card struct{ grade int }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "cast" || sig.Slot != ctx.Slot() || sig.Action != combat.E {
+	// 19003501 的触发器 6 在 E 结算后才治疗并增益。
+	if sig.Kind != "action" || sig.Slot != ctx.Slot() || sig.Action != combat.E {
 		return
 	}
 	ctx.Heal(combat.Heal{Name: "药草大丰收", RecipientHPFraction: maxHPHealPercent[c.grade] / 100})

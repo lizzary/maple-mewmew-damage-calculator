@@ -5,7 +5,7 @@ import "maple/combat"
 type card struct{ grade int }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Damage <= 0 || sig.Element != "thunder" {
+	if sig.Kind != combat.BeforeHit || sig.Slot != ctx.Slot() || sig.Damage <= 0 || sig.Kibo || sig.True || sig.Element != "thunder" {
 		return
 	}
 	ctx.Buff(combat.Buff{

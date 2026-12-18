@@ -27,9 +27,12 @@ export function Replay() {
   const mobile = useIsMobile();
   const replay = run.replay;
 
+  // With automatic calculation on, a run that follows an added input cues the last input.
+  const cue = run.cue ?? null;
+  const runId = run.id;
   useEffect(() => {
-    if (replay) playback.load(replay.duration);
-  }, [replay]);
+    if (replay) playback.load(replay.duration, { cue, run: runId });
+  }, [replay, cue, runId]);
 
   useHotkeys({ ' ': playback.toggle }, Boolean(replay) && !mobile, { zone: 'replay' });
 

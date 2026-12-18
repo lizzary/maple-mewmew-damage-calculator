@@ -5,7 +5,9 @@ import "maple/combat"
 type card struct{ grade int }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "markConsume" || sig.Slot != ctx.Slot() || sig.Action != combat.Heavy || (sig.Element != "water" && sig.Element != "wood") {
+	// 19001201、19001205 检查重击的水/木引爆（899/599）命中后事件。
+	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Kibo || sig.Damage <= 0 || sig.Action != combat.Heavy ||
+		!sig.Overlimit || (sig.Element != "water" && sig.Element != "wood") {
 		return
 	}
 	ctx.Buff(combat.Buff{

@@ -180,7 +180,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 10000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "拔刀·胧影", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "拔刀·胧影", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "拔刀·胧影", Ratio: c.ratio("q", action)})
 			c.gainFire(ctx, 4)
 			ctx.AddMarks("dark", 2)
@@ -194,7 +194,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "流刀·化影", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "流刀·化影", DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "流刀·化影", Ratio: c.ratio("entry", action)})
 			fire := 2
 			if c.tuning >= 1 {

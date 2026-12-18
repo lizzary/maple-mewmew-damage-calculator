@@ -3,6 +3,7 @@ import { t } from '../../../i18n/index.js';
 import { actionTimes } from '../../../data/replay.js';
 import { clock } from '../../../data/format.js';
 import { playback, usePlayback } from '../../../bridge/playback.js';
+import { useTimeAxis } from '../../../bridge/session.js';
 import { hotkeyZone, useHotkeys, useIsMobile } from '../../../bridge/ui.js';
 import { IconButton } from '../../kit/Button.jsx';
 import { Segmented } from '../../kit/Segmented.jsx';
@@ -15,6 +16,7 @@ export function Transport({ replay }) {
   const playing = usePlayback((s) => s.playing);
   const speed = usePlayback((s) => s.speed);
   const mobile = useIsMobile();
+  const axis = useTimeAxis(replay);
   const marks = useMemo(() => actionTimes(replay), [replay]);
 
   const step = (direction) => {
@@ -38,8 +40,8 @@ export function Transport({ replay }) {
         </button>
         <IconButton icon="next" label={t('replay.next')} onClick={() => step(1)} />
       </div>
-      <Clock duration={replay.duration} />
-      <Scrubber replay={replay} />
+      <Clock axis={axis} />
+      <Scrubber replay={replay} axis={axis} />
       <Segmented
         size="sm"
         value={speed}
@@ -51,30 +53,31 @@ export function Transport({ replay }) {
   );
 }
 
-function Clock({ duration }) {
-  const time = usePlayback((s) => Math.floor(s.time / 10) * 10);
+/** The playhead's time on the timeline shown: on the dungeon timeline it holds still through a time stop. */
+function Clock({ axis }) {
+  const time = usePlayback((s) => Math.floor(axis.at(s.time) / 10) * 10);
   return (
     <span className={styles.clock}>
       <span className={styles.now}>{clock(time)}</span>
-      <span className={styles.of}>/ {clock(duration)}</span>
+      <span className={styles.of}>/ {clock(axis.duration)}</span>
     </span>
   );
 }
 
-// Cast ticks do not move with the playhead, so they render once per run.
-const Ticks = memo(function Ticks({ replay }) {
+// Cast ticks do not move with the playhead, so they render once per run and timeline.
+const Ticks = memo(function Ticks({ replay, axis }) {
   return replay.casts
     .filter((c) => c.input !== 'kibo')
-    .map((c) => <span key={c.id} className={styles.tick} style={{ left: `${(c.start / Math.max(1, replay.duration)) * 100}%`, background: `var(--slot-${c.position + 1})` }} />);
+    .map((c) => <span key={c.id} className={styles.tick} style={{ left: `${(axis.at(c.start) / Math.max(1, axis.duration)) * 100}%`, background: `var(--slot-${c.position + 1})` }} />);
 });
 
-function Scrubber({ replay }) {
+function Scrubber({ replay, axis }) {
   const track = useRef(null);
-  const fraction = usePlayback((s) => (s.duration > 0 ? s.time / s.duration : 0));
+  const fraction = usePlayback((s) => (axis.duration > 0 ? Math.min(1, axis.at(s.time) / axis.duration) : 0));
   const resume = useRef(false);
   const seekTo = (clientX) => {
     const rect = track.current.getBoundingClientRect();
-    playback.seek(((clientX - rect.left) / rect.width) * replay.duration);
+    playback.seek(axis.from(((clientX - rect.left) / rect.width) * axis.duration));
   };
   const release = (e) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -89,8 +92,8 @@ function Scrubber({ replay }) {
       tabIndex={0}
       aria-label={t('replay.timeline')}
       aria-valuemin={0}
-      aria-valuemax={replay.duration}
-      aria-valuenow={Math.round(fraction * replay.duration)}
+      aria-valuemax={axis.duration}
+      aria-valuenow={Math.round(fraction * axis.duration)}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         resume.current = playback.get().playing;
@@ -106,13 +109,13 @@ function Scrubber({ replay }) {
         if (delta) {
           e.preventDefault();
           e.stopPropagation();
-          playback.seek(playback.get().time + delta);
+          playback.seek(axis.from(axis.at(playback.get().time) + delta));
         }
       }}
     >
       <div className={styles.rail}>
         <div className={styles.progress} style={{ width: `${fraction * 100}%` }} />
-        <Ticks replay={replay} />
+        <Ticks replay={replay} axis={axis} />
       </div>
       <span className={styles.thumb} style={{ left: `${fraction * 100}%` }}>
         <Icon name="paw" size={14} />

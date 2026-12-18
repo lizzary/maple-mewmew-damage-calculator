@@ -3,26 +3,24 @@ package onslaught
 import "maple/combat"
 
 type card struct {
-	grade      int
-	totalMarks int
+	grade int
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	before := c.totalMarks
-	switch sig.Kind {
-	case "markGain":
-		c.totalMarks += sig.Count
-	case "markConsume":
-		c.totalMarks -= sig.Count
-	default:
-		return
+	if sig.Kind == "battleStart" {
+		c.check(ctx)
 	}
-	b := combat.Buff{Key: "onslaught.overlimit", Name: "猛攻对决·超限强度", Target: "self", Overlimit: overlimitPercent[c.grade] / 100}
-	switch {
-	case before < 3 && c.totalMarks >= 3:
-		ctx.Buff(b)
-	case before >= 3 && c.totalMarks < 3:
-		b.DurationMS = 8000
-		ctx.Buff(b)
+}
+
+// 19010701 首帧及每秒检查公式 110001，19010702 从最后一次达标起持续 8 秒。
+func (c *card) check(ctx combat.Context) {
+	total := 0
+	for _, element := range [...]string{"fire", "thunder", "ice", "dark", "wood", "earth", "wind", "water", "light"} {
+		total += ctx.Marks(element)
 	}
+	if total >= 3 {
+		ctx.Buff(combat.Buff{Key: "onslaught.overlimit", Name: "猛攻对决·超限强度", Target: "self",
+			Overlimit: overlimitPercent[c.grade] / 100, DurationMS: durationMS})
+	}
+	ctx.After(checkIntervalMS, c.check)
 }

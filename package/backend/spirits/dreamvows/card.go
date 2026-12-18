@@ -9,7 +9,8 @@ type card struct {
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Element != "dark" || sig.Damage <= 0 || ctx.Now() < c.nextTrigger {
+	// 19010001 要求暗伤标签 39，借用主控元素的连击真伤没有此标签。
+	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Kibo || sig.True || sig.Element != "dark" || sig.Damage <= 0 || ctx.Now() < c.nextTrigger {
 		return
 	}
 	now := ctx.Now()

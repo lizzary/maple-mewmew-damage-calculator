@@ -15,6 +15,8 @@ const (
 	qFrames      = 241 // 10100313
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(151)) // 10100313
+
 // 公测客户端 3217420 的基础成长面板和定弦 0 技能数据。技能表中 100 表示 100%。
 var levels = map[int]combat.Stats{
 	1:   {HP: 196, Attack: 43, Defense: 2, Overlimit: 7.98, CritRate: .05, CritDamage: 1.5},

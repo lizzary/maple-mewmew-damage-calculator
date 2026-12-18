@@ -15,7 +15,11 @@ type effect struct {
 }
 
 func (a *actor) Buff(b combat.Buff) {
-	e := a.putEffect(b, 0)
+	a.grantBuff(b, combat.EffectClock)
+}
+
+func (a *actor) grantBuff(b combat.Buff, clock combat.Clock) {
+	e := a.putEffect(b, 0, clock)
 	if e.grantsShield() {
 		for _, member := range a.actors {
 			if e.applies(member) {
@@ -39,7 +43,7 @@ func (a *actor) RemoveBuff(key string) {
 		return true
 	})
 }
-func (a *actor) putEffect(b combat.Buff, lingerSlot int) *effect {
+func (a *actor) putEffect(b combat.Buff, lingerSlot int, clock combat.Clock) *effect {
 	s := a.simulation
 	for i, e := range s.buffs {
 		if e.Key == b.Key && (e.source == a || b.Unique && e.Unique) && e.lingerSlot == lingerSlot && e.TargetSlot == b.TargetSlot {
@@ -56,7 +60,7 @@ func (a *actor) putEffect(b combat.Buff, lingerSlot int) *effect {
 	s.buffs = append(s.buffs, e)
 	e.emit("buffStart")
 	if b.DurationMS > 0 {
-		s.schedule(b.DurationMS, 0, func() {
+		s.schedule(clock, b.DurationMS, expiry, func() {
 			i := slices.Index(s.buffs, e)
 			if i < 0 {
 				return
@@ -80,7 +84,7 @@ func (e *effect) linger(slot int) {
 	b := e.Buff
 	b.DurationMS = b.LingerMS
 	b.LingerMS = 0
-	e.source.putEffect(b, slot)
+	e.source.putEffect(b, slot, combat.EffectClock)
 }
 func (s *simulation) leaveField(outgoing *actor) {
 	for _, e := range slices.Clone(s.buffs) {
@@ -113,7 +117,7 @@ func (s *simulation) hasTargetCondition(cond combat.TargetCondition) bool {
 	if cond == combat.BrokenTarget {
 		return s.result.Target.Broken
 	}
-	if cond == combat.DOTTarget && s.now < s.dotUntil {
+	if cond == combat.DOTTarget && s.TimeMS(combat.EffectClock) < s.dotUntil {
 		return true
 	}
 	for _, e := range s.buffs {

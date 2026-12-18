@@ -5,6 +5,8 @@ import (
 	"maple/spirits/public"
 )
 
+const triggerIntervalMS = 100 // 19002201.triggerInv
+
 // Soul essence 10149, skill 1900220 (stars 1–5, in percent).
 var overlimitPercent = []float64{7, 8.75, 10.5, 12.25, 14}
 

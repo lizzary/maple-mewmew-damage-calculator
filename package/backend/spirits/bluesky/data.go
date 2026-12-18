@@ -5,6 +5,8 @@ import (
 	"maple/spirits/public"
 )
 
+const stackIntervalMS = 100 // 19001907.triggerInv
+
 // Soul essence 10076, skill 1900190 (stars 1–5, in percent).
 var (
 	breakEfficiencyPercentPerStack = []float64{10, 12.5, 15, 17.5, 20}

@@ -1,5 +1,7 @@
 package timeline
 
+import "maple/combat"
+
 // Ordinary combat, template_value attributes 110 and 226. All current
 // characters share these rates. The backline rate is not exactly half.
 const (
@@ -34,6 +36,10 @@ func (a *actor) energyRates() energyRates {
 
 // One battle clock for the whole party. Switching neither restarts the
 // 100 ms period nor grants a free tick.
+func (s *simulation) scheduleEnergyTick() {
+	s.schedule(combat.BattleClock, energyTickMS, tick, s.regenerateEnergy)
+}
+
 func (s *simulation) regenerateEnergy() {
 	for _, a := range s.actors {
 		if a.energy >= maxEnergy {
@@ -45,7 +51,7 @@ func (s *simulation) regenerateEnergy() {
 		}
 		a.RestoreFixedEnergy(rate * (energyTickMS / 1000.0) * (1 + a.energyRates().auto))
 	}
-	s.schedule(energyTickMS, 1, s.regenerateEnergy)
+	s.scheduleEnergyTick()
 }
 
 // Only a hit by the current lead shares recoverSP. Each teammate receives

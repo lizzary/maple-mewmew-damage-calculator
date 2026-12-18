@@ -1,6 +1,7 @@
 import { t } from '../../../i18n/index.js';
 import { elementLabel, modifierLabel, sourceKindLabel, targetLabel, actionLabel } from '../../../data/labels.js';
 import { number, signedPercent, trim, seconds } from '../../../data/format.js';
+import { effectLeft } from '../../../data/replay.js';
 import { Tooltip } from '../../kit/Tooltip.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { useCoarseTime } from './useReplayTime.js';
@@ -23,7 +24,8 @@ export function EffectDetails({ effect, replay, now }) {
   const owner = replay.memberAt[effect.position];
   const recipient = effect.targetPosition != null ? replay.memberAt[effect.targetPosition] : null;
   const sourceName = effect.source.kind === 'reaction' ? `${elementLabel(effect.source.element)}${t('replay.marks')}` : effect.source.name;
-  const remaining = effect.expectedEnd != null && now != null ? effect.expectedEnd - now : null;
+  // Effects count down on the dungeon timer: what is left holds still through a time stop.
+  const remaining = now != null ? effectLeft(replay, effect, now) : null;
   return (
     <div className={styles.details}>
       <div className={styles.detailsHead}>
@@ -68,7 +70,8 @@ export function EffectDetails({ effect, replay, now }) {
 
 export function EffectChip({ effect, replay, compact = false }) {
   const now = useCoarseTime(100);
-  const remaining = effect.expectedEnd != null ? Math.max(0, effect.expectedEnd - now) : null;
+  const left = effectLeft(replay, effect, now);
+  const remaining = left != null ? Math.max(0, left) : null;
   const fraction = remaining != null && effect.duration > 0 ? remaining / effect.duration : 1;
   const owner = replay.memberAt[effect.position];
   return (

@@ -15,6 +15,7 @@ import {
   useCanPaste,
   useCanUndo,
   useCanRedo,
+  useTimeAxis,
   sequenceActions,
   prefActions,
   compute,
@@ -87,6 +88,7 @@ export function Composer({ onComputed }) {
 
   const filled = filledPositions(team);
   const model = composer.model;
+  const axis = useTimeAxis(model);
   const ready = composer.status === 'ready';
   const active = model?.cursor?.active ?? filled[0] ?? null;
   const empty = filled.length === 0;
@@ -229,8 +231,8 @@ export function Composer({ onComputed }) {
       from = Math.min(from, step.start);
       to = Math.max(to, step.end);
     }
-    return to - from;
-  }, [range?.start, range?.end, model, sequence.items]);
+    return axis.at(to) - axis.at(from);
+  }, [range?.start, range?.end, model, axis, sequence.items]);
 
   const closeMenu = useCallback(() => setMenu(null), []);
   const keysOf = (combo) => (mobile ? null : combo);
@@ -263,7 +265,7 @@ export function Composer({ onComputed }) {
               <>
                 {model && sequence.items.length > 0 && (
                   <span className={styles.summary}>
-                    <span className={styles.total}>{formatSeconds(model.duration)}</span>
+                    <span className={styles.total}>{formatSeconds(axis.duration)}</span>
                     <span className={`${styles.count} ${full ? styles.countFull : ''}`} title={full ? t('composer.full', { n: MAX_ACTIONS }) : undefined}>
                       {t('composer.count', { n: sequence.items.length, max: MAX_ACTIONS })}
                     </span>

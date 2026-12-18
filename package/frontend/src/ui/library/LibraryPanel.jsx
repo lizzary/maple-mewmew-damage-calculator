@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { t } from '../../i18n/index.js';
 import { dayAndTime, dayLabel, number, seconds, startOfDay, timeOfDay } from '../../data/format.js';
-import { useCatalogModel, useRun } from '../../bridge/session.js';
-import { useLibrary, useLibraryPanel, hideLibrary, setLibraryTab, libraryActions, NAME_LIMIT } from '../../bridge/library.js';
+import { useCatalogModel, useRun, useTimeAxisKind } from '../../bridge/session.js';
+import { useLibrary, useLibraryPanel, hideLibrary, setLibraryTab, libraryActions, summaryDuration, NAME_LIMIT } from '../../bridge/library.js';
 import { playback } from '../../bridge/playback.js';
 import { navigate, useRoute } from '../../bridge/router.js';
 import { revealReplay, useIsMobile } from '../../bridge/ui.js';
@@ -195,8 +195,9 @@ function Empty({ kind }) {
 function EntryCard({ entry, kind, catalog, compact, current, favorite, busy, onRestore, onRemove, onToggleFavorite, onRename }) {
   const [editing, setEditing] = useState(false);
   const { summary } = entry;
+  const axis = useTimeAxisKind();
   const title = kind === 'favorites' ? entry.name : teamName(entry, catalog);
-  const meta = [kind === 'favorites' ? dayAndTime(entry.savedAt) : timeOfDay(entry.savedAt), t('library.actions', { n: summary.actions }), seconds(summary.duration)];
+  const meta = [kind === 'favorites' ? dayAndTime(entry.savedAt) : timeOfDay(entry.savedAt), t('library.actions', { n: summary.actions }), seconds(summaryDuration(summary, axis))];
   const team = (
     <span className={styles.team}>
       {summary.members.map((m) => {

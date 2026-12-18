@@ -7,6 +7,9 @@ const clock = createStore({ time: 0, playing: false, speed: 1, duration: 0, scru
 let frame = 0;
 let last = 0;
 let armed = false;
+// The run whose cue was last followed: a run moves the playhead once, not each time its
+// replay is shown again (phones open it anew from the tab bar).
+let cued = null;
 
 function tick(now) {
   const s = clock.get();
@@ -63,13 +66,20 @@ export const playback = {
   disarm() {
     armed = false;
   },
-  /** Load a new run: keep the position when it still fits, or play if armed. */
-  load(duration) {
+  /**
+   * Load a new run: play it from the start if armed. Otherwise keep the position when it
+   * still fits, unless the run (`run`, its id) gives a `cue` and the playhead was paused:
+   * then go there, the first time this run is loaded.
+   */
+  load(duration, { cue = null, run = null } = {}) {
+    const was = clock.get();
     playback.pause();
-    const s = clock.get();
     const autoplay = armed;
     armed = false;
-    clock.set({ ...s, duration, time: autoplay ? 0 : Math.min(s.time, duration) });
+    const follow = cue != null && run !== cued && !was.playing && !was.scrubbing;
+    if (cue != null) cued = run;
+    const time = autoplay ? 0 : follow ? cue : was.time;
+    clock.set({ ...clock.get(), duration, time: Math.max(0, Math.min(time, duration)) });
     if (autoplay) playback.play();
   },
 };

@@ -7,7 +7,9 @@ type card struct {
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "markConsume" || sig.Slot != ctx.Slot() || (sig.Element != "thunder" && sig.Element != "dark") {
+	// 19010401/3/4/6 监听事件 2，检查雷/暗引爆（299/499）及其所属动作。
+	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Kibo || sig.Damage <= 0 || !sig.Overlimit ||
+		(sig.Element != "thunder" && sig.Element != "dark") {
 		return
 	}
 	switch sig.Action {

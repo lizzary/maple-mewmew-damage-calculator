@@ -19,6 +19,8 @@ const (
 	qFrames            = 180 // 19900113
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(102)) // 19900113
+
 const (
 	effectDuration = 24000
 	lightStages    = 5

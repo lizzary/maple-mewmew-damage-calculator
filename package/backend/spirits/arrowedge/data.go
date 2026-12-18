@@ -5,6 +5,8 @@ import (
 	"maple/spirits/public"
 )
 
+const triggerIntervalMS = 100 // 19011309.triggerInv
+
 // Soul essence 10221, skill 1901130 (stars 1–5, in percent).
 var damagePercent = []float64{16, 20, 24, 28, 32}
 

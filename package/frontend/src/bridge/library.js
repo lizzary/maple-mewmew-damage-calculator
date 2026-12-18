@@ -4,7 +4,7 @@ import { library } from '../data/library.js';
 import { createStore } from '../data/store.js';
 
 export { libraryActions } from '../data/session.js';
-export { HISTORY_LIMIT, NAME_LIMIT, defaultName } from '../data/library.js';
+export { HISTORY_LIMIT, NAME_LIMIT, defaultName, summaryDuration } from '../data/library.js';
 
 export const useLibrary = () => useSyncExternalStore(library.subscribe, library.get);
 

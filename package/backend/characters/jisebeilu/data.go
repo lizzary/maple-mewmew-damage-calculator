@@ -15,8 +15,10 @@ const (
 	heavy3Frames = 97 + 74
 	eFrames      = 86  // 11200112
 	qFrames      = 262 // 11200113
-	entryFrames  = 119 // 11200121
+	entryFrames  = 119 // 11200121，两条入场轨均无时停。
 )
+
+var qTimeStop = combat.StopMS(combat.FramesMS(173)) // 11200113
 
 // 公测客户端 3217420 的基础成长面板和定弦 0 技能数据。技能表中 100 表示 100%。
 var levels = map[int]combat.Stats{

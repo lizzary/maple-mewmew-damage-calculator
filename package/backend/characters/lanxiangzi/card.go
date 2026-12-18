@@ -139,7 +139,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		}}, nil
 	case combat.Q:
 		// 无棺时召唤第二型，触发召唤伤害；已有木棺时只升级。
-		return combat.Plan{Name: "深窟幽兰", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "深窟幽兰", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "深窟幽兰", Element: "dark", Ratio: c.ratio("q", a)})
 			ctx.ApplyResource("q")

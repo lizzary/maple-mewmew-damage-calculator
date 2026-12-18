@@ -32,6 +32,8 @@ const (
 	qFrames         = 216 // 10700213，17198276618300001。
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(101)) // 10700213
+
 var skills = map[string][]float64{
 	"light":  progression.Percentages(355),
 	"heavy":  progression.Percentages(105),

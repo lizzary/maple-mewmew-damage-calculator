@@ -111,7 +111,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			combat.SetRemainingSkillCooldown(ctx, max(0, c.recharge[0]-ctx.Now()))
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "绽华章之舞", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "绽华章之舞", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage, c.follow = 0, ""
 			ctx.Hit(combat.Hit{Name: "绽华章之舞", Ratio: c.ratio("q", action)})
 			for _, el := range []string{"thunder", "wind"} {
@@ -130,7 +130,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "凝飓风之旋", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "凝飓风之旋", DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage, c.follow = 0, combat.Entry
 			ctx.Hit(combat.Hit{Name: "凝飓风之旋", Ratio: c.ratio("entry", action)})
 			ctx.SetCooldown("entry", 24000)

@@ -108,7 +108,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			}
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "沐星雨", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "沐星雨", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = 0, false
 			// 1 级由六次 40% 和一次 150% 构成，正文为七段合计倍率。
 			ratio := c.ratio("q", a)

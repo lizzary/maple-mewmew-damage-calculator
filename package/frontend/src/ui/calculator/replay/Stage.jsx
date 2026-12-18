@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../i18n/index.js';
 import { MARK_ELEMENTS } from '../../../data/catalog.js';
-import { breakAt, stateAt } from '../../../data/replay.js';
+import { breakAt, breakProgress, stateAt } from '../../../data/replay.js';
 import { compact, number } from '../../../data/format.js';
 import { elementLabel } from '../../../data/labels.js';
 import { playback, usePlayback } from '../../../bridge/playback.js';
@@ -80,19 +80,16 @@ function Toughness({ replay, state }) {
   const stretch = usePlayback((s) => breakAt(replay, s.time));
   const title = `${t('target.toughness')} ${number(state.toughness)}`;
   const pursuit = state.pursuit > 0 ? ` · ${t('replay.pursuit', { n: state.pursuit })}` : '';
-  if (stretch) return <BreakMeter stretch={stretch} pursuit={pursuit} title={title} />;
+  if (stretch) return <BreakMeter replay={replay} stretch={stretch} pursuit={pursuit} title={title} />;
   if (state.broken) return <ToughRow tone="broken" fill={1} tag={`${t('replay.broken')}${pursuit}`} title={title} />;
   return <ToughRow fill={target.toughnessMode === 'finite' ? state.toughness / target.maxToughness : 1} title={title} />;
 }
 
-/** A timed break at the playhead, read every tenth of a second. */
-function BreakMeter({ stretch, pursuit, title }) {
-  const now = Math.max(stretch.start, useCoarseTime(100));
-  if (now >= stretch.end) {
-    return <ToughRow tone="rising" fill={(now - stretch.end) / Math.max(1, stretch.recovered - stretch.end)} tag={t('replay.rising')} title={title} />;
-  }
-  const left = Math.max(0, stretch.end - now);
-  return <ToughRow tone="broken" fill={left / Math.max(1, stretch.end - stretch.start)} tag={`${t('replay.brokenLeft', { s: (left / 1000).toFixed(1) })}${pursuit}`} title={title} />;
+/** A timed break at the playhead, read every tenth of a second. Its timer holds still through a time stop. */
+function BreakMeter({ replay, stretch, pursuit, title }) {
+  const progress = breakProgress(replay, stretch, useCoarseTime(100));
+  if (progress.phase === 'rising') return <ToughRow tone="rising" fill={progress.fill} tag={t('replay.rising')} title={title} />;
+  return <ToughRow tone="broken" fill={progress.fill} tag={`${t('replay.brokenLeft', { s: (progress.left / 1000).toFixed(1) })}${pursuit}`} title={title} />;
 }
 
 function ToughRow({ fill, tone, tag, title }) {

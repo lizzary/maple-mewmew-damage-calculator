@@ -74,7 +74,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "治疗时间到", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Healing: true, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "治疗时间到", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Healing: true, Apply: func(ctx combat.Context) {
 			c.stage, c.fromSkill = 0, false
 			ctx.Hit(combat.Hit{Name: "治疗时间到", Ratio: c.ratio("q", action)})
 			ctx.ApplyResource("q")

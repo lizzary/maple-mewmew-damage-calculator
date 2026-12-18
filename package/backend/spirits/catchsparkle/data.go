@@ -5,6 +5,11 @@ import (
 	"maple/spirits/public"
 )
 
+const (
+	hitIntervalMS = 10   // 19011203.triggerInv
+	recoveryMS    = 2000 // 19011204.functionParams[0]
+)
+
 // Soul essence 10220, skill 1901120 (stars 1–5, in percent).
 var attackPercent = []float64{16, 20, 24, 28, 32}
 

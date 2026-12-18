@@ -97,7 +97,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "弯角的意志", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "弯角的意志", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			c.grantShield(ctx, "katalu.will", "弯角的意志·护盾", c.ratio("willShield", action))
 			ctx.Hit(combat.Hit{Name: "弯角的意志", Flat: ctx.Defense() * c.ratio("q", action)})

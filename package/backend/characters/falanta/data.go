@@ -24,6 +24,11 @@ const (
 	entryFrames = 136 // 11100121，133 帧过早，136 帧接追击。
 )
 
+var (
+	qTimeStop     = combat.StopMS(combat.FramesMS(146)) // 11100113
+	entryTimeStop = combat.StopMS(combat.FramesMS(59))  // 11100121
+)
+
 // 公测 3217420：hero-loadout 的基础面板，角色 111001 的各级技能与命中资源表。
 var levels = map[int]combat.Stats{
 	1:   {HP: 256, Attack: 54, Defense: 3, Overlimit: 5.82, CritRate: 0.05, CritDamage: 1.5},

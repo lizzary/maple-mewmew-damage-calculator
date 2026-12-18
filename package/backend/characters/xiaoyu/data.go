@@ -21,6 +21,11 @@ const (
 	entryFrames         = 95  // 10101021
 )
 
+var (
+	qTimeStop     = combat.StopMS(combat.FramesMS(134)) // 10101013
+	entryTimeStop = combat.StopMS(combat.FramesMS(60))  // 10101021
+)
+
 // 国服 3217420 的逐击倍率按技能等级成长，保留未取整的总和。
 var skills = map[string][]float64{
 	"light":         progression.Percentages(358),

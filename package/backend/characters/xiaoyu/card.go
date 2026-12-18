@@ -126,7 +126,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			}
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "世间缘", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "世间缘", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			// 官方修复说明第 7 条：星决立即结缘，两枚风印仍在引爆后授予。
 			// 101010207 与四弦 101010221 均在第 1 帧，早于星决命中。
 			c.bond(ctx)
@@ -145,7 +145,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "驭仙风", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "驭仙风", DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			c.resetChain()
 			// 17415896404840000 第 1 帧挂 207、215，后者注入满层和风印，第 55 帧发射。
 			if c.tuning >= 2 {

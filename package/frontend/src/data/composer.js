@@ -2,6 +2,7 @@
 import { t } from '../i18n/index.js';
 import { ACTIONS } from './sequence.js';
 import { trim } from './format.js';
+import { readTiming, timeAxes } from './timeAxis.js';
 
 /**
  * A backend reason with its countdown in seconds: "闪亮旋风冷却还剩 22000 ms" and
@@ -89,9 +90,11 @@ export function composerModel(probe, request, sequence) {
     else options[option.action] = entry;
   });
 
+  // Step times are global; `axes` places them on either timeline (see timeAxis.js).
+  const timing = readTiming(probe);
   return {
     steps,
-    duration: probe?.durationMs ?? 0,
+    axes: timeAxes(timing),
     failed: failedIndex != null ? { index: failedIndex, reason: steps[failedIndex].reason } : null,
     invalid: invalid.map((x) => x.index),
     cursor,

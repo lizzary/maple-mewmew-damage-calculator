@@ -86,7 +86,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", skillCooldown)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "绝境高墙", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "绝境高墙", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "绝境高墙", Ratio: c.ratio(action)})
 			ctx.AddMarks("wind", 3)

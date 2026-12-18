@@ -15,6 +15,14 @@ const (
 	entryFrames      = 141 // 10400121
 )
 
+// 10400113 主轨有两段时停，中间 51 帧正常走表。
+var qTimeStop = combat.TimeStop{
+	{0, combat.FramesMS(95)},
+	{combat.FramesMS(146), combat.FramesMS(203)},
+}
+
+var entryTimeStop = combat.StopMS(combat.FramesMS(60)) // 10400121
+
 // 公测 3217420，template_hero.type=1 的各档基值乘 template_value[104001]。
 // 生命、攻击、防御按角色详情口径向下取整，超限强度保留小数。满好感单独装配。
 var levels = map[int]combat.Stats{

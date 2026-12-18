@@ -9,6 +9,7 @@ const (
 	maxStacks           = 3
 	stackDurationMS     = 4000
 	overlimitDurationMS = 8000
+	strengthIntervalMS  = 10 // 19005700.triggerInv
 )
 
 // Soul essence 10122, skill 1900570 (stars 1–5, in percent).

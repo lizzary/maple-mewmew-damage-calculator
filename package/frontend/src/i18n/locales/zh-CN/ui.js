@@ -367,6 +367,16 @@ export default {
     stage: '战斗画面',
     status: '角色状态',
     timeline: '时间轴',
+    axis: {
+      dungeon: '副本',
+      global: '全局',
+    },
+    axisHint: {
+      dungeon: '副本计时：时停期间不计时',
+      global: '实际经过的时间',
+    },
+    timeStop: '时停',
+    timeStopFor: '时停 {s}',
     log: '事件记录',
     breakdown: '伤害构成',
     lanes: '动作',

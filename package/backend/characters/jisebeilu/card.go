@@ -151,7 +151,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.SetCooldown("e", 16000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "女仆的逐客令", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "女仆的逐客令", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 3
 			c.breakDeadline = ctx.Now() + 12000
 			ctx.Hit(combat.Hit{Name: "女仆的逐客令", Ratio: c.ratio("q", a)})

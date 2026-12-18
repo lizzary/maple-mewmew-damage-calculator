@@ -18,6 +18,11 @@ const (
 	entryFrames = 106 // 10700121
 )
 
+var (
+	qTimeStop     = combat.StopMS(combat.FramesMS(132)) // 10700113
+	entryTimeStop = combat.StopMS(combat.FramesMS(60))  // 10700121
+)
+
 // 一级原生单箭 15/15/22%，三段按 1/2/3 箭闭合总倍率 111%。
 var lightArrows = [...]int{1, 2, 3}
 var lightPortions = [...]float64{15, 30, 66}

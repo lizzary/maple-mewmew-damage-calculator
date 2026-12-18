@@ -1,5 +1,6 @@
 import { t } from '../../../i18n/index.js';
 import { number, percent, seconds } from '../../../data/format.js';
+import { useTimeAxis } from '../../../bridge/session.js';
 import { NumberText } from '../../kit/NumberText.jsx';
 import { Popover } from '../../kit/Popover.jsx';
 import { Tooltip } from '../../kit/Tooltip.jsx';
@@ -9,6 +10,7 @@ import styles from './Summary.module.css';
 
 export function Summary({ replay }) {
   const members = replay.members;
+  const axis = useTimeAxis(replay);
   return (
     <div className={styles.summary}>
       <div className={styles.hero}>
@@ -24,7 +26,7 @@ export function Summary({ replay }) {
         </div>
         <div>
           <dt>{t('replay.duration')}</dt>
-          <dd>{seconds(replay.duration, 2)}</dd>
+          <dd>{seconds(axis.duration, 2)}</dd>
         </div>
       </dl>
       <div className={styles.share}>

@@ -32,24 +32,51 @@ type TeamError struct {
 func (e *TeamError) Error() string { return fmt.Sprintf("队伍位置 %d: %v", e.Slot, e.Err) }
 func (e *TeamError) Unwrap() error { return e.Err }
 
+// Timing preserves the global axis and supplies a projection for any point
+// a client may need between recorded events.
+type Timing struct {
+	DurationMS        int       `json:"durationMs"`
+	DungeonDurationMS int       `json:"dungeonDurationMs"`
+	TimeStops         TimeStops `json:"timeStops"`
+}
+
+func (s *simulation) timing() Timing {
+	stops := s.timers[combat.DungeonClock].stops
+	if stops == nil {
+		stops = TimeStops{}
+	}
+	return Timing{DurationMS: s.now, DungeonDurationMS: stops.At(s.now), TimeStops: stops}
+}
+
+// Span projects both endpoints independently, including zero-length casts.
+type Span struct {
+	StartMS        int `json:"startMs"`
+	EndMS          int `json:"endMs"`
+	DungeonStartMS int `json:"dungeonStartMs"`
+	DungeonEndMS   int `json:"dungeonEndMs"`
+}
+
+func (s *simulation) span(start int) Span {
+	stops := s.timers[combat.DungeonClock].stops
+	return Span{StartMS: start, EndMS: s.now, DungeonStartMS: stops.At(start), DungeonEndMS: stops.At(s.now)}
+}
+
 // Step is the time span of one input. Active is the lead after the input.
 type Step struct {
-	Action  combat.Action `json:"action"`
-	Slot    int           `json:"slot,omitempty"`
-	Active  int           `json:"active"`
-	StartMS int           `json:"startMs"`
-	EndMS   int           `json:"endMs"`
+	Action combat.Action `json:"action"`
+	Slot   int           `json:"slot,omitempty"`
+	Active int           `json:"active"`
+	Span
 }
 
 // Cast is one named action or kibo skill, including entry and exit skills a switch triggers.
 type Cast struct {
-	Step    int           `json:"step"`
-	Slot    int           `json:"slot"`
-	Input   combat.Action `json:"input"`
-	Action  combat.Action `json:"action"`
-	Name    string        `json:"name"`
-	StartMS int           `json:"startMs"`
-	EndMS   int           `json:"endMs"`
+	Step   int           `json:"step"`
+	Slot   int           `json:"slot"`
+	Input  combat.Action `json:"input"`
+	Action combat.Action `json:"action"`
+	Name   string        `json:"name"`
+	Span
 }
 
 // EffectRecord is one buff instance. EndMS stays nil while it outlives the run.
@@ -65,6 +92,8 @@ type EffectRecord struct {
 	Linger                bool                   `json:"linger,omitempty"`
 	StartMS               int                    `json:"startMs"`
 	EndMS                 *int                   `json:"endMs"`
+	DungeonStartMS        int                    `json:"dungeonStartMs"`
+	DungeonEndMS          *int                   `json:"dungeonEndMs"`
 	End                   string                 `json:"end,omitempty"` // expire, remove or replace
 	DurationMS            int                    `json:"durationMs,omitempty"`
 	Element               string                 `json:"element,omitempty"`
@@ -79,21 +108,37 @@ type EffectRecord struct {
 
 // Frame is the observable state after everything scheduled at TimeMS resolved.
 type Frame struct {
-	TimeMS    int            `json:"timeMs"`
-	Active    int            `json:"active"`
-	HP        float64        `json:"hp"`
-	Toughness float64        `json:"toughness"`
-	Broken    bool           `json:"broken"`
-	Pursuit   int            `json:"pursuit,omitempty"`
-	Marks     map[string]int `json:"marks"`
-	Enemy     []int          `json:"enemy"` // effect ids on the target
-	Team      []MemberFrame  `json:"team"`
+	TimeMS        int            `json:"timeMs"`
+	DungeonTimeMS int            `json:"dungeonTimeMs"`
+	Active        int            `json:"active"`
+	HP            float64        `json:"hp"`
+	Toughness     float64        `json:"toughness"`
+	Broken        bool           `json:"broken"`
+	Pursuit       int            `json:"pursuit,omitempty"`
+	Marks         map[string]int `json:"marks"`
+	Enemy         []int          `json:"enemy"` // effect ids on the target
+	Team          []MemberFrame  `json:"team"`
 }
 
-// Cooldown holds absolute times so a client can derive the remaining time at any moment.
-type Cooldown struct {
-	FromMS  int `json:"fromMs"`
-	UntilMS int `json:"untilMs"`
+// Project after global-frame deduplication. Several different global frames
+// can legitimately share a single dungeon timestamp.
+func (r *Result) projectReplay() {
+	for i := range r.Events {
+		e := &r.Events[i]
+		e.DungeonTimeMS = r.TimeStops.At(e.TimeMS)
+	}
+	for i := range r.Frames {
+		f := &r.Frames[i]
+		f.DungeonTimeMS = r.TimeStops.At(f.TimeMS)
+	}
+	for i := range r.Effects {
+		e := &r.Effects[i]
+		e.DungeonStartMS = r.TimeStops.At(e.StartMS)
+		if e.EndMS != nil {
+			end := r.TimeStops.At(*e.EndMS)
+			e.DungeonEndMS = &end
+		}
+	}
 }
 
 type MemberFrame struct {
@@ -217,15 +262,10 @@ func (s *simulation) capture() {
 		}
 	}
 	for _, a := range s.actors {
-		m := MemberFrame{Energy: a.energy, Damage: a.damage, Cooldowns: map[string]Cooldown{}, Panel: a.panel(), Effects: []int{}}
+		m := MemberFrame{Energy: a.energy, Damage: a.damage, Cooldowns: a.cooldownWindows(), Panel: a.panel(), Effects: []int{}}
 		if a.build.Kibo != nil {
 			p := a.kiboPanel()
 			m.Kibo = &p
-		}
-		for key, until := range a.cooldowns {
-			if until > s.now {
-				m.Cooldowns[key] = Cooldown{a.cooldownFrom[key], until}
-			}
 		}
 		for _, e := range s.buffs {
 			if e.Target != "enemy" && e.applies(a) {
@@ -255,5 +295,5 @@ func (s *simulation) capture() {
 
 // cast records one named action so clients can draw its span on the owner's lane.
 func (a *actor) cast(input, actual combat.Action, name string, start int) {
-	a.result.Casts = append(a.result.Casts, Cast{Step: a.stepIndex, Slot: a.slot, Input: input, Action: actual, Name: name, StartMS: start, EndMS: a.now})
+	a.result.Casts = append(a.result.Casts, Cast{Step: a.stepIndex, Slot: a.slot, Input: input, Action: actual, Name: name, Span: a.span(start)})
 }

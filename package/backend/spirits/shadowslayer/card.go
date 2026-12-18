@@ -8,10 +8,10 @@ type card struct {
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Damage <= 0 || sig.Kibo || sig.True || sig.Overlimit {
+	if sig.Kind != combat.BeforeHit || sig.Slot != ctx.Slot() || sig.Damage <= 0 || sig.Kibo || sig.True || sig.Overlimit {
 		return
 	}
-	// 19006801、19010203、19010206 分别计时。命中时检查暗印，不消耗印记。
+	// 19006801、19010203、19010206 分别计时。事件 1 在本击结算前检查暗印，不消耗印记。
 	var gain int
 	switch sig.Action {
 	case combat.Heavy:

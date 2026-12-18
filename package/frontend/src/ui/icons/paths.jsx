@@ -358,6 +358,15 @@ export const ICONS = {
       <path d="M12 7.6V12l2.8 1.8" />
     </>
   ),
+  // A stopwatch held on pause: a time stop, when the dungeon timer stands still.
+  timeStop: (
+    <>
+      <circle {...soft} cx="12" cy="13.4" r="7.2" />
+      <circle cx="12" cy="13.4" r="7.2" />
+      <path d="M12 6.2V3.9M9.9 3.6h4.2M17.6 7.5l1.2-1.2" />
+      <path d="M10.3 11.2v4.4M13.7 11.2v4.4" />
+    </>
+  ),
   target: (
     <>
       <circle cx="12" cy="12" r="8.3" />

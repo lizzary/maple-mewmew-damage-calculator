@@ -5,6 +5,11 @@ import (
 	"maple/spirits/public"
 )
 
+const (
+	checkIntervalMS = 1000 // 19010701.triggerParam2
+	durationMS      = 8000 // 19010702.time
+)
+
 // Soul essence 10239, skill 1901070 (stars 1–5, in percent).
 var overlimitPercent = []float64{15, 18.75, 22.5, 26.25, 30}
 

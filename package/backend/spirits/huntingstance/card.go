@@ -5,7 +5,9 @@ import "maple/combat"
 type card struct{ grade int }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Damage <= 0 || !sig.Overlimit || (sig.Element != "fire" && sig.Element != "wind") {
+	// 19005500 限定引爆标签 196、796，火持续伤害 195 不刷新。
+	if sig.Kind != combat.BeforeHit || sig.Slot != ctx.Slot() || sig.Kibo || sig.Damage <= 0 ||
+		!sig.Overlimit || sig.SecondaryOverlimit || (sig.Element != "fire" && sig.Element != "wind") {
 		return
 	}
 	ctx.Buff(combat.Buff{

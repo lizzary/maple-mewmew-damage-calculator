@@ -3,6 +3,7 @@ import { t } from '../../../i18n/index.js';
 import { elementLabel } from '../../../data/labels.js';
 import { clock, number } from '../../../data/format.js';
 import { playback, usePlayback } from '../../../bridge/playback.js';
+import { useTimeAxis } from '../../../bridge/session.js';
 import { Segmented, Switch } from '../../kit/Segmented.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Icon } from '../../icons/Icon.jsx';
@@ -56,6 +57,7 @@ export function EventLog({ replay }) {
 }
 
 function LogList({ rows, replay, follow }) {
+  const axis = useTimeAxis(replay);
   const [scroll, setScroll] = useState(0);
   const [viewport, setViewport] = useState(360);
   const box = useRef(null);
@@ -106,14 +108,14 @@ function LogList({ rows, replay, follow }) {
       <div style={{ height: rows.length * ROW_H, position: 'relative' }}>
         {rows.slice(first, last).map((row, i) => {
           const index = first + i;
-          return <LogRow key={row.id} row={row} replay={replay} top={index * ROW_H} current={index === current} past={index <= current} onPick={pick} />;
+          return <LogRow key={row.id} row={row} replay={replay} axis={axis} top={index * ROW_H} current={index === current} past={index <= current} onPick={pick} />;
         })}
       </div>
     </div>
   );
 }
 
-function LogRow({ row, replay, top, current, past, onPick }) {
+function LogRow({ row, replay, axis, top, current, past, onPick }) {
   const member = row.position != null ? replay.memberAt[row.position] : null;
   return (
     <button
@@ -123,7 +125,7 @@ function LogRow({ row, replay, top, current, past, onPick }) {
       style={{ top, '--slot': member ? `var(--slot-${member.position + 1})` : 'var(--ink-4)' }}
       onClick={() => onPick(row)}
     >
-      <span className={styles.time}>{clock(row.time)}</span>
+      <span className={styles.time}>{clock(axis.at(row.time))}</span>
       <span className={styles.who}>
         <span className={styles.dot} />
         <span className={styles.whoName}>{member?.name ?? ''}</span>

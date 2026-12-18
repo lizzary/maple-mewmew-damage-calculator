@@ -6,12 +6,15 @@ type card struct {
 	grade   int
 	stacks  int
 	expires int
+	readyAt int
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Damage <= 0 || sig.Overlimit || sig.Action != combat.Light {
+	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Damage <= 0 || sig.Overlimit || sig.True || sig.Kibo ||
+		sig.Action != combat.Light || ctx.Now() < c.readyAt {
 		return
 	}
+	c.readyAt = ctx.Now() + triggerIntervalMS
 	if ctx.Now() >= c.expires {
 		c.stacks = 0
 	}

@@ -95,7 +95,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 16000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "呼拉拉猛锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "呼拉拉猛锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.stage, c.chargedFollowup = 0, true
 			ctx.Hit(combat.Hit{Name: "呼拉拉猛锤", Ratio: c.ratio("q", action)})
 			// 17198304347810001 第 94 帧：239 检查地印并挂 240→245，241 实扣。
@@ -116,7 +116,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "嘭咚锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "嘭咚锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			// 17333946948360000：404 在第 0、30 帧各加一印，210 第 33 帧命中。
 			if c.tuning >= 2 {
 				ctx.AddMarks("earth", 2)

@@ -9,6 +9,7 @@ import * as Seq from './sequence.js';
 import { buildRequest, hashKey, requestKey } from './requests.js';
 import { composerModel, readableReason } from './composer.js';
 import { buildReplay } from './replay.js';
+import { AXES, DEFAULT_AXIS } from './timeAxis.js';
 import { sampleSequence, sampleTeam } from './presets.js';
 import { loadSaved, saveLater } from './persist.js';
 import { startUpdates } from './updates.js';
@@ -30,7 +31,8 @@ export const session = createStore({
   composer: { status: 'idle', model: null, error: null },
   run: idleRun(0),
   // itemColumns: 1 or 2 columns in the equipment pickers; null leaves it to the screen.
-  prefs: { autoRun: false, noticeSeen: false, itemColumns: null },
+  // timeAxis: the timeline every time is read on, 'dungeon' or 'global' (see timeAxis.js).
+  prefs: { autoRun: false, noticeSeen: false, itemColumns: null, timeAxis: DEFAULT_AXIS },
   // Saved teams that would not load; the interface says the configuration has expired.
   loadFailures: 0,
 });
@@ -38,13 +40,24 @@ export const session = createStore({
 /**
  * The result on screen. `snapshot` is what produced it ({team, sequence, hash, summary,
  * result}), kept so it can be saved after the editor moves on; `origin` is set when
- * the result was restored from the history or favorites rather than computed now.
+ * the result was restored from the history or favorites rather than computed now. `cue`
+ * is where a paused playhead should go when the result arrives, or null to stay put.
  */
 function idleRun(id) {
-  return { status: 'idle', replay: null, error: null, key: null, id, snapshot: null, origin: null };
+  return { status: 'idle', replay: null, error: null, key: null, id, snapshot: null, origin: null, cue: null };
 }
 
 const patch = (part) => session.set((s) => ({ ...s, ...part }));
+
+// While automatic calculation is on, the runs it records go into one history entry, kept
+// up to date in place, so frequent edits do not fill the history. `autoEntry` names that
+// entry ({id}, null until its first run is saved) and is kept with the session, so a reload
+// goes on with the same entry. Turning automatic calculation off ends it; on starts anew.
+let autoEntry = null;
+
+// The rotation (its items) an added input produced. When automatic calculation runs that
+// rotation, the result cues a paused playhead to the last input.
+let addedItems = null;
 
 // ---------------------------------------------------------------- requests
 
@@ -71,6 +84,7 @@ export async function start() {
   Library.startLibrary();
   const saved = loadSaved();
   if (saved?.prefs) patch({ prefs: { ...session.get().prefs, ...saved.prefs } });
+  if (session.get().prefs.autoRun) autoEntry = { id: typeof saved?.autoEntry === 'string' ? saved.autoEntry : null };
   patch({ catalog: { status: 'loading', model: null, error: null } });
   try {
     // Saved loadouts are read before the editor opens, so no character joins without theirs.
@@ -131,7 +145,7 @@ function adoptLoadouts(team, catalog) {
 
 function persist() {
   const { team, sequence, prefs } = session.get();
-  saveLater({ team, sequence: Seq.toSaved(sequence), caret: sequence.caret, prefs });
+  saveLater({ team, sequence: Seq.toSaved(sequence), caret: sequence.caret, prefs, ...(autoEntry?.id ? { autoEntry: autoEntry.id } : {}) });
 }
 
 let autoTimer = null;
@@ -188,7 +202,11 @@ async function probe() {
 
 let runController = null;
 
-/** Run the simulation for the current team and rotation; each finished run joins the history. */
+/**
+ * Run the simulation for the current team and rotation; each finished run joins the history.
+ * While automatic calculation is on, its runs share one history entry (see `autoEntry`), and
+ * the run of a rotation that just had an input added cues a paused playhead to its last input.
+ */
 export async function compute({ record = true } = {}) {
   const state = session.get();
   const catalog = state.catalog.model;
@@ -201,14 +219,23 @@ export async function compute({ record = true } = {}) {
   runController?.abort();
   const controller = new AbortController();
   runController = controller;
+  const added = state.prefs.autoRun && addedItems === state.sequence.items;
   session.set((s) => ({ ...s, run: { ...s.run, status: 'running', error: null } }));
   try {
     const result = await api.simulate(request.body, controller.signal);
     if (controller.signal.aborted) return;
     const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap, builds: request.body.team });
     const snapshot = { team: state.team, sequence: Seq.toSaved(state.sequence), hash: request.hash, summary: Library.summarize(state.team, request, result, catalog), result };
-    session.set((s) => ({ ...s, run: { status: 'ready', replay, error: null, key: request.key, id: s.run.id + 1, snapshot, origin: null } }));
-    if (record) Library.recordRun(snapshot).catch(() => {});
+    const cue = added ? (replay.steps.at(-1)?.start ?? null) : null;
+    if (added) addedItems = null;
+    session.set((s) => ({ ...s, run: { status: 'ready', replay, error: null, key: request.key, id: s.run.id + 1, snapshot, origin: null, cue } }));
+    if (record) {
+      const into = session.get().prefs.autoRun ? (autoEntry ??= { id: null }) : null;
+      // Keep the entry automatic calculation writes to with the session, for a reload.
+      Library.recordRun(snapshot, { into })
+        .then((entry) => entry && into && into === autoEntry && persist())
+        .catch(() => {});
+    }
   } catch (error) {
     if (error?.name === 'AbortError') return;
     session.set((s) => ({ ...s, run: { ...s.run, status: 'error', error: mapError(error, request) } }));
@@ -363,11 +390,15 @@ export const teamActions = {
 
 // ---------------------------------------------------------------- rotation
 
-/** Apply an edit as one undo step; returns the edited sequence, or null when nothing changed. */
-function editSequence(update) {
+/**
+ * Apply an edit as one undo step; returns the edited sequence, or null when nothing changed.
+ * `adds` marks an edit that puts new inputs in (typed, pasted, repeated or copied).
+ */
+function editSequence(update, { adds = false } = {}) {
   const state = session.get();
   const sequence = update(state.sequence);
   if (sequence === state.sequence) return null;
+  if (adds) addedItems = sequence.items;
   patch({ sequence, history: { past: [...state.history.past, state.sequence].slice(-UNDO_LIMIT), future: [] } });
   changed();
   return sequence;
@@ -413,7 +444,7 @@ export const sequenceActions = {
       placeCaret(Seq.moveCaret(sequence, sequence.caret + 1));
       return true;
     }
-    editSequence((seq) => Seq.insert(seq, Seq.makeInput(action, position)));
+    editSequence((seq) => Seq.insert(seq, Seq.makeInput(action, position)), { adds: true });
     return true;
   },
   /** Backspace: the selection ({count, undo}, as removeSelection), or else the input before the caret (null). */
@@ -470,7 +501,7 @@ export const sequenceActions = {
     if (!source?.length) return { refused: 'empty' };
     const placed = Seq.placeBlock(state.sequence, source.map((x) => Seq.makeInput(x.action, x.position)), opener(state));
     if (!placed) return { refused: 'full' };
-    if (placed.count || Seq.selection(state.sequence)) editSequence(() => placed.sequence);
+    if (placed.count || Seq.selection(state.sequence)) editSequence(() => placed.sequence, { adds: placed.count > 0 });
     return { count: placed.count };
   },
   /** Repeat the selection right after itself and select the copy: {count}, or {refused: 'empty' | 'full'}. */
@@ -479,14 +510,14 @@ export const sequenceActions = {
     if (!Seq.selection(state.sequence)) return { refused: 'empty' };
     const repeated = Seq.repeatSelection(state.sequence, opener(state));
     if (!repeated) return { refused: 'full' };
-    if (repeated.count) editSequence(() => repeated.sequence);
+    if (repeated.count) editSequence(() => repeated.sequence, { adds: true });
     return { count: repeated.count };
   },
   /** Move the selection to caret position `to`, or copy it there; it stays selected. False when nothing moved. */
   moveSelection: (to, { copy = false } = {}) => {
     const state = session.get();
     const moved = Seq.moveSelection(state.sequence, to, opener(state), copy);
-    if (moved) editSequence(() => moved.sequence);
+    if (moved) editSequence(() => moved.sequence, { adds: copy });
     return Boolean(moved);
   },
   undo: () => {
@@ -507,6 +538,9 @@ export const sequenceActions = {
 
 export const prefActions = {
   setAutoRun: (autoRun) => {
+    if (autoRun === session.get().prefs.autoRun) return;
+    // Each time it is turned on, automatic calculation starts a history entry of its own.
+    autoEntry = autoRun ? { id: null } : null;
     session.set((s) => ({ ...s, prefs: { ...s.prefs, autoRun } }));
     persist();
     if (autoRun && (isStale() || !session.get().run.replay)) compute();
@@ -518,6 +552,12 @@ export const prefActions = {
   /** Lay the equipment pickers out in 1 or 2 columns from now on. */
   setItemColumns: (itemColumns) => {
     session.set((s) => ({ ...s, prefs: { ...s.prefs, itemColumns } }));
+    persist();
+  },
+  /** Read every time on the dungeon or the global timeline from now on. */
+  setTimeAxis: (timeAxis) => {
+    if (!AXES.includes(timeAxis)) return;
+    session.set((s) => ({ ...s, prefs: { ...s.prefs, timeAxis } }));
     persist();
   },
 };
@@ -602,7 +642,8 @@ async function restore(kind, id) {
     undo: () => {
       runController?.abort();
       const run = before.run.status === 'running' ? { ...before.run, status: before.run.replay ? 'ready' : 'idle' } : before.run;
-      session.set((s) => ({ ...s, team: before.team, sequence: before.sequence, history: before.history, run: { ...run, id: s.run.id + 1 } }));
+      // The result comes back where the playhead is; its cue was for when it first arrived.
+      session.set((s) => ({ ...s, team: before.team, sequence: before.sequence, history: before.history, run: { ...run, id: s.run.id + 1, cue: null } }));
       changed();
     },
   };

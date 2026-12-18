@@ -1,8 +1,7 @@
-// Team files: the working team and its rotation as a JSON file, to keep elsewhere or to
-// hand to someone else. A file is read back like every saved team: through `loadTeam`,
-// exactly as written, or not at all.
+// Team files: the working team and its rotation, tagged with the exporting release.
 import { version as projectVersion } from '../../package.json';
 import { t } from '../i18n/index.js';
+import { migrateTeam, teamVersionForFile } from './migrations/index.js';
 import { loadTeam } from './team.js';
 import * as Seq from './sequence.js';
 
@@ -34,17 +33,19 @@ export async function readTeamFile(file) {
   }
 }
 
-/**
- * The team and rotation in a team file ({team, sequence}), exactly as written, or null
- * when they no longer load: written by another version, naming a card the catalog has
- * dropped, or holding an input the editor cannot make.
- */
+/** Upgrade before validation. A file must supply a version and load in full. */
 export function loadTeamFile(data, catalog) {
-  // Early v0.2.1 builds wrote the same team and rotation with the numeric label 3.
-  const version = data?.version === 3 ? 'v0.2.1' : data?.version;
-  if (version !== VERSION || !Array.isArray(data.sequence)) return null;
-  const team = loadTeam(data.team, catalog);
-  const sequence = Seq.fromSaved(data.sequence);
+  const version = teamVersionForFile(data?.version, VERSION);
+  if (!version) return null;
+  let migrated;
+  try {
+    migrated = migrateTeam(data, version, catalog);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(migrated.sequence)) return null;
+  const team = loadTeam(migrated.team, catalog);
+  const sequence = Seq.fromSaved(migrated.sequence);
   // Every input has to come back: a rotation missing one would compute something else.
-  return team && sequence.items.length === data.sequence.length ? { team, sequence } : null;
+  return team && sequence.items.length === migrated.sequence.length ? { team, sequence } : null;
 }

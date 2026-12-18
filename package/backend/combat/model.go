@@ -136,19 +136,21 @@ type Plan struct {
 	Action      Action // optional actual action, e.g. a heavy attack derived from a light input
 	ResourceKey string
 	DurationMS  int
-	During      *Buff // spans the action, expires before impact
+	TimeStop    TimeStop // optional, relative to the start of this particular move
+	During      *Buff    // spans the action, expires before impact
 	Apply       func(Context)
 }
 type Hit struct {
-	Name      string
-	Kibo      bool // damage dealt by the equipped partner
-	Overlimit bool
-	Ratio     float64 // multiplier of attack
-	Flat      float64
-	Element   string // empty uses owner's element
-	True      bool
-	Toughness float64
-	Bonus     float64 // additive damage bonus, 0.1 means 10%
+	Name               string
+	Kibo               bool // damage dealt by the equipped partner
+	Overlimit          bool
+	SecondaryOverlimit bool    // follow-up damage such as 平和 and 烈焰 ticks
+	Ratio              float64 // multiplier of attack
+	Flat               float64
+	Element            string // empty uses owner's element
+	True               bool
+	Toughness          float64
+	Bonus              float64 // additive damage bonus, 0.1 means 10%
 }
 type Resource struct {
 	EnergyGain     float64 `json:"energyGain"`         // total recoverSP across eligible hits, excluding direct grants
@@ -212,7 +214,8 @@ type Buff struct {
 	LingerMS                                 int     // active-target buff retained after leaving the field
 }
 type Context interface {
-	Now() int
+	Now() int // effect time, the same clock as Buff, After and AtExpiry
+	TimeMS(Clock) int
 	Active() bool
 	ActiveMember() Context // current lead, including when this source is off field
 	TeamSize() int
@@ -244,6 +247,7 @@ type Context interface {
 	HasActiveBuff(key string) bool // includes effects inherited by the current lead
 	RemoveBuff(key string)         // remove this source's effect
 	After(ms int, callback func(Context))
+	AfterOn(clock Clock, ms int, callback func(Context))
 	AtExpiry(ms int, callback func(Context)) // process effect expiry before hits scheduled at the same time
 	Marks(element string) int
 	LastMark() string // most recent mark actually gained by the party

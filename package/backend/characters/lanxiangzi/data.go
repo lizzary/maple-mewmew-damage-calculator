@@ -14,6 +14,8 @@ const (
 	qFrames     = 278 // 10101413
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(187)) // 10101413
+
 // 公测客户端 3217420 的基础等级面板，未叠加临阶。百分比技能表按游戏等级从 1 开始。
 var levels = map[int]combat.Stats{
 	1:   {HP: 254, Attack: 56, Defense: 3, Overlimit: 8.652, CritRate: 0.05, CritDamage: 1.5},

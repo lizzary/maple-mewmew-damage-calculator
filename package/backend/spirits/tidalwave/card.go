@@ -8,7 +8,7 @@ type card struct {
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Damage <= 0 || sig.CritChance <= 0 {
+	if sig.Kind != "hit" || sig.Slot != ctx.Slot() || sig.Kibo || sig.Damage <= 0 || sig.CritChance <= 0 {
 		return
 	}
 	c.stacks.Add(ctx, sig.CritChance, 3, 15000, func(ctx combat.Context, stacks float64) {

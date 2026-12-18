@@ -5,6 +5,12 @@ import (
 	"maple/spirits/public"
 )
 
+const (
+	guardIntervalMS = 100 // 19003201.triggerInv
+	windIntervalMS  = 100 // 19003202.triggerInv
+	guardWindowMS   = 5000
+)
+
 // Soul essence 10095, skill 1900320 (stars 1–5, in percent).
 var teamAttackPercent = []float64{10, 12.5, 15, 17.5, 20}
 

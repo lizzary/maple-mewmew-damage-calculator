@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom';
 import { t } from '../../../i18n/index.js';
 import { elementLabel } from '../../../data/labels.js';
 import { compact, number, seconds as fmtSeconds } from '../../../data/format.js';
+import { AXES, stoppedWithin, stopsWithin } from '../../../data/timeAxis.js';
 import { playback } from '../../../bridge/playback.js';
-import { useElementSize, useIsMobile } from '../../../bridge/ui.js';
+import { prefActions, useTimeAxisKind } from '../../../bridge/session.js';
+import { useElementSize, useIsMobile, useReducedMotion } from '../../../bridge/ui.js';
 import { IconButton } from '../../kit/Button.jsx';
-import { Switch } from '../../kit/Segmented.jsx';
+import { Segmented, Switch } from '../../kit/Segmented.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { ElementIcon } from '../../icons/ElementIcon.jsx';
@@ -15,10 +17,14 @@ import styles from './Timeline.module.css';
 
 const PAD = 14;
 const LABEL_W = 148;
-const ROW = { ruler: 26, lane: 34, group: 24, track: 20, mark: 20, damage: 100, hp: 36, toughness: 36 };
+const ROW = { ruler: 26, stops: 20, lane: 34, group: 24, track: 20, mark: 20, damage: 100, hp: 36, toughness: 36 };
 const TICK_STEPS = [100, 200, 250, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000];
 const MIN_PX_PER_S = 24;
 const MAX_PX_PER_S = 600;
+/** The narrowest a time stop, or the part of one, is drawn on the global timeline. */
+const MIN_STOP = 2;
+/** How long the marks take to slide from one timeline to the other. */
+const MORPH_MS = 480;
 
 function groupLabel(group, replay) {
   if (group === 'enemy') return t('replay.enemyEffects');
@@ -27,8 +33,8 @@ function groupLabel(group, replay) {
   return t('replay.selfEffects', { name: replay.memberAt[position]?.name ?? '' });
 }
 
-/** Rows of the track view with their vertical positions. */
-function layoutRows(replay, collapsed) {
+/** Rows of the track view with their vertical positions; `stopsShown` (0–1) opens the row of time stops. */
+function layoutRows(replay, collapsed, stopsShown) {
   const rows = [];
   let y = 0;
   const push = (row) => {
@@ -36,6 +42,8 @@ function layoutRows(replay, collapsed) {
     y += row.height;
   };
   push({ kind: 'ruler', height: ROW.ruler });
+  // Where the dungeon timer stood still, right under the times.
+  if (stopsShown > 0) push({ kind: 'stops', height: ROW.stops * stopsShown, shown: stopsShown });
   for (const m of replay.members) push({ kind: 'lane', height: ROW.lane, member: m });
   let current = null;
   for (const track of replay.effectTracks) {
@@ -67,24 +75,131 @@ function tickStep(pxPerMs) {
   return TICK_STEPS.find((step) => step * pxPerMs >= 56) ?? 60000;
 }
 
+/** How a timeline is laid out at a zoom (px per second, null to fit): scale, canvas width and the x of a global moment. */
+function axisView(axis, zoom, available) {
+  const fit = axis.duration > 0 ? (available / axis.duration) * 1000 : 100;
+  const pxPerS = Math.min(MAX_PX_PER_S, Math.max(MIN_PX_PER_S, zoom ?? fit));
+  const pxPerMs = pxPerS / 1000;
+  return {
+    axis,
+    pxPerS,
+    pxPerMs,
+    width: Math.max(available + PAD * 2, axis.duration * pxPerMs + PAD * 2),
+    x: (time) => PAD + axis.at(time) * pxPerMs,
+  };
+}
+
+/** Ease-out cubic, and the progress at which it reaches a value. */
+const ease = (p) => 1 - (1 - p) ** 3;
+const unease = (k) => 1 - Math.cbrt(1 - k);
+
+/**
+ * The timeline on screen while the chosen one changes: as `p` runs from 0 to 1 every
+ * mark slides from where `from` puts it to where `to` does, so the time stops fold away
+ * or open up in place. Turning back halfway goes back from where the marks are.
+ */
+function useMorph(kind, reduced) {
+  const [morph, setMorph] = useState({ from: kind, to: kind, p: 1 });
+  const current = useRef(morph);
+  current.current = morph;
+  useEffect(() => {
+    const was = current.current;
+    if (was.to === kind && was.p >= 1) return undefined;
+    if (reduced) {
+      setMorph({ from: kind, to: kind, p: 1 });
+      return undefined;
+    }
+    // Carry on where the marks are: further along the same way, back the way they came,
+    // or from the start.
+    const onward = was.to === kind;
+    const from = onward ? was.from : was.to;
+    const p0 = onward ? was.p : was.p < 1 && was.from === kind ? unease(1 - ease(was.p)) : 0;
+    const begun = performance.now() - p0 * MORPH_MS;
+    let frame = requestAnimationFrame(function step(now) {
+      const p = Math.min(1, (now - begun) / MORPH_MS);
+      setMorph(p < 1 ? { from, to: kind, p } : { from: kind, to: kind, p: 1 });
+      if (p < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [kind, reduced]);
+  return morph;
+}
+
+/** A rectangle with its left and right corners rounded separately. */
+function roundedRect(x, y, w, h, left, right) {
+  const rl = Math.max(0, Math.min(left, w / 2, h / 2));
+  const rr = Math.max(0, Math.min(right, w / 2, h / 2));
+  return (
+    `M${x + rl},${y}H${x + w - rr}` +
+    (rr ? `A${rr},${rr} 0 0 1 ${x + w},${y + rr}` : '') +
+    `V${y + h - rr}` +
+    (rr ? `A${rr},${rr} 0 0 1 ${x + w - rr},${y + h}` : '') +
+    `H${x + rl}` +
+    (rl ? `A${rl},${rl} 0 0 1 ${x},${y + h - rl}` : '') +
+    `V${y + rl}` +
+    (rl ? `A${rl},${rl} 0 0 1 ${x + rl},${y}` : '') +
+    'Z'
+  );
+}
+
+/** Where a stop (or the part of one) is drawn: never narrower than `min`, centred on where it falls. */
+function stopSpan(x, from, to, min) {
+  const a = x(from);
+  const b = x(to);
+  const width = Math.max(min, b - a);
+  return { left: (a + b) / 2 - width / 2, width };
+}
+
 export function Timeline({ replay }) {
   const [frameRef, size] = useElementSize();
   const labelWidth = useIsMobile() ? 104 : LABEL_W;
-  const fadeId = `fade${useId().replace(/:/g, '')}`;
+  const uid = useId().replace(/:/g, '');
+  const fadeId = `fade${uid}`;
+  const hatch = `url(#hatch${uid})`;
   const scroller = useRef(null);
   const playheadRef = useRef(null);
   const [zoom, setZoom] = useState(null); // px per second; null = fit
   const [follow, setFollow] = useState(true);
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [tip, setTip] = useState(null);
+  const kind = useTimeAxisKind();
+  const morph = useMorph(kind, useReducedMotion());
 
   const available = Math.max(160, size.width - labelWidth - PAD * 2);
-  const fit = replay.duration > 0 ? (available / replay.duration) * 1000 : 100;
-  const pxPerS = Math.min(MAX_PX_PER_S, Math.max(MIN_PX_PER_S, zoom ?? fit));
-  const pxPerMs = pxPerS / 1000;
-  const width = Math.max(available + PAD * 2, replay.duration * pxPerMs + PAD * 2);
-  const x = useCallback((ms) => PAD + ms * pxPerMs, [pxPerMs]);
-  const { rows, height } = useMemo(() => layoutRows(replay, collapsed), [replay, collapsed]);
+  const target = useMemo(() => axisView(replay.axes[morph.to], zoom, available), [replay, morph.to, zoom, available]);
+  const source = useMemo(() => axisView(replay.axes[morph.from], zoom, available), [replay, morph.from, zoom, available]);
+  const k = morph.p < 1 ? ease(morph.p) : 1;
+  const x = useMemo(() => (k >= 1 ? target.x : (time) => source.x(time) + (target.x(time) - source.x(time)) * k), [source, target, k]);
+  const width = source.width + (target.width - source.width) * k;
+  const { axis, pxPerS, pxPerMs } = target;
+  // Time stops are marked on the global timeline only: the dungeon timeline runs on the
+  // dungeon clock, which simply does not move through them. While the timelines swap,
+  // the marks fade as the stops fold, and their row closes (or opens) with them.
+  const shown = replay.stops.length ? (morph.from === 'global' ? 1 - k : 0) + (morph.to === 'global' ? k : 0) : 0;
+  const stops = useMemo(() => (shown > 0 ? { fill: hatch, opacity: shown, min: MIN_STOP * shown } : null), [hatch, shown]);
+  const { rows, height } = useMemo(() => layoutRows(replay, collapsed, shown), [replay, collapsed, shown]);
+
+  // While the timelines swap, the moment under the playhead (or mid-view, when the
+  // playhead is out of sight) keeps its place on screen. It is measured on the render
+  // where the choice changes, which still shows the timeline being left.
+  const anchor = useRef(null);
+  const shownKind = useRef(kind);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (shownKind.current === kind) return;
+    shownKind.current = kind;
+    if (!el) return;
+    const time = playback.get().time;
+    const offset = x(time) - el.scrollLeft;
+    const view = el.clientWidth;
+    anchor.current = offset >= 0 && offset <= view ? { time, offset } : { time: axis.from((el.scrollLeft + view / 2 - PAD) / pxPerMs), offset: view / 2 };
+  });
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!anchor.current || !el) return;
+    el.scrollLeft = x(anchor.current.time) - anchor.current.offset;
+    if (morph.p >= 1) anchor.current = null;
+  }, [x, morph.p]);
 
   // Playhead follows the clock without re-rendering the tracks.
   useLayoutEffect(() => {
@@ -93,7 +208,7 @@ export function Timeline({ replay }) {
       const px = x(time);
       if (playheadRef.current) playheadRef.current.style.transform = `translateX(${px}px)`;
       const el = scroller.current;
-      if (follow && playing && el) {
+      if (follow && playing && el && !anchor.current) {
         const left = el.scrollLeft;
         const view = el.clientWidth;
         if (px > left + view * 0.85 || px < left) el.scrollLeft = Math.max(0, px - view * 0.15);
@@ -103,10 +218,11 @@ export function Timeline({ replay }) {
     return playback.subscribe(update);
   }, [x, follow]);
 
-  // Scrubbing on the track surface.
+  // Scrubbing on the track surface. A point on the dungeon timeline where time stood
+  // still is the moment the stop begins.
   const timeAt = (clientX) => {
     const rect = scroller.current.getBoundingClientRect();
-    return (clientX - rect.left + scroller.current.scrollLeft - PAD) / pxPerMs;
+    return axis.from((clientX - rect.left + scroller.current.scrollLeft - PAD) / pxPerMs);
   };
   const pointers = useRef(new Map());
   const pinch = useRef(null);
@@ -138,7 +254,7 @@ export function Timeline({ replay }) {
       setTip(null);
       return;
     }
-    if (e.pointerType === 'mouse') setTip(describe(e, replay, timeAt(e.clientX)));
+    if (e.pointerType === 'mouse') setTip(describe(e, replay, timeAt(e.clientX), axis));
   };
   const onPointerUp = (e) => {
     pointers.current.delete(e.pointerId);
@@ -175,14 +291,28 @@ export function Timeline({ replay }) {
       return next;
     });
 
-  const step = tickStep(pxPerMs);
-  const ticks = [];
-  for (let ms = 0; ms <= replay.duration + 0.5; ms += step) ticks.push(ms);
+  // Seconds of the timeline shown; while the timelines swap, the old marks fade out
+  // and the new ones in, each riding the moment it stands for.
+  const tickSet = (view, opacity) => {
+    const step = tickStep(view.pxPerMs);
+    const list = [];
+    for (let ms = 0; ms <= view.axis.duration + 0.5; ms += step) list.push({ key: `${view.axis.kind}${ms}`, ms, x: x(view.axis.from(ms)), opacity });
+    return list;
+  };
+  const ticks = k >= 1 ? tickSet(target, 1) : [...tickSet(source, 1 - k), ...tickSet(target, k)];
 
   return (
     <div className={styles.timeline}>
       <div className={styles.toolbar}>
         <span className={styles.title}>{t('replay.timeline')}</span>
+        <Segmented
+          size="sm"
+          value={kind}
+          onChange={prefActions.setTimeAxis}
+          ariaLabel={t('replay.timeline')}
+          className={styles.axisSwitch}
+          options={AXES.map((a) => ({ value: a, label: t(`replay.axis.${a}`), title: t(`replay.axisHint.${a}`) }))}
+        />
         <div className={styles.tools}>
           <Switch checked={follow} onChange={setFollow} label={t('replay.follow')} />
           <IconButton icon="zoomOut" size="sm" label={t('replay.zoomOut')} onClick={() => setZoom(Math.max(MIN_PX_PER_S, pxPerS / 1.5))} />
@@ -204,13 +334,18 @@ export function Timeline({ replay }) {
                   <stop offset="0" stopColor="#fffcf7" stopOpacity="0" />
                   <stop offset="1" stopColor="#fffcf7" stopOpacity="0.9" />
                 </linearGradient>
+                {/* Time stops are hatched wherever they are drawn. */}
+                <pattern id={`hatch${uid}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="6" height="6" className={styles.hatchWash} />
+                  <line x1="3" x2="3" y1="0" y2="6" className={styles.hatchLine} />
+                </pattern>
               </defs>
               {rows.map((row, i) => (row.kind === 'group' ? <rect key={`g${i}`} x={0} y={row.y} width={width} height={row.height} className={styles.groupBand} /> : null))}
-              {ticks.map((ms) => (
-                <line key={ms} x1={x(ms)} x2={x(ms)} y1={ROW.ruler} y2={height} className={styles.grid} />
+              {ticks.map((tick) => (
+                <line key={tick.key} x1={tick.x} x2={tick.x} y1={ROW.ruler} y2={height} opacity={tick.opacity} className={styles.grid} />
               ))}
               {rows.map((row, i) => (
-                <Row key={i} row={row} replay={replay} x={x} width={width} ticks={ticks} pxPerMs={pxPerMs} fadeId={fadeId} />
+                <Row key={i} row={row} replay={replay} x={x} width={width} ticks={ticks} fadeId={fadeId} stops={stops} clipId={`clip${uid}r${i}`} />
               ))}
             </svg>
             <div className={styles.playhead} ref={playheadRef} style={{ height }}>
@@ -229,6 +364,13 @@ export function Timeline({ replay }) {
 function RowLabel({ row, replay, onToggle }) {
   const style = { top: row.y, height: row.height };
   switch (row.kind) {
+    case 'stops':
+      return (
+        <div className={`${styles.label} ${styles.stopsLabel}`} style={{ ...style, opacity: row.shown }}>
+          <Icon name="timeStop" size={14} />
+          <span className={styles.labelText}>{t('replay.timeStop')}</span>
+        </div>
+      );
     case 'lane':
       return (
         <div className={styles.label} style={{ ...style, '--slot': `var(--slot-${row.member.position + 1})` }}>
@@ -289,40 +431,117 @@ function RowLabel({ row, replay, onToggle }) {
   }
 }
 
-function Row({ row, replay, x, width, ticks, pxPerMs, fadeId }) {
+function Row({ row, replay, x, width, ticks, fadeId, stops, clipId }) {
   switch (row.kind) {
     case 'ruler':
       return (
         <g>
           <rect x={0} y={0} width={width} height={ROW.ruler} className={styles.ruler} />
-          {ticks.map((ms) => (
-            <g key={ms}>
-              <line x1={x(ms)} x2={x(ms)} y1={ROW.ruler - 7} y2={ROW.ruler} className={styles.tick} />
-              <text x={x(ms) + 4} y={ROW.ruler - 9} className={styles.tickText}>
-                {ms >= 1000 || ms === 0 ? `${ms / 1000}s` : `${ms / 1000}`}
+          {ticks.map((tick) => (
+            <g key={tick.key} opacity={tick.opacity}>
+              <line x1={tick.x} x2={tick.x} y1={ROW.ruler - 7} y2={ROW.ruler} className={styles.tick} />
+              <text x={tick.x + 4} y={ROW.ruler - 9} className={styles.tickText}>
+                {tick.ms >= 1000 || tick.ms === 0 ? `${tick.ms / 1000}s` : `${tick.ms / 1000}`}
               </text>
             </g>
           ))}
         </g>
       );
+    case 'stops':
+      return stops && <StopRow row={row} replay={replay} x={x} stops={stops} />;
     case 'lane':
-      return <Lane row={row} replay={replay} x={x} width={width} pxPerMs={pxPerMs} />;
+      return <Lane row={row} replay={replay} x={x} width={width} stops={stops} />;
     case 'track':
-      return <Track row={row} replay={replay} x={x} fadeId={fadeId} />;
+      return <Track row={row} replay={replay} x={x} fadeId={fadeId} stops={stops} />;
     case 'mark':
-      return <MarkRow row={row} replay={replay} x={x} />;
+      return <MarkRow row={row} replay={replay} x={x} stops={stops} clipId={clipId} />;
     case 'damage':
-      return <DamageChart row={row} replay={replay} x={x} />;
+      return <DamageChart row={row} replay={replay} x={x} stops={stops} clipId={clipId} />;
     case 'hp':
-      return <HpRow row={row} replay={replay} x={x} />;
+      return <HpRow row={row} replay={replay} x={x} stops={stops} clipId={clipId} />;
     case 'toughness':
-      return <ToughnessRow row={row} replay={replay} x={x} fadeId={fadeId} />;
+      return <ToughnessRow row={row} replay={replay} x={x} fadeId={fadeId} stops={stops} clipId={clipId} />;
     default:
       return null;
   }
 }
 
-function Lane({ row, replay, x, width, pxPerMs }) {
+/**
+ * Every time stop of the run with how long it lasted, written inside it, or beside it
+ * when it is too short. `stops` is how the stops are drawn: {fill, opacity, min}.
+ */
+function StopRow({ row, replay, x, stops }) {
+  const y = row.y + row.height * 0.2;
+  const h = row.height * 0.6;
+  const marks = replay.stops.map((stop) => ({ stop, ...stopSpan(x, stop.start, stop.end, stops.min) }));
+  return (
+    <g opacity={stops.opacity}>
+      {marks.map((m, i) => {
+        const label = fmtSeconds(m.stop.end - m.stop.start, 2);
+        const textWidth = label.length * 5.8;
+        const need = textWidth + 12;
+        const inside = m.width >= need;
+        const room = (marks[i + 1]?.left ?? Infinity) - (m.left + m.width);
+        const mid = m.left + m.width / 2;
+        return (
+          <g key={m.stop.index} data-kind="stop" data-index={m.stop.index}>
+            <rect x={mid - Math.max(6, m.width / 2)} y={row.y} width={Math.max(12, m.width)} height={row.height} className={styles.hit} />
+            <rect x={m.left} y={y} width={m.width} height={h} rx={2} className={styles.stopBlock} />
+            <rect x={m.left} y={y} width={m.width} height={h} rx={2} fill={stops.fill} className={styles.stopHatch} />
+            {inside && <rect x={mid - textWidth / 2 - 4} y={y + 2} width={textWidth + 8} height={h - 4} rx={2} className={styles.stopTag} />}
+            {(inside || room >= need) && (
+              <text x={inside ? mid : m.left + m.width + 4} y={y + h / 2 + 3.5} textAnchor={inside ? 'middle' : 'start'} className={styles.stopText}>
+                {label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Hatching over the parts of a bar that passed during a time stop, kept inside the bar. */
+function StopHatch({ parts, x, left, width, y, height, radius, stops }) {
+  if (!stops || !parts.length) return null;
+  return (
+    <g opacity={stops.opacity}>
+      {parts.map((part) => {
+        const span = stopSpan(x, part.start, part.end, stops.min);
+        const w = Math.min(width, span.width);
+        const a = Math.min(Math.max(span.left, left), left + width - w);
+        const rl = a <= left + 0.5 ? radius : 0;
+        const rr = a + w >= left + width - 0.5 ? radius : 0;
+        return <path key={part.index} d={roundedRect(a, y + 0.5, w, height - 1, rl - 0.5, rr - 0.5)} fill={stops.fill} className={styles.stopHatch} />;
+      })}
+    </g>
+  );
+}
+
+/**
+ * Hatching over what a chart row draws (the `shapes`, as path data) wherever the dungeon
+ * timer stood still, between `top` and `top + height`.
+ */
+function ChartStops({ replay, x, top, height, shapes, stops, clipId }) {
+  if (!stops) return null;
+  return (
+    <>
+      <clipPath id={clipId}>
+        {shapes.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
+      </clipPath>
+      <g clipPath={`url(#${clipId})`} opacity={stops.opacity}>
+        {replay.stops.map((stop) => {
+          const span = stopSpan(x, stop.start, stop.end, stops.min);
+          return <rect key={stop.index} x={span.left} y={top} width={span.width} height={height} fill={stops.fill} className={styles.stopHatch} />;
+        })}
+      </g>
+    </>
+  );
+}
+
+function Lane({ row, replay, x, width, stops }) {
   const position = row.member.position;
   const casts = replay.casts.filter((c) => c.position === position);
   const family = replay.members.find((m) => m.position === position)?.family;
@@ -333,14 +552,18 @@ function Lane({ row, replay, x, width, pxPerMs }) {
       <line x1={PAD} x2={width - PAD} y1={mid} y2={mid} className={styles.laneLine} />
       {casts.map((c) => {
         if (c.end > c.start) {
-          const w = Math.max(3, (c.end - c.start) * pxPerMs - 2);
+          const left = x(c.start) + 1;
+          const w = Math.max(3, x(c.end) - x(c.start) - 2);
+          const top = row.y + 6;
+          const h = row.height - 12;
           const label = shortName(c.name, family);
           const fits = w > label.length * 11 + 12;
           return (
             <g key={c.id} data-kind="cast" data-id={c.id}>
-              <rect x={x(c.start) + 1} y={row.y + 6} width={w} height={row.height - 12} rx={4} className={`${styles.castBlock} ${c.action === 'q' ? styles.castQ : c.action === 'e' ? styles.castE : ''}`} />
+              <rect x={left} y={top} width={w} height={h} rx={4} className={`${styles.castBlock} ${c.action === 'q' ? styles.castQ : c.action === 'e' ? styles.castE : ''}`} />
+              {stops && c.stopped > 0 && <StopHatch parts={stopsWithin(replay.stops, c.start, c.end)} x={x} left={left} width={w} y={top} height={h} radius={4} stops={stops} />}
               {fits && (
-                <text x={x(c.start) + 7} y={mid + 4} className={styles.castText}>
+                <text x={left + 6} y={mid + 4} className={styles.castText}>
                   {label}
                 </text>
               )}
@@ -358,7 +581,7 @@ function Lane({ row, replay, x, width, pxPerMs }) {
   );
 }
 
-function Track({ row, replay, x, fadeId }) {
+function Track({ row, replay, x, fadeId, stops }) {
   const track = row.track;
   const owner = replay.memberAt[track.position];
   const enemy = track.group === 'enemy';
@@ -373,6 +596,7 @@ function Track({ row, replay, x, fadeId }) {
         return (
           <g key={s.effectId} data-kind="effect" data-id={s.effectId}>
             <rect x={x1} y={y} width={w} height={h} rx={3} className={enemy ? styles.debuff : styles.buff} />
+            {stops && <StopHatch parts={stopsWithin(replay.stops, s.start, s.end)} x={x} left={x1} width={w} y={y} height={h} radius={3} stops={stops} />}
             {s.open && <rect x={Math.max(x1, x(s.end) - 22)} y={y} width={Math.min(22, w)} height={h} fill={`url(#${fadeId})`} />}
             {i > 0 && track.segments[i - 1].end === s.start && <line x1={x1} x2={x1} y1={y - 1} y2={y + h + 1} className={styles.refresh} />}
           </g>
@@ -382,7 +606,7 @@ function Track({ row, replay, x, fadeId }) {
   );
 }
 
-function MarkRow({ row, replay, x }) {
+function MarkRow({ row, replay, x, stops, clipId }) {
   const points = replay.marks[row.element];
   const base = row.y + row.height - 3;
   const scale = (row.height - 6) / 5;
@@ -397,11 +621,12 @@ function MarkRow({ row, replay, x }) {
     <g data-kind="mark" data-element={row.element} style={{ '--el': `var(--el-${row.element})` }}>
       <rect x={PAD} y={row.y} width={Math.max(0, x(replay.duration) - PAD)} height={row.height} className={styles.hit} />
       <path d={d} className={styles.markArea} />
+      <ChartStops replay={replay} x={x} top={row.y} height={row.height} shapes={[d]} stops={stops} clipId={clipId} />
     </g>
   );
 }
 
-function DamageChart({ row, replay, x }) {
+function DamageChart({ row, replay, x, stops, clipId }) {
   const top = row.y + 22;
   const bottom = row.y + row.height - 8;
   const max = Math.max(1, replay.total);
@@ -442,11 +667,12 @@ function DamageChart({ row, replay, x }) {
           <path d={p.line} className={styles.damageLine} />
         </g>
       ))}
+      <ChartStops replay={replay} x={x} top={top} height={bottom - top} shapes={paths.map((p) => p.area)} stops={stops} clipId={clipId} />
     </g>
   );
 }
 
-function HpRow({ row, replay, x }) {
+function HpRow({ row, replay, x, stops, clipId }) {
   const target = replay.target;
   const top = row.y + 6;
   const bottom = row.y + row.height - 6;
@@ -457,12 +683,14 @@ function HpRow({ row, replay, x }) {
     const next = replay.targetSeries[i + 1]?.time ?? replay.duration;
     d += `${i === 0 ? 'M' : 'L'} ${x(p.time)} ${y(p.hp)} L ${x(next)} ${y(p.hp)} `;
   });
+  const area = `${d} L ${x(replay.duration)} ${bottom} L ${x(0)} ${bottom} Z`;
   return (
     <g data-kind="hp">
       <rect x={PAD} y={row.y} width={Math.max(0, x(replay.duration) - PAD)} height={row.height} className={styles.hit} />
       <line x1={PAD} x2={x(replay.duration)} y1={bottom} y2={bottom} className={styles.axis} />
-      <path d={`${d} L ${x(replay.duration)} ${bottom} L ${x(0)} ${bottom} Z`} className={styles.hpArea} />
+      <path d={area} className={styles.hpArea} />
       <path d={d} className={styles.hpLine} />
+      <ChartStops replay={replay} x={x} top={top} height={bottom - top} shapes={[area]} stops={stops} clipId={clipId} />
     </g>
   );
 }
@@ -471,7 +699,7 @@ function HpRow({ row, replay, x }) {
  * The dummy's toughness over time, with each break and the stand-up after it behind the
  * line. A stage the rotation does not finish fades out at the end, like an open effect.
  */
-function ToughnessRow({ row, replay, x, fadeId }) {
+function ToughnessRow({ row, replay, x, fadeId, stops, clipId }) {
   const target = replay.target;
   const top = row.y + 6;
   const bottom = row.y + row.height - 6;
@@ -483,6 +711,13 @@ function ToughnessRow({ row, replay, x, fadeId }) {
   });
   const end = replay.duration;
   const band = { y: row.y + 3, height: row.height - 6 };
+  const area = `${d} L ${x(end)} ${bottom} L ${x(0)} ${bottom} Z`;
+  // The breaks and stand-ups are hatched with the toughness under them.
+  const spans = replay.breaks.map((b) => {
+    const from = x(b.start);
+    const to = x(Math.min(b.recovered, end));
+    return `M ${from} ${band.y} H ${Math.max(from + 2, to)} V ${band.y + band.height} H ${from} Z`;
+  });
   return (
     <g data-kind="toughness">
       <rect x={PAD} y={row.y} width={Math.max(0, x(end) - PAD)} height={row.height} className={styles.hit} />
@@ -505,18 +740,49 @@ function ToughnessRow({ row, replay, x, fadeId }) {
         );
       })}
       <line x1={PAD} x2={x(end)} y1={bottom} y2={bottom} className={styles.axis} />
-      <path d={`${d} L ${x(end)} ${bottom} L ${x(0)} ${bottom} Z`} className={styles.toughArea} />
+      <path d={area} className={styles.toughArea} />
       <path d={d} className={styles.toughLine} />
+      <ChartStops replay={replay} x={x} top={band.y} height={band.height} shapes={[area, ...spans]} stops={stops} clipId={clipId} />
     </g>
   );
 }
 
-/** Tooltip content for whatever is under the pointer. */
-function describe(e, replay, time) {
+/** "时停 1.93s" for something that ran through time stops, on the global timeline only. */
+function StoppedLine({ ms, axis }) {
+  if (axis.kind !== 'global' || !(ms > 0)) return null;
+  return (
+    <span className={styles.tipStop}>
+      <Icon name="timeStop" size={12} />
+      {t('replay.timeStopFor', { s: fmtSeconds(ms, 2) })}
+    </span>
+  );
+}
+
+/** Tooltip content for whatever is under the pointer; times are read on the timeline shown. */
+function describe(e, replay, time, axis) {
   const node = e.target.closest?.('[data-kind]');
   if (!node) return null;
   const kind = node.dataset.kind;
   const at = { x: e.clientX, y: e.clientY };
+  const when = (ms) => fmtSeconds(axis.at(ms), 2);
+  const now = when(Math.max(0, time));
+  if (kind === 'stop') {
+    const stop = replay.stops[Number(node.dataset.index)];
+    if (!stop) return null;
+    return {
+      ...at,
+      content: (
+        <div className={styles.tipBody}>
+          <strong>{t('replay.timeStopFor', { s: fmtSeconds(stop.end - stop.start, 2) })}</strong>
+          {stop.casts.map((id) => {
+            const cast = replay.casts[id];
+            return <span key={id}>{`${replay.memberAt[cast.position]?.name ?? ''} · ${cast.name}`}</span>;
+          })}
+          <span className={styles.tipTime}>{axis.kind === 'global' ? `${when(stop.start)} → ${when(stop.end)}` : when(stop.start)}</span>
+        </div>
+      ),
+    };
+  }
   if (kind === 'cast') {
     const cast = replay.casts[Number(node.dataset.id)];
     const member = replay.memberAt[cast.position];
@@ -528,7 +794,8 @@ function describe(e, replay, time) {
           <span>
             {member?.name} · {t(`action.${cast.input}`)}
           </span>
-          <span className={styles.tipTime}>{cast.end > cast.start ? `${fmtSeconds(cast.start, 2)} → ${fmtSeconds(cast.end, 2)}` : fmtSeconds(cast.start, 2)}</span>
+          <span className={styles.tipTime}>{cast.end > cast.start ? `${when(cast.start)} → ${when(cast.end)}` : when(cast.start)}</span>
+          <StoppedLine ms={cast.stopped} axis={axis} />
         </div>
       ),
     };
@@ -542,8 +809,9 @@ function describe(e, replay, time) {
         <div className={styles.tipBody}>
           <EffectDetails effect={effect} replay={replay} />
           <span className={styles.tipTime}>
-            {fmtSeconds(effect.start, 2)} → {effect.end == null ? t('replay.effectOpen') : `${fmtSeconds(effect.end, 2)}${effect.endReason ? ` · ${t(`replay.effectEnd.${effect.endReason}`)}` : ''}`}
+            {when(effect.start)} → {effect.end == null ? t('replay.effectOpen') : `${when(effect.end)}${effect.endReason ? ` · ${t(`replay.effectEnd.${effect.endReason}`)}` : ''}`}
           </span>
+          <StoppedLine ms={effect.stopped} axis={axis} />
         </div>
       ),
     };
@@ -552,7 +820,7 @@ function describe(e, replay, time) {
     const element = node.dataset.element;
     const points = replay.marks[element];
     const point = [...points].reverse().find((p) => p.time <= time) ?? points[0];
-    return { ...at, content: <span>{`${elementLabel(element)}${t('replay.marks')} ${point?.count ?? 0} · ${fmtSeconds(Math.max(0, time), 2)}`}</span> };
+    return { ...at, content: <span>{`${elementLabel(element)}${t('replay.marks')} ${point?.count ?? 0} · ${now}`}</span> };
   }
   if (kind === 'damage') {
     const point = [...replay.series].reverse().find((p) => p.time <= time);
@@ -569,23 +837,23 @@ function describe(e, replay, time) {
               <span className={styles.tipValue}>{number(point?.values[m.position] ?? 0)}</span>
             </span>
           ))}
-          <span className={styles.tipTime}>{fmtSeconds(Math.max(0, time), 2)}</span>
+          <span className={styles.tipTime}>{now}</span>
         </div>
       ),
     };
   }
   if (kind === 'hp') {
     const point = [...replay.targetSeries].reverse().find((p) => p.time <= time) ?? replay.targetSeries[0];
-    return { ...at, content: <span>{`${t('replay.targetHp')} ${number(point?.hp ?? 0)} · ${fmtSeconds(Math.max(0, time), 2)}`}</span> };
+    return { ...at, content: <span>{`${t('replay.targetHp')} ${number(point?.hp ?? 0)} · ${now}`}</span> };
   }
   if (kind === 'toughness') {
     const point = [...replay.targetSeries].reverse().find((p) => p.time <= time) ?? replay.targetSeries[0];
-    return { ...at, content: <span>{`${t('replay.targetToughness')} ${number(point?.toughness ?? 0)} · ${fmtSeconds(Math.max(0, time), 2)}`}</span> };
+    return { ...at, content: <span>{`${t('replay.targetToughness')} ${number(point?.toughness ?? 0)} · ${now}`}</span> };
   }
   if (kind === 'break') {
     const b = replay.breaks[Number(node.dataset.index)];
     if (!b) return null;
-    const span = (from, to) => (to > replay.duration ? `${fmtSeconds(from, 2)} → ${t('replay.effectOpen')}` : `${fmtSeconds(from, 2)} → ${fmtSeconds(to, 2)}`);
+    const span = (from, to) => (to > replay.duration ? `${when(from)} → ${t('replay.effectOpen')}` : `${when(from)} → ${when(to)}`);
     const member = replay.memberAt[b.position];
     return {
       ...at,
@@ -599,6 +867,7 @@ function describe(e, replay, time) {
               {t('replay.riseSpan')} {span(b.end, b.recovered)}
             </span>
           )}
+          <StoppedLine ms={stoppedWithin(replay.stops, b.start, Math.min(b.recovered, replay.duration))} axis={axis} />
         </div>
       ),
     };

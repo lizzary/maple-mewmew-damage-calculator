@@ -2,6 +2,7 @@ package timeline
 
 import (
 	"errors"
+
 	"maple/combat"
 )
 
@@ -15,12 +16,12 @@ type ProbeRequest struct {
 // ProbeResult checks a sequence while it is being edited. Steps and Casts cover
 // the inputs before the first failure, which Error describes.
 type ProbeResult struct {
-	DurationMS int          `json:"durationMs"`
-	Steps      []Step       `json:"steps"`
-	Casts      []Cast       `json:"casts"`
-	Error      *ProbeError  `json:"error,omitempty"`
-	Cursor     *CursorState `json:"cursor,omitempty"` // nil when an input before the cursor fails
-	Options    []Option     `json:"options"`
+	Timing
+	Steps   []Step       `json:"steps"`
+	Casts   []Cast       `json:"casts"`
+	Error   *ProbeError  `json:"error,omitempty"`
+	Cursor  *CursorState `json:"cursor,omitempty"` // nil when an input before the cursor fails
+	Options []Option     `json:"options"`
 }
 
 type ProbeError struct {
@@ -29,12 +30,13 @@ type ProbeError struct {
 }
 
 type CursorState struct {
-	Index   int            `json:"index"`
-	TimeMS  int            `json:"timeMs"`
-	Active  int            `json:"active"`
-	Started bool           `json:"started"`
-	Marks   map[string]int `json:"marks"`
-	Team    []CursorMember `json:"team"`
+	Index         int            `json:"index"`
+	TimeMS        int            `json:"timeMs"`
+	DungeonTimeMS int            `json:"dungeonTimeMs"`
+	Active        int            `json:"active"`
+	Started       bool           `json:"started"`
+	Marks         map[string]int `json:"marks"`
+	Team          []CursorMember `json:"team"`
 }
 
 type CursorMember struct {
@@ -44,13 +46,12 @@ type CursorMember struct {
 
 // Option is one candidate input at the cursor and what it would perform.
 type Option struct {
-	Action  combat.Action `json:"action"`
-	Slot    int           `json:"slot,omitempty"`
-	OK      bool          `json:"ok"`
-	Reason  string        `json:"reason,omitempty"`
-	StartMS int           `json:"startMs"`
-	EndMS   int           `json:"endMs"`
-	Casts   []Cast        `json:"casts"`
+	Action combat.Action `json:"action"`
+	Slot   int           `json:"slot,omitempty"`
+	OK     bool          `json:"ok"`
+	Reason string        `json:"reason,omitempty"`
+	Span
+	Casts []Cast `json:"casts"`
 }
 
 // Probe replays the sequence, then tries every input at the cursor on a fresh
@@ -60,45 +61,44 @@ func Probe(registry combat.Registry, req ProbeRequest) (ProbeResult, error) {
 	if req.Cursor != nil {
 		cursor = min(max(*req.Cursor, 0), len(req.Actions))
 	}
-	whole, err := newSimulation(registry, req.Request, false)
-	if err != nil {
-		return ProbeResult{}, err
-	}
 	out := ProbeResult{Options: []Option{}}
-	if err := whole.play(req.Actions); err != nil {
+	whole, err := replay(registry, req.Request, false)
+	if err != nil {
 		var step *StepError
 		if !errors.As(err, &step) {
 			return ProbeResult{}, err
 		}
 		out.Error = &ProbeError{Step: step.Index, Reason: step.Err.Error()}
+		// A rejected entry may follow a successful exit. Keep the exit and
+		// its stops out of the accepted prefix, even at a shared endpoint.
+		if step.Action == combat.Switch {
+			accepted := req.Request
+			accepted.Actions = accepted.Actions[:step.Index]
+			whole, err = replay(registry, accepted, false)
+			if err != nil {
+				return ProbeResult{}, err
+			}
+		}
 	}
-	out.DurationMS, out.Steps, out.Casts = whole.now, whole.result.Steps, whole.result.Casts
+	out.Timing, out.Steps, out.Casts = whole.timing(), whole.result.Steps, whole.result.Casts
 	if out.Error != nil && out.Error.Step < cursor {
 		return out, nil
 	}
 	prefix := req.Request
 	prefix.Actions = req.Actions[:cursor:cursor]
-	at, err := newSimulation(registry, prefix, false)
+	at, err := replay(registry, prefix, false)
 	if err != nil {
 		return ProbeResult{}, err
 	}
-	if err := at.play(prefix.Actions); err != nil {
-		return ProbeResult{}, err // unreachable: the whole sequence passed this prefix
-	}
-	state := &CursorState{Index: cursor, TimeMS: at.now, Active: at.active + 1, Started: at.started, Marks: map[string]int{}}
+	state := &CursorState{Index: cursor, TimeMS: at.now, DungeonTimeMS: at.TimeMS(combat.DungeonClock),
+		Active: at.active + 1, Started: at.started, Marks: map[string]int{}}
 	for element, n := range at.marks {
 		if n > 0 {
 			state.Marks[element] = n
 		}
 	}
 	for _, a := range at.actors {
-		m := CursorMember{Energy: a.energy, Cooldowns: map[string]Cooldown{}}
-		for key, until := range a.cooldowns {
-			if until > at.now {
-				m.Cooldowns[key] = Cooldown{a.cooldownFrom[key], until}
-			}
-		}
-		state.Team = append(state.Team, m)
+		state.Team = append(state.Team, CursorMember{Energy: a.energy, Cooldowns: a.cooldownWindows()})
 	}
 	out.Cursor = state
 	candidates := []Input{{Action: combat.Light}, {Action: combat.Heavy}, {Action: combat.E}, {Action: combat.Q}, {Action: combat.Kibo}}
@@ -122,10 +122,7 @@ func tryInput(registry combat.Registry, prefix Request, input Input) Option {
 	option := Option{Action: input.Action, Slot: input.Slot, Casts: []Cast{}}
 	req := prefix
 	req.Actions = append(prefix.Actions, input)
-	s, err := newSimulation(registry, req, false)
-	if err == nil {
-		err = s.play(req.Actions)
-	}
+	s, err := replay(registry, req, false)
 	if err != nil {
 		var step *StepError
 		if errors.As(err, &step) {
@@ -135,7 +132,7 @@ func tryInput(registry combat.Registry, prefix Request, input Input) Option {
 		return option
 	}
 	last := s.result.Steps[len(s.result.Steps)-1]
-	option.OK, option.StartMS, option.EndMS = true, last.StartMS, last.EndMS
+	option.OK, option.Span = true, last.Span
 	for _, c := range s.result.Casts {
 		if c.Step == len(req.Actions)-1 {
 			option.Casts = append(option.Casts, c)

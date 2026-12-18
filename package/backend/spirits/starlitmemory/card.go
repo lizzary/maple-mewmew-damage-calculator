@@ -1,27 +1,23 @@
 package starlitmemory
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/spirits/public"
+)
 
-type card struct {
-	grade  int
-	active bool
-}
+type card struct{ grade int }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if (sig.Kind != "markGain" && sig.Kind != "markConsume") || sig.Element != "thunder" {
-		return
+	if sig.Kind == "equip" {
+		public.WatchThunderMarks(ctx, c.refresh)
 	}
-	active := ctx.Marks("thunder") >= 2
-	if c.active == active {
-		return
-	}
-	c.active = active
+}
+
+func (c *card) refresh(ctx combat.Context, duration int) {
 	for _, action := range []combat.Action{combat.E, combat.Q} {
-		key := "starlitmemory." + string(action)
-		if active {
-			ctx.Buff(combat.Buff{Key: key, Name: "星晚的追忆", Target: "self", Action: action, Damage: skillDamagePercent[c.grade] / 100})
-		} else {
-			ctx.RemoveBuff(key)
-		}
+		ctx.Buff(combat.Buff{
+			Key: "starlitmemory." + string(action), Name: "星晚的追忆", Target: "self",
+			Action: action, DurationMS: duration, Damage: skillDamagePercent[c.grade] / 100,
+		})
 	}
 }

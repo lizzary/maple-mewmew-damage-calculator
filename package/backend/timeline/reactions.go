@@ -8,7 +8,8 @@ import (
 // The party shares both its marks and the five-second interval on 平和.
 type reactionState struct {
 	lastMark      string
-	nextLightProc int
+	nextLightProc int // effect time
+	dotUntil      int // last expiry of independent fire ticks, in effect time
 	pursuitStacks int
 }
 
@@ -82,10 +83,10 @@ func (a *actor) BurstOnce(element string, marks int) {
 		a.Hit(combat.Hit{Name: "暴晒·真实伤害", Element: element, Ratio: 0.3 * n, True: true})
 	case "fire":
 		const ticks = 6
-		a.dotUntil = max(a.dotUntil, a.now+ticks*1000)
+		a.dotUntil = max(a.dotUntil, a.Now()+ticks*1000)
 		for second := 1; second <= ticks; second++ {
 			a.After(second*1000, func(ctx combat.Context) {
-				ctx.Hit(combat.Hit{Name: "烈焰·持续伤害", Element: element, Ratio: 0.1 * n, Overlimit: true})
+				ctx.Hit(combat.Hit{Name: "烈焰·持续伤害", Element: element, Ratio: 0.1 * n, Overlimit: true, SecondaryOverlimit: true})
 			})
 		}
 	case "ice":
@@ -120,8 +121,8 @@ func (a *actor) Pursuit(stacks int) {
 // 公测教学 6701 以命中触发，首次持有后允许下一击触发，后续两次触发相隔至少五秒。
 // 951 原始伤害组按每层 1% 攻击力取值，消耗前的命中也能触发平和。
 func (a *actor) onMarkHit() {
-	if n := a.Marks("light"); n > 0 && a.now >= a.nextLightProc {
-		a.nextLightProc = a.now + 5000
-		a.Hit(combat.Hit{Name: "光印记·平和", Element: "light", Ratio: 0.01 * float64(n), Overlimit: true})
+	if n := a.Marks("light"); n > 0 && a.Now() >= a.nextLightProc {
+		a.nextLightProc = a.Now() + 5000
+		a.Hit(combat.Hit{Name: "光印记·平和", Element: "light", Ratio: 0.01 * float64(n), Overlimit: true, SecondaryOverlimit: true})
 	}
 }

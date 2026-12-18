@@ -70,15 +70,17 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.Buff(combat.Buff{Key: "pepe.penetration", Name: "侠气纵横", Target: "self", DurationMS: 15000, DefensePenetration: .08 * float64(c.penetrationStacks)})
 		}}, nil
 	case combat.E, combat.Q:
+		var stop combat.TimeStop
 		name, key := "聚阴纳阳", "e"
 		frames := eFrames
 		if a == combat.Q {
 			name, key = "佩佩元气弹", "q"
 			frames = qFrames
+			stop = qTimeStop
 		} else if ctx.Cooldown("e") > 0 {
 			return combat.Plan{}, fmt.Errorf("聚阴纳阳冷却还剩 %d ms", ctx.Cooldown("e"))
 		}
-		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), ResourceKey: combat.ManualResource, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), TimeStop: stop, ResourceKey: combat.ManualResource, Apply: func(ctx combat.Context) {
 			c.lightStage, c.heavyStage = 0, 0
 			ratio := c.ratio(key, a)
 			if a == combat.Q {
@@ -114,7 +116,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "侠佩掌", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "侠佩掌", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "侠佩掌", Ratio: c.ratio("entry", a)})
 			ctx.ApplyResource("entry")
 			ctx.AddMarks("earth", 1)

@@ -95,13 +95,15 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.Hit(combat.Hit{Name: "流水贯石·重击", Element: "light", Ratio: 2 * c.ratio("heavy", action)})
 		}}, nil
 	case combat.E, combat.Q:
+		var stop combat.TimeStop
 		name, frames := "旋光", eFrames
 		if action == combat.Q {
 			name, frames = "恒世之枪", qFrames
+			stop = qTimeStop
 		} else if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("旋光冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), TimeStop: stop, Apply: func(ctx combat.Context) {
 			c.lightStage, c.shortcut = 0, false
 			ctx.Hit(combat.Hit{Name: name, Element: "light", Ratio: c.ratio(string(action), action)})
 			c.courage(ctx)
@@ -117,7 +119,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "踏波", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "踏波", DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage, c.shortcut = 4, true
 			ctx.Hit(combat.Hit{Name: "踏波", Element: "light", Ratio: c.ratio("entry", action)})
 			ctx.SetCooldown("entry", 24000)

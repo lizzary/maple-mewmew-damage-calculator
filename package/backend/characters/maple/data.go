@@ -16,6 +16,8 @@ const (
 	qFrames          = 179 // 19900813，后续法阵独立
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(116)) // 19900813
+
 const (
 	heavyHits     = 5
 	spinHits      = 7

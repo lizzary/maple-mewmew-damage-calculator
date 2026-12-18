@@ -5,6 +5,8 @@ import (
 	"maple/spirits/public"
 )
 
+const triggerIntervalMS = 17 // 19002001.triggerInv，同刻多段只计一次。
+
 // Soul essence 10101, skill 1900200 (stars 1–5, in percent).
 var breakEfficiencyPercentPerStack = []float64{3.4, 4.25, 5.1, 5.95, 6.8}
 

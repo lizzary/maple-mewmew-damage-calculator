@@ -129,7 +129,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.SetCooldown("e", 16000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "封印，解除！", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "封印，解除！", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			stacks, perMarkMS := 6, 5000
 			if c.tuning >= 4 {
 				stacks += 3
@@ -150,7 +150,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "一瞬的灼热", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "一瞬的灼热", DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "一瞬的灼热", Ratio: c.ratio("entry", a)})
 			// 官方修复说明第 6 条：未消耗雷印也触发一弦，但不凭空补充弹药。
 			if c.consume(ctx, "thunder") == 0 {

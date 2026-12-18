@@ -16,6 +16,8 @@ const (
 	qFrames          = 200 // 10800313
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(115)) // 10800313
+
 var lightPortions = [...]float64{30, 60, 80} // 原生单箭 15/20/20%，每段射出 2/3/4 箭。
 
 // 米蒂，公测 3217420 的基础成长面板与角色 108003 各级技能描述。

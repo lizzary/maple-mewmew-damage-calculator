@@ -5,7 +5,7 @@ import "maple/combat"
 type card struct{ grade int }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "heal" || sig.Slot != ctx.Slot() || sig.TargetSlot <= 0 {
+	if sig.Kind != "heal" || sig.Slot != ctx.Slot() || sig.Kibo || sig.TargetSlot <= 0 {
 		return
 	}
 	ctx.Buff(combat.Buff{

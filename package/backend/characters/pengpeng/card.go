@@ -138,7 +138,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 			ctx.SetCooldown("e", 20000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "猛虎扑食", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "猛虎扑食", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 0, 0
 			ctx.Hit(combat.Hit{Name: "猛虎扑食", Ratio: c.ratio("q", a)})
 			// 17199179081180001 的第 157、171、240 帧在伤害后注入 650。

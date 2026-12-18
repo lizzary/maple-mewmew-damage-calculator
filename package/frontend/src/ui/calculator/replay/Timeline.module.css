@@ -18,6 +18,11 @@
 
 .title {
   font-size: var(--fs-14);
+  white-space: nowrap;
+}
+
+.toolbar .axisSwitch {
+  align-self: center;
 }
 
 .tools {
@@ -83,6 +88,13 @@
 
 .trackLabel {
   padding-left: 22px;
+  color: var(--ink-2);
+  font-size: var(--fs-11);
+}
+
+.stopsLabel {
+  gap: 5px;
+  overflow: hidden;
   color: var(--ink-2);
   font-size: var(--fs-11);
 }
@@ -311,6 +323,46 @@
   pointer-events: none;
 }
 
+/* Time stops, on the global timeline: the same hatching on the stop row, on every bar
+   that ran through a stop and under the charts, so a stop reads as one column. */
+.hatchWash {
+  fill: var(--paper-0);
+  fill-opacity: 0.42;
+}
+
+.hatchLine {
+  stroke: var(--ink-2);
+  stroke-opacity: 0.4;
+  stroke-width: 1.4;
+}
+
+.stopHatch {
+  pointer-events: none;
+}
+
+.stopTag {
+  fill: var(--paper-0);
+  fill-opacity: 0.94;
+  pointer-events: none;
+}
+
+.stopBlock {
+  fill: var(--paper-3);
+  stroke: var(--line-3);
+  stroke-width: 1;
+  transition: fill var(--t-fast);
+}
+
+[data-kind='stop']:hover .stopBlock {
+  fill: var(--paper-4);
+}
+
+.stopText {
+  font-size: 10px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
 .playhead {
   position: absolute;
   top: 0;
@@ -375,6 +427,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.tipStop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
 .tipSeries {
   display: flex;
   align-items: center;
@@ -394,6 +453,24 @@
 }
 
 @media (max-width: 759px) {
+  /* Two rows on phones: the title and the timeline choice, then following and zoom. */
+  .toolbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .toolbar .axisSwitch {
+    margin-left: auto;
+  }
+
+  .tools {
+    flex-basis: 100%;
+  }
+
+  .tools > label {
+    margin-right: auto;
+  }
+
   .labels {
     width: 104px;
   }

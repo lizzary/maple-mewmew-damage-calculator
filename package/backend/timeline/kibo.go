@@ -1,6 +1,41 @@
 package timeline
 
-import "maple/combat"
+import (
+	"fmt"
+
+	"maple/combat"
+)
+
+func (a *actor) performKibo() error {
+	name := a.kibo.ActiveSkill
+	if name == "" {
+		name = "奇波技能"
+	}
+	start := a.now
+	if a.build.Kibo != nil {
+		if ms := a.Cooldown("kibo"); ms > 0 {
+			return fmt.Errorf("%s冷却中，还需 %d 毫秒", name, ms)
+		}
+		if err := a.beginCast(a.kibo.CastDurationMS, a.kibo.TimeStop); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		a.SetCooldown("kibo", a.kibo.EffectiveKiboCooldownMS())
+		if a.kibo.CastDurationMS > 0 {
+			a.advance(start + a.kibo.CastDurationMS)
+		}
+	}
+	a.event("kibo", name, 0)
+	a.cast(combat.Kibo, combat.Kibo, name, start)
+	a.resolvingAction = combat.Kibo
+	sig := combat.Signal{Kind: "kibo", Slot: a.slot, Action: combat.Kibo, Name: name, Build: a.build}
+	a.broadcast(sig)
+	if a.build.Kibo != nil {
+		sig.Kind = combat.KiboEnd
+		a.notify(sig)
+	}
+	a.resolvingAction = ""
+	return nil
+}
 
 // KiboPanel reports the partner's own modifiers, not the character's base stats.
 // HP is relative to the modified maximum until kibo base panels are available.

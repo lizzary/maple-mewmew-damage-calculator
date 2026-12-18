@@ -16,6 +16,8 @@ const (
 	qFrames     = 252 // 10800513
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(189)) // 10800513
+
 // 公测客户端 3217420，角色 108005。轻击逐段倍率由各段原生伤害与命中数合计。
 var levels = map[int]combat.Stats{
 	1:   {HP: 244, Attack: 42, Defense: 3, Overlimit: 6.84, CritRate: .05, CritDamage: 1.5},

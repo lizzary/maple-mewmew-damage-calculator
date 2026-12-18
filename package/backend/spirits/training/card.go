@@ -7,7 +7,8 @@ type card struct {
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Slot != ctx.Slot() || sig.Kind != "hit" || sig.Damage <= 0 {
+	// 19010101/6 需要地、光伤害标签 33/38；光超限附加的 996 真伤无 38。
+	if sig.Slot != ctx.Slot() || sig.Kind != "hit" || sig.Kibo || sig.True || sig.Damage <= 0 {
 		return
 	}
 	switch sig.Element {

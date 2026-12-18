@@ -47,6 +47,8 @@ type Gear struct {
 	LevelTiers         []int                               `json:"levelTiers,omitempty"`         // selectable levels for cards without panel data
 	SkillLevelBySource []int                               `json:"skillLevelBySource,omitempty"` // indexed by current source stage; 0 is the default
 	ActiveSkill        string                              `json:"activeSkill,omitempty"`
+	CastDurationMS     int                                 `json:"-"`                    // kibo signature, instant by default
+	TimeStop           TimeStop                            `json:"-"`                    // within CastDurationMS
 	CooldownMS         int                                 `json:"cooldownMs,omitempty"` // base cooldown of the active kibo skill
 	Traits             []string                            `json:"traits,omitempty"`     // fixed kibo passive skills
 	Skills             map[string][]float64                `json:"skills,omitempty"`
@@ -68,6 +70,10 @@ const KiboSkill = "kiboSkill"
 // KiboEnd follows all synchronous effects of a successful signature cast.
 const KiboEnd = "kiboEnd"
 
+// BeforeHit lets on-contact effects modify this hit, after its element and
+// action are known but before damage, toughness and critical chance are sampled.
+const BeforeHit = "beforeHit"
+
 // All three transitions retain the slot that depleted the target's toughness.
 const (
 	ToughnessBreak    = "toughnessBreak"
@@ -80,20 +86,21 @@ const (
 // Optional precisionDefense, perfectParry and movingShot events belong to the
 // active character. The stationary, non-attacking training dummy emits none.
 type Signal struct {
-	Kind         string // equip, battleStart, cast, healingCast, action, hit, heal, shield, switch, enterField, kibo, toughness events, markGain, markConsume
-	Slot         int    // source slot (new active slot for switch)
-	TargetSlot   int    // recipient of a heal or shield
-	Action       Action
-	Name         string
-	Damage       float64
-	CritChance   float64 // probability of an ordinary critical hit, zero on true/overlimit hits
-	TargetBroken bool    // hit snapshot before this hit's own toughness damage
-	Count        int     // marks gained/consumed or connected hits when known
-	Element      string  // resolved damage element on hit
-	Overlimit    bool
-	True         bool  // true damage cannot retrigger on-hit follow-ups
-	Kibo         bool  // hit came from the equipped partner, not the character
-	Build        Build // populated on equip and kibo
+	Kind               string // equip, battleStart, cast, healingCast, beforeHit, hit, action, heal, shield, switch, enterField, kibo, toughness events, markGain, markConsume
+	Slot               int    // source slot (new active slot for switch)
+	TargetSlot         int    // recipient of a heal or shield
+	Action             Action
+	Name               string
+	Damage             float64 // BeforeHit: unmodified base amount. On hit: resolved damage.
+	CritChance         float64 // probability of an ordinary critical hit, zero on true/overlimit hits
+	TargetBroken       bool    // hit snapshot before this hit's own toughness damage
+	Count              int     // marks gained/consumed or connected hits when known
+	Element            string  // resolved damage element on hit
+	Overlimit          bool
+	SecondaryOverlimit bool  // 平和 or 烈焰 tick, not a mark detonation
+	True               bool  // true damage cannot retrigger on-hit follow-ups
+	Kibo               bool  // hit came from the equipped partner, not the character
+	Build              Build // populated on equip and kibo
 }
 type Attachment interface{ OnEvent(Context, Signal) }
 

@@ -8,7 +8,8 @@ type card struct {
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "markConsume" || sig.Slot != ctx.Slot() {
+	// 19011101 仅累计携带者自己的消耗，同槽奇波消耗共享印记也不会累计。
+	if sig.Kind != "markConsume" || sig.Slot != ctx.Slot() || sig.Kibo || sig.Action == combat.Kibo {
 		return
 	}
 	c.remainder += sig.Count

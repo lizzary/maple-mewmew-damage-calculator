@@ -109,7 +109,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		return c.spin(ctx)
 	case combat.Q:
 		hadCombo := ctx.HasBuff(comboKey)
-		return combat.Plan{Name: "肉垫冲击", DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "肉垫冲击", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			c.hit(ctx, "肉垫冲击", c.ratio("q", action))
 			ctx.AddMarks("light", 2)

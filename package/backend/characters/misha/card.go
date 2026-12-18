@@ -121,7 +121,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 24000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "森之祈愿", DurationMS: combat.FramesMS(qFrames), Healing: true, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "森之祈愿", DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Healing: true, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			c.fastHeavy = c.tuning >= 2
 			ratio := c.ratio("q", action)

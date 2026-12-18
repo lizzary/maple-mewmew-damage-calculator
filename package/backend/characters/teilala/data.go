@@ -16,6 +16,11 @@ const (
 	entryFrames        = 102 // 10800121
 )
 
+var (
+	qTimeStop     = combat.StopMS(combat.FramesMS(90)) // 10800113
+	entryTimeStop = combat.StopMS(combat.FramesMS(24)) // 10800121
+)
+
 // 忒拉拉，公测 3217420 的基础成长面板与角色 108001 各级技能描述。
 var levels = map[int]combat.Stats{
 	1:   {HP: 242, Attack: 46, Defense: 2, Overlimit: 12.936, CritRate: 0.05, CritDamage: 1.5},

@@ -16,6 +16,8 @@ const (
 	qFrames           = 322 // 10100713
 )
 
+var qTimeStop = combat.StopMS(combat.FramesMS(155)) // 10100713
+
 // 10100704 六轮按各自攻击键桥接计时，末轮可衔接 10100705。
 var flurryFrames = [...]int{13, 36, 28, 28, 28, 62}
 

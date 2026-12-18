@@ -180,7 +180,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			ctx.SetCooldown("e", 18000)
 		}}, nil
 	case combat.Q:
-		return combat.Plan{Name: "风暴再临", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "风暴再临", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(qFrames), TimeStop: qTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage, c.chaseStage, c.chaseFromE = 0, 0, false
 			ctx.Hit(combat.Hit{Name: "风暴再临", Ratio: c.ratio("q", action)})
 			if c.tuning >= 4 {
@@ -199,7 +199,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if ctx.Cooldown("entry") > 0 {
 			return combat.Plan{}, nil
 		}
-		return combat.Plan{Name: "追猎之翼", DurationMS: combat.FramesMS(entryFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "追猎之翼", DurationMS: combat.FramesMS(entryFrames), TimeStop: entryTimeStop, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			c.wings(ctx)
 			ctx.Hit(combat.Hit{Name: "追猎之翼", Ratio: c.ratio("entry", action)})
