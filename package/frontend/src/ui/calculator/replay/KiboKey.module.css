@@ -1,0 +1,20 @@
+.key {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.own {
+  flex: 1;
+  background: var(--ink-3);
+}
+
+/* The same lightening the kibo's part of a damage bar gets. */
+.kibo {
+  flex: 1;
+  background: color-mix(in srgb, var(--ink-3) 45%, var(--paper-0));
+  box-shadow: inset 1px 0 0 var(--paper-0);
+}

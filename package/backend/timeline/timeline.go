@@ -27,35 +27,54 @@ type Request struct {
 	Target    dummy.Config   `json:"target"`
 	Actions   []Input        `json:"actions"`
 }
+type DamageTotals struct {
+	CharacterDamage float64 `json:"characterDamage"`
+	KiboDamage      float64 `json:"kiboDamage"`
+}
+
+func (d *DamageTotals) add(amount float64, kibo bool) {
+	if kibo {
+		d.KiboDamage += amount
+	} else {
+		d.CharacterDamage += amount
+	}
+}
+
 type Event struct {
-	KiboHPFraction float64 `json:"kiboHpFraction,omitempty"`
-	TimeMS         int     `json:"timeMs"`
-	DungeonTimeMS  int     `json:"dungeonTimeMs"`
-	Kind           string  `json:"kind"`
-	Slot           int     `json:"slot"`
-	Name           string  `json:"name"`
-	Damage         float64 `json:"damage,omitempty"`
-	BuffKey        string  `json:"buffKey,omitempty"`
-	DurationMS     int     `json:"durationMs,omitempty"`
-	Target         string  `json:"target,omitempty"`
-	TargetSlot     int     `json:"targetSlot,omitempty"`
-	Shield         float64 `json:"shield,omitempty"`  // shield HP granted to each recipient
-	Healing        float64 `json:"healing,omitempty"` // nominal heal before the full-HP cap
-	EffectID       int     `json:"effectId,omitempty"`
-	Element        string  `json:"element,omitempty"`   // hit element or mark element
-	Overlimit      bool    `json:"overlimit,omitempty"` // overlimit hit
-	True           bool    `json:"true,omitempty"`      // true-damage hit
-	Kibo           bool    `json:"kibo,omitempty"`      // hit dealt by the partner
-	Count          int     `json:"count,omitempty"`     // marks held after a mark event
-	Delta          int     `json:"delta,omitempty"`     // marks gained (positive) or spent (negative)
+	Periodic        bool          `json:"periodic,omitempty"`
+	Action          combat.Action `json:"action,omitempty"`
+	ToughnessDamage float64       `json:"toughnessDamage,omitempty"`
+	KiboHPFraction  float64       `json:"kiboHpFraction,omitempty"`
+	TimeMS          int           `json:"timeMs"`
+	DungeonTimeMS   int           `json:"dungeonTimeMs"`
+	Kind            string        `json:"kind"`
+	Slot            int           `json:"slot"`
+	Name            string        `json:"name"`
+	Damage          float64       `json:"damage,omitempty"`
+	BuffKey         string        `json:"buffKey,omitempty"`
+	DurationMS      int           `json:"durationMs,omitempty"`
+	Target          string        `json:"target,omitempty"`
+	TargetSlot      int           `json:"targetSlot,omitempty"`
+	Shield          float64       `json:"shield,omitempty"`  // shield HP granted to each recipient
+	Healing         float64       `json:"healing,omitempty"` // nominal heal before the full-HP cap
+	EffectID        int           `json:"effectId,omitempty"`
+	Element         string        `json:"element,omitempty"`   // hit element or mark element
+	Overlimit       bool          `json:"overlimit,omitempty"` // overlimit hit
+	True            bool          `json:"true,omitempty"`      // true-damage hit
+	Kibo            bool          `json:"kibo,omitempty"`      // companion was the source
+	Count           int           `json:"count,omitempty"`     // marks held after a mark event
+	Delta           int           `json:"delta,omitempty"`     // marks gained (positive) or spent (negative)
 }
 type Member struct {
+	DamageTotals
+	KiboID    string         `json:"kiboId,omitempty"`
 	ID        string         `json:"id"`
 	Energy    float64        `json:"energy"`
 	Damage    float64        `json:"damage"`
 	Cooldowns map[string]int `json:"cooldownsMs"`
 }
 type Result struct {
+	DamageTotals
 	Timing
 	TotalDamage float64        `json:"totalDamage"`
 	DPS         float64        `json:"dps"`
@@ -74,11 +93,12 @@ type Result struct {
 
 type simulation struct {
 	scheduler
-	weatherMS int
-	active    int
-	started   bool
-	actors    []*actor
-	marks     map[string]int
+	pendingUntil int // last scheduled direct companion impact, on the global clock
+	weatherMS    int
+	active       int
+	started      bool
+	actors       []*actor
+	marks        map[string]int
 	reactionState
 	buffs     []*effect
 	result    Result
@@ -86,13 +106,16 @@ type simulation struct {
 	stepIndex int  // input being executed
 }
 type actor struct {
+	DamageTotals
+	kiboStats                 combat.Stats
+	kiboCard                  combat.Card
 	kiboEnergy, kiboMaxEnergy float64
 	*simulation
 	slot            int
 	build           combat.Build
 	def             combat.Character
 	kibo            combat.Gear
-	kiboHP          float64 // fraction of the kibo's own max HP, independent of its missing base panel
+	kiboHP          float64 // fraction of the kibo's own max HP
 	stats           combat.Stats
 	card            combat.Card
 	resolvingAction combat.Action   // set only while applying direct hits
@@ -167,6 +190,8 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		if b.Kibo != nil {
 			a.kiboHP = 1
 			a.kibo = registry.Kibo[b.Kibo.ID]
+			a.kiboStats = a.kibo.KiboStats(*b.Kibo)
+			a.kiboCard = a.kibo.Actions(*b.Kibo, gear...)
 			a.kiboMaxEnergy = a.kibo.KiboMaxEnergy
 			if a.kiboMaxEnergy <= 0 {
 				a.kiboMaxEnergy = 100
@@ -231,7 +256,12 @@ func (s *simulation) play(inputs []Input) error {
 
 // finish summarizes the run at the current time.
 func (s *simulation) finish() Result {
+	if s.pendingUntil > s.now {
+		s.advance(s.pendingUntil)
+		s.capture()
+	}
 	s.result.Timing = s.timing()
+	s.projectCasts()
 	s.result.projectReplay()
 	if ms := s.result.DungeonDurationMS; ms > 0 {
 		s.result.DPS = s.result.TotalDamage * 1000 / float64(ms)
@@ -245,7 +275,7 @@ func (s *simulation) finish() Result {
 				cd[key] = left
 			}
 		}
-		s.result.Team = append(s.result.Team, Member{a.build.ID, a.energy, a.damage, cd})
+		s.result.Team = append(s.result.Team, Member{ID: a.build.ID, KiboID: a.kibo.ID, Energy: a.energy, Damage: a.damage, DamageTotals: a.DamageTotals, Cooldowns: cd})
 	}
 	return s.result
 }
@@ -300,6 +330,8 @@ func (s *simulation) step(input Input) error {
 	switch input.Action {
 	case combat.Kibo:
 		return a.performKibo()
+	case combat.JointStrike:
+		return a.performJointStrike()
 	case combat.Light, combat.Heavy, combat.E, combat.Q:
 		return a.perform(input.Action)
 	default:

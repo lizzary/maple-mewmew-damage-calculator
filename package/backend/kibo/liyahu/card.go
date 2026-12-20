@@ -14,6 +14,6 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	case "equip":
 		ctx.Buff(combat.Buff{Key: "liyahu.fang", Name: "獠牙", Target: "self", KiboOnly: true, Requires: combat.BrokenTarget, CritDamage: brokenCritDamagePercent / 100.0})
 	case "kibo":
-		ctx.Buff(combat.Buff{Key: "liyahu.crit", Name: "冰牙横扫", Target: "self", KiboOnly: true, CritRate: critPercent / 100.0, DurationMS: 16000})
+		ctx.Buff(combat.Buff{Key: "liyahu.crit", Name: "冰牙横扫", Target: "self", KiboOnly: true, CritRate: critPercent / 100.0, DurationMS: buffDurationMS})
 	}
 }

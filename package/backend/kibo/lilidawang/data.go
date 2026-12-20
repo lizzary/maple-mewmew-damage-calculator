@@ -1,6 +1,7 @@
 package lilidawang
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/gancuililuo"
@@ -8,7 +9,6 @@ import (
 	"maple/kibo/factor/flash/yuanqimanman"
 	"maple/kibo/factor/initial/buqubunao"
 	"maple/kibo/factor/initial/jianren"
-	"maple/kibo/public"
 )
 
 const (
@@ -20,6 +20,8 @@ const (
 )
 
 var ripeEnergyPercent = []float64{2, 2.4, 3, 3.6, 4}
+
+var ripeHealMaxHPPercent = []float64{0.9, 1.1, 1.4, 1.7, 1.9}
 
 var initialCandidates = []string{
 	jianren.ID,   // 坚韧
@@ -34,14 +36,33 @@ var flashCandidates = []string{
 	chaofan.ID,      // 超凡
 }
 
-var Definition = public.Definition("lilidawang", "粒粒大王", public.ActiveSkill{Name: "播种季节", CooldownMS: 30_000}, "5星", map[string][]float64{
-	"unripeEnergyPercent":    {1, 1.2, 1.5, 1.8, 2},
-	"unripeHealMaxHPPercent": {0.7, 0.9, 1.1, 1.3, 1.4},
-	"ripeEnergyPercent":      ripeEnergyPercent,
-	"ripeHealMaxHPPercent":   {0.9, 1.1, 1.4, 1.7, 1.9},
-	"seeds":                  {seeds},
-	"ripenMs":                {ripenMS},
-	"traitHealMaxHPPercent":  {traitHealMaxHPPercent},
-	"critRatePercent":        {critRatePercent},
-	"traitDurationMs":        {traitDurationMS},
-}, newCard, initialCandidates, flashCandidates, "振奋谷粒")
+var jointStrike = combat.NewKiboJointStrike("大王重击", 56,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "lilidawang", Name: "粒粒大王", Rarity: "5星",
+	ActiveSkill: "播种季节", CooldownMS: 30_000, JointStrike: jointStrike,
+	KiboElement: "wood", KiboSecondary: "earth", CastDurationMS: combat.FramesMS(275),
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"振奋谷粒"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 1.3335, Attack: 0.6625, Defense: 1.9498, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.1374, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"unripeEnergyPercent":    {1, 1.2, 1.5, 1.8, 2},
+		"unripeHealMaxHPPercent": {0.7, 0.9, 1.1, 1.3, 1.4},
+		"ripeEnergyPercent":      ripeEnergyPercent,
+		"ripeHealMaxHPPercent":   ripeHealMaxHPPercent,
+		"seeds":                  {seeds},
+		"ripenMs":                {ripenMS},
+		"traitHealMaxHPPercent":  {traitHealMaxHPPercent},
+		"critRatePercent":        {critRatePercent},
+		"traitDurationMs":        {traitDurationMS},
+	},
+}, newCard)

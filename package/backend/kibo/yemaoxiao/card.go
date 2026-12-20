@@ -1,18 +1,34 @@
 package yemaoxiao
 
-import "maple/combat"
+import (
+	"math/rand"
 
-type card struct{ vulnerability float64 }
+	"maple/combat"
+	"maple/kibo/factor"
+)
 
-func newCard(level int) combat.Attachment {
-	return card{vulnerability: (baseDarkVulnerabilityPercent + extraDarkVulnerabilityCapPercent[level-1]) / 100}
+type card struct {
+	tier   int
+	random *rand.Rand
 }
 
-func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
+func newCard(level int) combat.Attachment {
+	return &card{tier: level - 1}
+}
+
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if !factor.OwnDamage(ctx, sig) || sig.KiboContact == 0 {
 		return
 	}
-	ctx.Buff(combat.Buff{Key: "yemaoxiao.dark", Name: "暗影下压", Target: "enemy", Element: "dark",
-		Vulnerability: c.vulnerability, DurationMS: durationMS})
-	// 撕裂之爪的额外伤害只来自奇波自身命中。
+	if sig.Action == combat.Kibo && sig.KiboContact == 1 {
+		vulnerability := combat.ScalePercent(baseDarkVulnerabilityPercent, extraDarkVulnerabilityPer100OverlimitPercent[c.tier], extraDarkVulnerabilityCapPercent[c.tier], ctx.KiboBaseStats().Overlimit/100)
+		ctx.Buff(combat.Buff{Key: "yemaoxiao.dark", Name: "暗影下压", Target: "enemy", Element: "dark",
+			Vulnerability: vulnerability, DurationMS: durationMS})
+	}
+	if c.random == nil {
+		c.random = combat.NewRand("yemaoxiao", ctx.Slot())
+	}
+	if c.random.Float64() < extraHitChancePercent/100.0 {
+		ctx.Hit(combat.Hit{Name: clawName, Kibo: true, Element: "none", Ratio: extraHitDamagePercent / 100.0, ToughnessRatio: extraHitToughnessRatio})
+	}
 }

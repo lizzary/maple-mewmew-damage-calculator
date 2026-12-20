@@ -103,6 +103,8 @@ func skillTable() map[string][]float64 {
 var skills = skillTable()
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 104001172
+
 	ID: "yuanqiandai", Name: "源千代", Role: "爆发", Element: "dark", Elements: []string{"dark"},
 	Levels: levels, Skills: skills, BreakPower: 560, Ascensions: ascensions, Favorability: favorabilityBonus,
 	// 定弦名称与说明取先遣服 33602849 的 hero_grade 163–168，触发条件对照战斗元素。

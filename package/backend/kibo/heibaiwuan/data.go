@@ -1,6 +1,7 @@
 package heibaiwuan
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,7 +9,6 @@ import (
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/congrong"
 	"maple/kibo/factor/initial/jiejian"
-	"maple/kibo/public"
 )
 
 const (
@@ -17,6 +17,10 @@ const (
 )
 
 var critDamageCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
+
+var perUnit = []float64{0.857, 1.071, 1.4, 1.714, 1.929}
+
+const buffDurationMS = 16000
 
 var initialCandidates = []string{
 	jiejian.ID,  // 节俭
@@ -31,11 +35,35 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("heibaiwuan", "黑白无安", public.ActiveSkill{Name: "摄灵领域", CooldownMS: 24_000}, "4星", map[string][]float64{
-	"maxDomainDamagePercent":              {88.5, 106.2, 133, 159.3, 177},
-	"baseCritDamagePercent":               {baseCritDamagePercent},
-	"extraCritDamagePer10CritRatePercent": {.9, 1.1, 1.4, 1.7, 1.9},
-	"extraCritDamageCapPercent":           critDamageCapPercent, // 沿用图鉴字段名，数值包含基础 1.5%。
-	"teamCritRatePercent":                 {teamCritRatePercent},
-	"darkMarks":                           {1},
-}, newCard, initialCandidates, flashCandidates, "幽火")
+var jointStrike = combat.NewKiboJointStrike("无安之力", 50,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "heibaiwuan", Name: "黑白无安", Rarity: "4星",
+	ActiveSkill: "摄灵领域", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "dark", CastDurationMS: combat.FramesMS(155),
+	// 摄灵领域复用其他奇波的动作。伤害和削韧取黑白无安自身的五档覆盖及命中元素。
+	Signature: []combat.KiboHit{
+		{Name: "摄灵领域·领域", Count: 5, Percent: []float64{14.5, 17.4, 21.8, 26.1, 29}, ToughnessRatio: 0.259},
+		{Name: "摄灵领域·终击", Percent: []float64{16, 19.2, 24, 28.8, 32}, ToughnessRatio: 0.323},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"幽火"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 1.0347, Attack: 0.8773, Defense: 1.8087, BreakPower: 1.5, Overlimit: 0.5224, CritRate: 0.1668, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"maxDomainDamagePercent":              {88.5, 106.2, 133, 159.3, 177},
+		"baseCritDamagePercent":               {baseCritDamagePercent},
+		"extraCritDamagePer10CritRatePercent": perUnit,
+		"extraCritDamageCapPercent":           critDamageCapPercent, // 沿用图鉴字段名，数值包含基础 1.5%。
+		"teamCritRatePercent":                 {teamCritRatePercent},
+		"darkMarks":                           {1},
+	},
+}, newCard)

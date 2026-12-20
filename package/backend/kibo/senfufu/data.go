@@ -1,6 +1,7 @@
 package senfufu
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/quanneng"
@@ -9,12 +10,14 @@ import (
 	"maple/kibo/factor/flash/xingyun"
 	"maple/kibo/factor/initial/danshi"
 	"maple/kibo/factor/initial/yonggan"
-	"maple/kibo/public"
 )
 
 const (
 	entryPercent      = 14
 	critDamagePercent = 9
+	durationMS        = 16_000
+	woodMarksConsumed = 1
+	seedCount         = 15
 )
 
 var initialCandidates = []string{
@@ -31,10 +34,41 @@ var flashCandidates = []string{
 	chaofan.ID,     // 超凡
 }
 
-var Definition = public.Definition("senfufu", "森浮浮", public.ActiveSkill{Name: "荆棘领域", CooldownMS: 24_000}, "5星", map[string][]float64{
-	"seedDamagePercent":          {21.9, 26.3, 32.9, 39.4, 43.8},
-	"thornDamagePercent":         {49.3, 59.1, 73.9, 88.7, 98.6},
-	"seedCount":                  {15},
-	"selfCritDamagePercent":      {critDamagePercent},
-	"entryAttackAndBreakPercent": {entryPercent},
-}, newCard, initialCandidates, flashCandidates, "机灵可爱")
+var (
+	seedDamagePercent  = []float64{21.9, 26.3, 32.9, 39.4, 43.8}
+	thornDamagePercent = []float64{49.3, 59.1, 73.9, 88.7, 98.6}
+)
+
+var jointStrike = combat.NewKiboJointStrike("浮浮重击", 40,
+	combat.KiboHit{Frame: 37, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "senfufu", Name: "森浮浮", Rarity: "5星",
+	ActiveSkill: "荆棘领域", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "wood", CastDurationMS: combat.FramesMS(370),
+	// 每颗种子穿透一次，落地后再命中一次荆棘。
+	Signature: []combat.KiboHit{
+		{Count: seedCount, Percent: seedDamagePercent, ToughnessRatio: 0.043},
+		{Count: seedCount, Percent: thornDamagePercent, ToughnessRatio: 0.097},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"机灵可爱"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.7481, Attack: 1.0453, Defense: 1.1466, BreakPower: 1, Overlimit: 1.3185, CritRate: 0.1909, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"seedDamagePercent":          seedDamagePercent,
+		"thornDamagePercent":         thornDamagePercent,
+		"seedCount":                  {seedCount},
+		"woodMarksConsumed":          {woodMarksConsumed},
+		"durationMs":                 {durationMS},
+		"selfCritDamagePercent":      {critDamagePercent},
+		"entryAttackAndBreakPercent": {entryPercent},
+	},
+}, newCard)

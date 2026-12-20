@@ -1,6 +1,7 @@
 package dianyinhua
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,15 +9,19 @@ import (
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/kailang"
 	"maple/kibo/factor/initial/kaixinguo"
-	"maple/kibo/public"
 )
 
 const (
+	flowerOverlimitPercent   = 13
+	flowerCritDamagePercent  = -10
 	baseThunderDamagePercent = 1.5
+	thunderMarks             = 1
 	durationMS               = 16_000
 )
 
 var extraThunderDamageCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
+
+var extraThunderDamagePer100OverlimitPercent = []float64{0.4, 0.5, 0.6533, 0.8, 0.9}
 
 var initialCandidates = []string{
 	kaixinguo.ID, // 开心果
@@ -31,12 +36,31 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("dianyinhua", "电音花", public.ActiveSkill{Name: "雷音乐章", CooldownMS: 24_000}, "2星", map[string][]float64{
-	"baseThunderDamagePercent":                 {baseThunderDamagePercent},
-	"extraThunderDamagePer100OverlimitPercent": {0.4, 0.5, 0.7, 0.8, 0.9},
-	"extraThunderDamageCapPercent":             extraThunderDamageCapPercent,
-	"thunderMarks":                             {1},
-	"durationMs":                               {durationMS},
-	"kiboCritDamagePercent":                    {public.FlowerCritDamagePercent},
-	"overlimitPercent":                         {public.FlowerOverlimitPercent},
-}, newCard, initialCandidates, flashCandidates, "花灵")
+var jointStrike = combat.NewKiboJointStrike("电音突击", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "dianyinhua", Name: "电音花", Rarity: "2星",
+	ActiveSkill: "雷音乐章", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "thunder", CastDurationMS: combat.FramesMS(110),
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"花灵"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.9887, Attack: 0.8115, Defense: 1.5988, BreakPower: 1, Overlimit: 0.4674, CritRate: 0.1543, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"baseThunderDamagePercent":                 {baseThunderDamagePercent},
+		"extraThunderDamagePer100OverlimitPercent": extraThunderDamagePer100OverlimitPercent,
+		"extraThunderDamageCapPercent":             extraThunderDamageCapPercent,
+		"thunderMarks":                             {thunderMarks},
+		"durationMs":                               {durationMS},
+		"kiboCritDamagePercent":                    {flowerCritDamagePercent},
+		"overlimitPercent":                         {flowerOverlimitPercent},
+	},
+}, newCard)

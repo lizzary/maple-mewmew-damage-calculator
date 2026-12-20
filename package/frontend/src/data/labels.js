@@ -1,5 +1,6 @@
 // Readable names for backend keys, resolved through the locale glossary.
 import { t, tOr } from '../i18n/index.js';
+import { trim } from './format.js';
 
 export const elementLabel = (element) => tOr(`glossary.element.${element}`, element ?? '');
 export const roleLabel = (role) => (role ? tOr(`glossary.role.${role}`, role) : t('editor.passiveAny'));
@@ -7,6 +8,19 @@ export const itemSlotLabel = (slot) => tOr(`glossary.itemSlot.${slot}`, slot);
 export const rarityLabel = (rarity) => tOr(`glossary.rarity.${rarity}`, rarity ?? '');
 /** The tier of a kibo factor: 卓越 / 优良 / 普通 for innate factors, 闪光 for flash ones. */
 export const factorTierLabel = (factor) => (factor.kind === 'flash' ? t('glossary.factorTier.flash') : tOr(`glossary.factorTier.${factor.rarity}`, factor.rarity ?? ''));
+
+/**
+ * What a kibo factor does: the glossary's wording where it has one (filled in with the
+ * factor's own values, so the numbers stay the backend's), else the catalog's.
+ */
+export function factorDescription(factor) {
+  const params = {};
+  for (const [key, value] of Object.entries(factor.values ?? {})) {
+    params[key] = trim(value, 2);
+    if (key.endsWith('Ms')) params[`${key.slice(0, -2)}Seconds`] = trim(value / 1000, 2);
+  }
+  return tOr(`glossary.factorDescription.${factor.id}`, factor.description, params);
+}
 /** "光属性伤害"; weapons whose element is "none" boost element-less hits instead. */
 export const elementBonusLabel = (element) => (element === 'none' ? t('editor.noElementBonus') : t('editor.elementBonus', { element: elementLabel(element) }));
 export const statLabel = (field) => tOr(`glossary.stat.${field}`, field);
@@ -90,6 +104,7 @@ const FLAGS = new Set(['kiboControlImmunity']);
 export function gearSkillUnit(key) {
   if (/Percent/.test(key) || key === 'attack' || key === 'earthDamagePerStack') return t('glossary.unit.percent');
   if (/(Seconds|Ms)$/.test(key)) return t('glossary.unit.seconds');
+  if (/Frames(PerStack)?$/.test(key)) return t('glossary.unit.frames');
   if (/Stacks$/.test(key)) return t('glossary.unit.stacks');
   if (/Marks(Consumed)?$/.test(key)) return t('glossary.unit.marks');
   if (key === 'energy') return t('glossary.unit.points');

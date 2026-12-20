@@ -1,6 +1,7 @@
 package yanlinglong
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/quanneng"
@@ -9,13 +10,15 @@ import (
 	"maple/kibo/factor/flash/xingyun"
 	"maple/kibo/factor/initial/danshi"
 	"maple/kibo/factor/initial/yonggan"
-	"maple/kibo/public"
 )
 
 const (
-	feathers          = 7
-	fireMarksConsumed = 1
-	overlimitHits     = 1
+	firstFangPercent    = 40
+	firstFangDurationMS = 16_000
+	feathers            = 7
+	centerFeatherName   = "焰翎利箭·中央火翎"
+	fireMarksConsumed   = 1
+	overlimitHits       = 1
 )
 
 var initialCandidates = []string{
@@ -32,11 +35,37 @@ var flashCandidates = []string{
 	chaofan.ID,     // 超凡
 }
 
-var Definition = public.Definition("yanlinglong", "焰翎龙", public.ActiveSkill{Name: "焰翎利箭", CooldownMS: 24_000}, "4星", map[string][]float64{
-	"fireDamagePerFeatherPercent":   {232.7, 279.2, 349, 418.8, 465.4},
-	"feathers":                      {feathers},
-	"fireMarksConsumed":             {fireMarksConsumed},
-	"overlimitHits":                 {overlimitHits},
-	"kiboDefensePenetrationPercent": {public.FirstFangPercent},
-	"penetrationDurationMs":         {public.FirstFangDurationMS},
-}, newCard, initialCandidates, flashCandidates, "先制之牙")
+var fireDamagePerFeatherPercent = []float64{232.7, 279.2, 349, 418.8, 465.4}
+
+var jointStrike = combat.NewKiboJointStrike("焰翎撞击", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "yanlinglong", Name: "焰翎龙", Rarity: "4星",
+	ActiveSkill: "焰翎利箭", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "fire", CastDurationMS: combat.FramesMS(105),
+	Signature: []combat.KiboHit{
+		{Count: feathers / 2, Percent: fireDamagePerFeatherPercent, ToughnessRatio: 0.231},
+		{Name: centerFeatherName, Percent: fireDamagePerFeatherPercent, ToughnessRatio: 0.231},
+		{Count: feathers / 2, Percent: fireDamagePerFeatherPercent, ToughnessRatio: 0.231},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"先制之牙"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.4949, Attack: 1.1515, Defense: 0.378, BreakPower: 1, Overlimit: 0.4649, CritRate: 0.3461, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, Overlimit: 96, OverlimitCritRate: 0.1},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, Overlimit: 144, OverlimitCritRate: 0.152},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, Overlimit: 336, OverlimitCritRate: 0.36},
+	},
+	Skills: map[string][]float64{
+		"fireDamagePerFeatherPercent":   fireDamagePerFeatherPercent,
+		"feathers":                      {feathers},
+		"fireMarksConsumed":             {fireMarksConsumed},
+		"overlimitHits":                 {overlimitHits},
+		"kiboDefensePenetrationPercent": {firstFangPercent},
+		"penetrationDurationMs":         {firstFangDurationMS},
+	},
+}, newCard)

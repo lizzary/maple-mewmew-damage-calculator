@@ -31,7 +31,7 @@ func (a *actor) SetCooldown(key string, ms int) {
 	switch key {
 	case "e":
 		ms = a.SkillCooldownMS(ms)
-	case "kibo", combat.KiboSkill:
+	case "kibo", combat.KiboSkill, string(combat.JointStrike):
 		// Attribute 115 is a negative cooldown modifier, not an energy rate.
 		ms = int(math.Round(float64(ms) * max(0, 1-a.kiboPanel().CooldownReduction)))
 	}

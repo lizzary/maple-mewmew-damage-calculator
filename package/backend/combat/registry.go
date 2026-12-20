@@ -19,7 +19,6 @@ type Registry struct {
 // Factor is a single-tier kibo passive. Values use display percentages and milliseconds.
 type Factor struct {
 	ID          string             `json:"id"`
-	SkillID     int                `json:"skillId"`
 	Name        string             `json:"name"`
 	Description string             `json:"description"`
 	Rarity      string             `json:"rarity,omitempty"` // innate tier: 卓越, 优良 or 普通; empty for flash factors
@@ -29,7 +28,23 @@ type Factor struct {
 
 type FlashFactor = Factor
 
+// KiboJointStrike is the partner's slot 601, independent of its signature.
+// TimeStop offsets include the approach and are relative to the F input.
+type KiboJointStrike struct {
+	Hits          []KiboHit `json:"hits,omitempty"`
+	Name          string    `json:"name"`
+	PreparationMS int       `json:"preparationMs"`
+	TimeStop      TimeStop  `json:"timeStopWindowsMs"`
+	CooldownMS    int       `json:"cooldownMs"`
+}
+
 type Gear struct {
+	KiboSecondary string          `json:"kiboSecondary,omitempty"`
+	KiboElement   string          `json:"kiboElement,omitempty"`
+	Signature     []KiboHit       `json:"signature,omitempty"`
+	SourceBonuses []Stats         `json:"sourceBonuses,omitempty"`
+	JointStrike   KiboJointStrike `json:"jointStrike,omitzero"`
+
 	KiboMaxEnergy      float64                             `json:"kiboMaxEnergy,omitempty"`     // zero defaults to 100
 	InitialCandidates  []string                            `json:"initialCandidates,omitempty"` // first is the species default
 	FlashCandidates    []string                            `json:"flashCandidates,omitempty"`   // omitted means none, not the whole catalog
@@ -44,13 +59,13 @@ type Gear struct {
 	Role               string                              `json:"role,omitempty"` // profession required for the passive skill
 	Set                string                              `json:"set,omitempty"`
 	Levels             map[int]Stats                       `json:"levels,omitempty"`
-	LevelTiers         []int                               `json:"levelTiers,omitempty"`         // selectable levels for cards without panel data
+	LevelTiers         []int                               `json:"levelTiers,omitempty"`         // selectable progression tiers
 	SkillLevelBySource []int                               `json:"skillLevelBySource,omitempty"` // indexed by current source stage; 0 is the default
 	ActiveSkill        string                              `json:"activeSkill,omitempty"`
-	CastDurationMS     int                                 `json:"-"`                    // kibo signature, instant by default
-	TimeStop           TimeStop                            `json:"-"`                    // within CastDurationMS
-	CooldownMS         int                                 `json:"cooldownMs,omitempty"` // base cooldown of the active kibo skill
-	Traits             []string                            `json:"traits,omitempty"`     // fixed kibo passive skills
+	CastDurationMS     int                                 `json:"castDurationMs,omitempty"`    // kibo signature, instant by default
+	TimeStop           TimeStop                            `json:"timeStopWindowsMs,omitempty"` // within CastDurationMS
+	CooldownMS         int                                 `json:"cooldownMs,omitempty"`        // base cooldown of the active kibo skill
+	Traits             []string                            `json:"traits,omitempty"`            // fixed kibo passive skills
 	Skills             map[string][]float64                `json:"skills,omitempty"`
 	New                func(GearBuild) (Attachment, error) `json:"-"`
 }
@@ -67,7 +82,7 @@ func (g Gear) EffectiveKiboCooldownMS() int {
 // have their own signal and cooldown, and are not player inputs.
 const KiboSkill = "kiboSkill"
 
-// KiboEnd follows all synchronous effects of a successful signature cast.
+// KiboEnd follows the final contact of a successful signature cast.
 const KiboEnd = "kiboEnd"
 
 // BeforeHit lets on-contact effects modify this hit, after its element and
@@ -86,6 +101,7 @@ const (
 // Optional precisionDefense, perfectParry and movingShot events belong to the
 // active character. The stationary, non-attacking training dummy emits none.
 type Signal struct {
+	Periodic           bool
 	Kind               string // equip, battleStart, cast, healingCast, beforeHit, hit, action, heal, shield, switch, enterField, kibo, toughness events, markGain, markConsume
 	Slot               int    // source slot (new active slot for switch)
 	TargetSlot         int    // recipient of a heal or shield
@@ -99,8 +115,9 @@ type Signal struct {
 	Overlimit          bool
 	SecondaryOverlimit bool  // 平和 or 烈焰 tick, not a mark detonation
 	True               bool  // true damage cannot retrigger on-hit follow-ups
-	Kibo               bool  // hit came from the equipped partner, not the character
-	Build              Build // populated on equip and kibo
+	Kibo               bool  // source was the companion (also for marks, heals and breaks)
+	KiboContact        int   // direct contact ordinal, unaffected by nested reactions or trait hits
+	Build              Build // populated on equip, kibo and jointStrike
 }
 type Attachment interface{ OnEvent(Context, Signal) }
 
@@ -182,6 +199,9 @@ func (r Registry) Load(b Build) (Card, []Attachment, error) {
 	}
 	if b.Spirit != nil {
 		g := *b.Spirit
+		if g.Potential != (KiboPotential{}) {
+			return nil, nil, fmt.Errorf("潜能仅适用于奇波")
+		}
 		if g.Initial != "" {
 			return nil, nil, fmt.Errorf("先天因子仅适用于奇波")
 		}
@@ -210,6 +230,9 @@ func (r Registry) Load(b Build) (Card, []Attachment, error) {
 	}
 	equipped := make(map[string]bool, len(b.Items))
 	for _, g := range b.Items {
+		if g.Potential != (KiboPotential{}) {
+			return nil, nil, fmt.Errorf("潜能仅适用于奇波")
+		}
 		if g.Initial != "" {
 			return nil, nil, fmt.Errorf("先天因子仅适用于奇波")
 		}

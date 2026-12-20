@@ -16,6 +16,13 @@ export const SKILL_KEYS = ['light', 'heavy', 'e', 'q', 'entry', 'exit'];
 export const RANK_FIELDS = ['hp', 'attack', 'defense', 'overlimit'];
 /** Tiers of an innate kibo factor (先天因子), highest first. */
 export const FACTOR_RARITIES = ['卓越', '优良', '普通'];
+/**
+ * The six dimensions of a kibo's potential (潜能), in the order the game lists them. Each
+ * takes a grade from F to SSS: the first five multiply the stat, the last adds critical rate.
+ */
+export const POTENTIAL_FIELDS = ['hp', 'attack', 'defense', 'breakPower', 'overlimit', 'critRate'];
+/** A kibo's own panel, in reading order: the potential dimensions, then the stats it leaves alone. */
+export const KIBO_STAT_FIELDS = [...POTENTIAL_FIELDS, 'critDamage', 'overlimitCritRate'];
 export const STAT_FIELDS = ['hp', 'attack', 'defense', 'overlimit', 'critRate', 'critDamage'];
 export const SPIRIT_FIELDS = ['hp', 'hpBonus', 'attack', 'attackBonus', 'defense', 'defenseBonus', 'overlimit', 'breakPower', 'critRate', 'critDamage'];
 export const ITEM_FIELDS = ['attackFlat', 'attackBonus', 'hp', 'hpBonus', 'attack', 'defense', 'defenseBonus', 'overlimit', 'overlimitCritRate', 'breakPower', 'critRate', 'critDamage', 'healingBonus', 'cooldownReduction', 'energyRecharge'];
@@ -82,17 +89,55 @@ function tuningsOf(list) {
 /**
  * Kibo factors by ID. `kind` says which slot takes them, 'initial' (先天) or 'flash' (闪光);
  * an innate factor also has its tier (`rarity`, one of FACTOR_RARITIES), flash factors none.
+ * `values` holds the numbers the description quotes (percentages as shown, times in ms).
  */
 function factorsOf(table, kind) {
   return Object.fromEntries(
-    Object.values(table ?? {}).map((f) => [f.id, { id: f.id, kind, name: f.name, description: f.description ?? '', rarity: kind === 'initial' ? (f.rarity ?? null) : null }]),
+    Object.values(table ?? {}).map((f) => [
+      f.id,
+      { id: f.id, kind, name: f.name, description: f.description ?? '', rarity: kind === 'initial' ? (f.rarity ?? null) : null, values: f.values ?? {} },
+    ]),
   );
+}
+
+/**
+ * The grades of kibo potential, lowest first: each multiplies hp, attack, defense, break
+ * power and overlimit by `multiplier` and adds `critRate` to the critical rate.
+ */
+function potentialTiersOf(list) {
+  return (list ?? []).map((tier) => ({ grade: tier.grade, multiplier: tier.multiplier ?? 1, critRate: tier.critRate ?? 0 }));
+}
+
+/** Time stops in ms from the start of a move, as {start, end}. */
+const windowsOf = (list) => (list ?? []).map(([start, end]) => ({ start, end }));
+
+/**
+ * A group of equal kibo hits: each deals `percent[skillLevel - 1]`% of the kibo's attack
+ * (`count` times), named after the move unless it has a name of its own; `element` null
+ * deals the kibo's element. `frame` is when a joint strike's hit lands, from its start.
+ */
+function hitGroupOf(group) {
+  return {
+    name: group.name || null,
+    element: group.element || null,
+    percent: group.percent ?? [],
+    count: Math.max(1, group.count ?? 1),
+    toughnessRatio: group.toughnessRatio ?? 0,
+    frame: group.frame ?? null,
+  };
 }
 
 /** Strip the per-hit suffix from the first light attack: "星喵舞步·轻击1" -> "星喵舞步". */
 export function familyName(actionName) {
   if (!actionName) return '';
   return actionName.split('·')[0].replace(/(普攻)?第?\d+段?$/, '') || actionName;
+}
+
+/** The kibo's own move in a joint strike: "星结合击·灵蝶舞" -> "灵蝶舞". */
+export function jointStrikeMove(castName) {
+  if (!castName) return castName ?? null;
+  const dot = castName.indexOf('·');
+  return dot >= 0 ? castName.slice(dot + 1) : castName;
 }
 
 export function buildCatalog(raw) {
@@ -144,11 +189,30 @@ export function buildCatalog(raw) {
       name: k.name,
       rarity: k.rarity,
       stars: stars(k.rarity),
+      // The element of its own hits, and the second one it counts as having.
+      element: k.kiboElement || 'none',
+      secondaryElement: k.kiboSecondary || null,
       activeSkill: k.activeSkill,
       // Each member's kibo starts this cooldown when its skill is cast; null from a backend without one.
       cooldown: k.cooldownMs ?? null,
+      // The signature move (特技) runs this long beside its partner and lands every hit at its end.
+      castDuration: k.castDurationMs ?? 0,
+      timeStops: windowsOf(k.timeStopWindowsMs),
+      signature: (k.signature ?? []).map(hitGroupOf),
+      jointStrike: k.jointStrike?.name
+        ? {
+            name: k.jointStrike.name,
+            hits: (k.jointStrike.hits ?? []).map(hitGroupOf),
+            preparation: k.jointStrike.preparationMs ?? 0,
+            timeStops: windowsOf(k.jointStrike.timeStopWindowsMs),
+            cooldown: k.jointStrike.cooldownMs ?? null,
+          }
+        : null,
       traits: k.traits ?? [],
       levels: k.levelTiers ?? [],
+      // The panel at each level before potential, and what each source stage adds (cumulative).
+      panels: numericKeys(k.levels),
+      sourceBonuses: k.sourceBonuses ?? [],
       skillLevelBySource: k.skillLevelBySource ?? [1, 1, 1, 2, 3, 4, 5],
       skills: k.skills ?? {},
       // The factors this kibo can have, by ID: one innate factor, the first unless another
@@ -213,6 +277,7 @@ export function buildCatalog(raw) {
     set: setIndex,
     initialFactor: factorsOf(raw.initialFactors, 'initial'),
     flashFactor: factorsOf(raw.flashFactors, 'flash'),
+    potentialTiers: potentialTiersOf(raw.kiboPotentialTiers),
     target: raw.target ?? [],
     qualities: raw.qualities ?? [],
     affixCurves: raw.affixes ?? {},
@@ -237,6 +302,73 @@ export function skillLevelAt(character, rank, key) {
 export function kiboSkillLevel(kibo, sourceLevel, override) {
   if (override) return override;
   return kibo?.skillLevelBySource?.[sourceLevel ?? 0] ?? 1;
+}
+
+/** The grades of kibo potential, lowest first: ['F', …, 'SSS']. */
+export const potentialGrades = (catalog) => catalog.potentialTiers.map((tier) => tier.grade);
+
+/** The highest grade, which every dimension of a kibo's potential has unless set lower. */
+export const topGrade = (catalog) => catalog.potentialTiers.at(-1)?.grade ?? null;
+
+/** The tier of a grade; a dimension left unset is at the top grade. Null for a grade there is not. */
+export function potentialTier(tiers, grade) {
+  if (grade == null) return tiers.at(-1) ?? null;
+  return tiers.find((tier) => tier.grade === grade) ?? null;
+}
+
+const NEUTRAL_TIER = { multiplier: 1, critRate: 0 };
+
+/**
+ * A kibo's own panel (KIBO_STAT_FIELDS) at a level, source stage and potential, as the
+ * backend builds it before any factor or effect (combat.Gear.KiboStats): each potential
+ * dimension scales the level's stat at single precision, like the game, or adds critical
+ * rate; then the source stage adds its flat stats. `potential` holds the grades below the
+ * top ({attack: 'F'}); null when the kibo has no panel at that level.
+ */
+export function kiboStats(kibo, { level, sourceLevel = 0, potential = null }, tiers) {
+  const base = kibo.panels[level];
+  if (!base) return null;
+  const tier = (field) => potentialTier(tiers, potential?.[field]) ?? NEUTRAL_TIER;
+  const scale = (field) => Math.fround(Math.fround(base[field] ?? 0) * tier(field).multiplier);
+  const stats = {
+    hp: scale('hp'),
+    attack: scale('attack'),
+    defense: scale('defense'),
+    breakPower: scale('breakPower'),
+    overlimit: scale('overlimit'),
+    critRate: (base.critRate ?? 0) + tier('critRate').critRate,
+    critDamage: base.critDamage ?? 0,
+    overlimitCritRate: base.overlimitCritRate ?? 0,
+  };
+  const bonus = sourceLevel > 0 ? kibo.sourceBonuses[sourceLevel] : null;
+  if (bonus) {
+    stats.hp += bonus.hpFlat ?? 0;
+    stats.attack += bonus.attackFlat ?? 0;
+    stats.defense += bonus.defenseFlat ?? 0;
+    stats.breakPower += bonus.breakPower ?? 0;
+    stats.overlimit += bonus.overlimit ?? 0;
+    stats.critRate += bonus.critRate ?? 0;
+    stats.overlimitCritRate += bonus.overlimitCritRate ?? 0;
+  }
+  return stats;
+}
+
+/**
+ * What a source stage adds to a kibo's panel, cumulative from the first stage: flat hp,
+ * attack and defense, break power, overlimit, critical and overlimit critical rate.
+ */
+export function sourceBonusAt(kibo, sourceLevel) {
+  const bonus = (sourceLevel > 0 && kibo.sourceBonuses[sourceLevel]) || {};
+  return {
+    hp: bonus.hpFlat ?? 0,
+    attack: bonus.attackFlat ?? 0,
+    defense: bonus.defenseFlat ?? 0,
+    breakPower: bonus.breakPower ?? 0,
+    overlimit: bonus.overlimit ?? 0,
+    critRate: bonus.critRate ?? 0,
+    critDamage: 0,
+    overlimitCritRate: bonus.overlimitCritRate ?? 0,
+  };
 }
 
 /** Kibo fields that list one value per level tier (`levels`) instead of per skill level: base stats. */

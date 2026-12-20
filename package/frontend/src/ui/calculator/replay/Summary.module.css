@@ -33,6 +33,29 @@
   color: var(--ink-1);
 }
 
+/* What the characters and their kibo dealt of the total. */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 4px;
+}
+
+.part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.partValue {
+  margin-left: 2px;
+  color: var(--ink-1);
+  font-variant-numeric: tabular-nums;
+}
+
 .stats {
   display: flex;
   gap: 24px;
@@ -77,7 +100,23 @@
   align-items: center;
   min-width: 4px;
   border-radius: 4px;
+  overflow: hidden;
   transition: flex-grow var(--t-slow) var(--ease-out), filter var(--t-fast);
+}
+
+/* The part of a member's share their kibo dealt: a lighter shade of their colour, a
+   hairline where their own damage ends, and the kibo's paw where it fits. */
+.kiboPart {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(255 252 247 / 0.55);
+  box-shadow: inset 1.5px 0 0 rgb(255 252 247 / 0.9);
+  color: var(--slot);
+  transition: width var(--t-slow) var(--ease-out);
 }
 
 .segment:hover {
@@ -85,6 +124,7 @@
 }
 
 .segmentLabel {
+  position: relative;
   padding-left: 8px;
   color: #fffaf2;
   font-size: var(--fs-12);
@@ -117,6 +157,20 @@
 
 .legendValue {
   font-variant-numeric: tabular-nums;
+}
+
+.legendKibo {
+  color: var(--ink-3);
+}
+
+.tip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tipParts {
+  opacity: 0.72;
 }
 
 .warnings {

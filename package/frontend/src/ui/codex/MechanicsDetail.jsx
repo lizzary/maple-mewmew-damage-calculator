@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { t } from '../../i18n/index.js';
 import { MARK_ELEMENTS } from '../../data/catalog.js';
-import { elementLabel } from '../../data/labels.js';
-import { number } from '../../data/format.js';
+import { elementLabel, statLabel } from '../../data/labels.js';
+import { number, signedPercent, trim } from '../../data/format.js';
 import { LevelRuler } from '../kit/LevelRuler.jsx';
 import { ElementIcon } from '../icons/ElementIcon.jsx';
 import { PixelDummy } from '../mascot/PixelDummy.jsx';
@@ -22,12 +22,14 @@ const FORMULA = [
       ['实时攻击', '局外攻击 × (1 + 战斗攻击加成 + 0.5% × 火印记) + 战斗固定攻击'],
       ['实时超限强度 S', '局外超限强度 × (1 + 战斗强度加成) + 战斗固定强度'],
       ['基础当量 B', '实时攻击 × 技能倍率 + 另计基础值'],
+      ['奇波白字', '奇波等级属性 × 潜能倍率，暴击率另加潜能加成；源脉加成计入固定值'],
+      ['奇波命中', '只读奇波自己的等级、面板、增益与属性，角色的面板与装备不转给奇波'],
     ],
   },
   {
     title: '乘区',
     rows: [
-      ['等级基数 G', '500 + 5 × 角色等级'],
+      ['等级基数 G', '500 + 5 × 攻击方等级（奇波命中取奇波等级）'],
       ['有效防御', '人偶防御 × max(0, 1 − 减防) × max(0, 1 − 穿透 − 0.3% × 冰印记)'],
       ['防御因子', 'G ÷ (G + 有效防御)'],
       ['属性因子', 'max(0, 1 + 全属性增伤 + 对应属性增伤 + 对应属性易伤 + 0.4% × 暗印记)'],
@@ -54,7 +56,7 @@ const BREAK_AND_ENERGY = [
   {
     title: '削韧',
     rows: [
-      ['单击削韧', '(破韧值 + 额外破韧值) × 本击削韧倍率 × 0.96^max(0, 人偶等级 − 角色等级) × (1 + 削韧效率) × (1 + 受到的削韧) × (1 + 对应属性受到的削韧)，逐击取整'],
+      ['单击削韧', '(破韧值 + 额外破韧值) × 本击削韧倍率 × 0.96^max(0, 人偶等级 − 攻击方等级) × (1 + 削韧效率) × (1 + 受到的削韧) × (1 + 对应属性受到的削韧)，逐击取整；奇波命中用奇波的破韧值'],
       ['削韧效率', '含 0.6% × 地印记'],
       ['破韧', '有限韧性打空后破韧 11 秒，受到的伤害 ×1.5，期间不再削韧'],
       ['起身', '破韧结束后起身 1 秒，结束时韧性回满、趁胜追击清零'],
@@ -136,6 +138,19 @@ export function MechanicsDetail({ catalog }) {
           rows={[{ key: 'factor', cells: { name: t('editor.mainStat'), ...Object.fromEntries(catalog.qualities.map((q) => [q.name, `×${q.factor}`])) } }]}
         />
       </Section>
+
+      {catalog.potentialTiers.length > 0 && (
+        <Section title={t('codex.potentialTiers')}>
+          <ValueTable
+            dense
+            columns={[{ key: 'name', label: '' }, ...catalog.potentialTiers.map((tier) => ({ key: tier.grade, label: tier.grade }))]}
+            rows={[
+              { key: 'scale', cells: { name: t('codex.potentialScale'), ...Object.fromEntries(catalog.potentialTiers.map((tier) => [tier.grade, `×${trim(tier.multiplier, 3)}`])) } },
+              { key: 'crit', cells: { name: statLabel('critRate'), ...Object.fromEntries(catalog.potentialTiers.map((tier) => [tier.grade, signedPercent(tier.critRate, 1)])) } },
+            ]}
+          />
+        </Section>
+      )}
 
       <Section title={t('codex.formula')}>
         <FormulaGroups groups={FORMULA} />

@@ -13,11 +13,14 @@ import { Portrait } from '../../kit/Portrait.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { ElementIcon } from '../../icons/ElementIcon.jsx';
 import { EffectDetails, sourceIcon } from './EffectChip.jsx';
+import { KiboKey } from './KiboKey.jsx';
 import styles from './Timeline.module.css';
 
 const PAD = 14;
 const LABEL_W = 148;
-const ROW = { ruler: 26, stops: 20, lane: 34, group: 24, track: 20, mark: 20, damage: 100, hp: 36, toughness: 36 };
+const ROW = { ruler: 26, stops: 20, lane: 34, kibo: 26, group: 24, track: 20, mark: 20, damage: 100, hp: 36, toughness: 36 };
+/** Portraits beside the lanes: a member's, with its ring, and their kibo's, centred under it. */
+const AVATAR = { lane: 22, kibo: 18, ring: 2 };
 const TICK_STEPS = [100, 200, 250, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000];
 const MIN_PX_PER_S = 24;
 const MAX_PX_PER_S = 600;
@@ -44,7 +47,13 @@ function layoutRows(replay, collapsed, stopsShown) {
   push({ kind: 'ruler', height: ROW.ruler });
   // Where the dungeon timer stood still, right under the times.
   if (stopsShown > 0) push({ kind: 'stops', height: ROW.stops * stopsShown, shown: stopsShown });
-  for (const m of replay.members) push({ kind: 'lane', height: ROW.lane, member: m });
+  // A kibo that moved or dealt damage has a lane of its own under its partner's.
+  const kiboActive = new Set([...replay.casts.filter((c) => c.kibo).map((c) => c.position), ...replay.kiboImpacts.map((i) => i.position)]);
+  for (const m of replay.members) {
+    const kibo = Boolean(m.kibo) && kiboActive.has(m.position);
+    push({ kind: 'lane', height: ROW.lane, member: m, kibo });
+    if (kibo) push({ kind: 'kibo', height: ROW.kibo, member: m });
+  }
   let current = null;
   for (const track of replay.effectTracks) {
     if (track.group !== current) {
@@ -321,7 +330,7 @@ export function Timeline({ replay }) {
         </div>
       </div>
       <div className={styles.frame} ref={frameRef}>
-        <div className={styles.labels} style={{ height }}>
+        <div className={styles.labels} style={{ height, '--lane-avatar': `${AVATAR.lane}px`, '--kibo-avatar': `${AVATAR.kibo}px` }}>
           {rows.map((row, i) => (
             <RowLabel key={i} row={row} replay={replay} onToggle={toggleGroup} />
           ))}
@@ -374,10 +383,23 @@ function RowLabel({ row, replay, onToggle }) {
     case 'lane':
       return (
         <div className={styles.label} style={{ ...style, '--slot': `var(--slot-${row.member.position + 1})` }}>
-          <Portrait src={row.member.portrait} name={row.member.name} element={row.member.element} size={22} shape="round" ring={`var(--slot-${row.member.position + 1})`} />
+          <Portrait src={row.member.portrait} name={row.member.name} element={row.member.element} size={AVATAR.lane} shape="round" ring={`var(--slot-${row.member.position + 1})`} />
           <span className={styles.labelText}>{row.member.name}</span>
         </div>
       );
+    case 'kibo': {
+      // The kibo's portrait hangs under its partner's, on the same centre line, joined by a
+      // stem from one ring to the other.
+      const top = AVATAR.ring - (ROW.lane - AVATAR.lane) / 2;
+      const bottom = (row.height - AVATAR.kibo) / 2 - AVATAR.ring;
+      return (
+        <div className={`${styles.label} ${styles.kiboLabel}`} style={{ ...style, '--slot': `var(--slot-${row.member.position + 1})` }} title={row.member.kibo.name}>
+          <span className={styles.stem} style={{ top, height: bottom - top }} aria-hidden="true" />
+          <Portrait src={row.member.kibo.portrait} name={row.member.kibo.name} size={AVATAR.kibo} shape="round" ring="var(--kibo-ring)" />
+          <span className={styles.labelText}>{row.member.kibo.name}</span>
+        </div>
+      );
+    }
     case 'group':
       return (
         <button type="button" className={`${styles.label} ${styles.groupLabel}`} style={style} onClick={() => onToggle(row.group)} aria-expanded={!row.collapsed}>
@@ -411,6 +433,12 @@ function RowLabel({ row, replay, onToggle }) {
                 {m.name}
               </span>
             ))}
+            {replay.kiboTotal > 0 && (
+              <span className={styles.legendItem}>
+                <KiboKey />
+                {t('replay.kiboPart')}
+              </span>
+            )}
           </span>
         </div>
       );
@@ -451,6 +479,8 @@ function Row({ row, replay, x, width, ticks, fadeId, stops, clipId }) {
       return stops && <StopRow row={row} replay={replay} x={x} stops={stops} />;
     case 'lane':
       return <Lane row={row} replay={replay} x={x} width={width} stops={stops} />;
+    case 'kibo':
+      return <KiboLane row={row} replay={replay} x={x} width={width} stops={stops} />;
     case 'track':
       return <Track row={row} replay={replay} x={x} fadeId={fadeId} stops={stops} />;
     case 'mark':
@@ -543,7 +573,7 @@ function ChartStops({ replay, x, top, height, shapes, stops, clipId }) {
 
 function Lane({ row, replay, x, width, stops }) {
   const position = row.member.position;
-  const casts = replay.casts.filter((c) => c.position === position);
+  const casts = replay.casts.filter((c) => c.position === position && !(c.kibo && row.kibo));
   const family = replay.members.find((m) => m.position === position)?.family;
   const mid = row.y + row.height / 2;
   const slot = `var(--slot-${position + 1})`;
@@ -574,6 +604,79 @@ function Lane({ row, replay, x, width, stops }) {
         return (
           <g key={c.id} data-kind="cast" data-id={c.id}>
             <rect x={cx - 5} y={mid - 5} width={10} height={10} transform={`rotate(45 ${cx} ${mid})`} className={c.input === 'kibo' ? styles.kiboMark : styles.instantMark} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** A star of `points` rays around (cx, cy): where a kibo's hits land. */
+function burst(cx, cy, r, points = 8) {
+  let d = '';
+  for (let i = 0; i < points * 2; i++) {
+    const angle = (i * Math.PI) / points - Math.PI / 2;
+    const radius = i % 2 ? r * 0.48 : r;
+    d += `${i ? 'L' : 'M'}${(cx + radius * Math.cos(angle)).toFixed(2)},${(cy + radius * Math.sin(angle)).toFixed(2)}`;
+  }
+  return `${d}Z`;
+}
+
+/**
+ * A kibo's lane under its partner's: each signature move from its start to its end, when
+ * all its hits land, and a burst wherever its damage lands, sized by how much; a joint
+ * strike's lands in gold. Ticks of an effect it left (burning, poison) are dots.
+ */
+function KiboLane({ row, replay, x, width, stops }) {
+  const position = row.member.position;
+  const casts = replay.casts.filter((c) => c.kibo && c.position === position);
+  const impacts = replay.kiboImpacts.filter((i) => i.position === position);
+  const largest = Math.max(1, ...replay.kiboImpacts.filter((i) => !i.periodic).map((i) => i.damage));
+  const mid = row.y + row.height / 2;
+  const top = row.y + 5;
+  const h = row.height - 10;
+  return (
+    <g style={{ '--slot': `var(--slot-${position + 1})` }}>
+      <line x1={PAD} x2={width - PAD} y1={mid} y2={mid} className={styles.kiboLine} />
+      {casts.map((c) => {
+        if (c.end <= c.start) {
+          const cx = x(c.start);
+          return (
+            <g key={c.id} data-kind="kiboCast" data-id={c.id}>
+              <rect x={cx - 5} y={mid - 5} width={10} height={10} transform={`rotate(45 ${cx} ${mid})`} className={styles.kiboMark} />
+            </g>
+          );
+        }
+        const left = x(c.start) + 1;
+        const w = Math.max(4, x(c.end) - x(c.start) - 2);
+        const fits = w > c.name.length * 11 + 22;
+        return (
+          <g key={c.id} data-kind="kiboCast" data-id={c.id}>
+            <rect x={left} y={top} width={w} height={h} rx={h / 2} className={styles.kiboCast} />
+            {stops && c.stopped > 0 && <StopHatch parts={stopsWithin(replay.stops, c.start, c.end)} x={x} left={left} width={w} y={top} height={h} radius={h / 2} stops={stops} />}
+            {fits && (
+              <text x={left + 9} y={mid + 3.5} className={styles.kiboCastText}>
+                {c.name}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {impacts.map((impact) => {
+        const cx = x(impact.time);
+        if (impact.periodic) {
+          return (
+            <g key={impact.id} data-kind="impact" data-id={impact.id}>
+              <circle cx={cx} cy={mid} r={6} className={styles.hit} />
+              <circle cx={cx} cy={mid} r={2.2} className={styles.impactTick} />
+            </g>
+          );
+        }
+        const r = 4.5 + 4.5 * Math.sqrt(impact.damage / largest);
+        return (
+          <g key={impact.id} data-kind="impact" data-id={impact.id}>
+            <circle cx={cx} cy={mid} r={r + 3} className={styles.hit} />
+            <path d={burst(cx, mid, r)} className={`${styles.impact} ${impact.jointStrike ? styles.impactJoint : ''}`} />
           </g>
         );
       })}
@@ -626,27 +729,41 @@ function MarkRow({ row, replay, x, stops, clipId }) {
   );
 }
 
+/** The area between two running totals over the points of a series, as steps. */
+function band(points, x, y, end, lowerOf, upperOf) {
+  let upper = '';
+  points.forEach((p, i) => {
+    const next = points[i + 1]?.time ?? end;
+    upper += `${i === 0 ? 'M' : 'L'} ${x(p.time)} ${y(upperOf(p))} L ${x(next)} ${y(upperOf(p))} `;
+  });
+  let lower = '';
+  [...points].reverse().forEach((p, i, list) => {
+    const next = list[i - 1]?.time ?? end;
+    lower += `L ${x(next)} ${y(lowerOf(p))} L ${x(p.time)} ${y(lowerOf(p))} `;
+  });
+  return { area: `${upper}${lower}Z`, line: upper };
+}
+
+/**
+ * Cumulative damage, stacked by member. Each member's band holds what they dealt
+ * themselves and, in a lighter shade above a thin edge, what their kibo dealt.
+ */
 function DamageChart({ row, replay, x, stops, clipId }) {
   const top = row.y + 22;
   const bottom = row.y + row.height - 8;
   const max = Math.max(1, replay.total);
   const y = (v) => bottom - (v / max) * (bottom - top);
   const order = replay.members.map((m) => m.position);
-  const points = [{ time: 0, values: Object.fromEntries(order.map((p) => [p, 0])) }, ...replay.series];
+  const zero = Object.fromEntries(order.map((p) => [p, 0]));
+  const points = [{ time: 0, values: zero, kibo: zero }, ...replay.series];
   const paths = order.map((position, index) => {
     const below = (p) => order.slice(0, index).reduce((sum, q) => sum + (p.values[q] ?? 0), 0);
+    const own = (p) => below(p) + (p.values[position] ?? 0) - (p.kibo?.[position] ?? 0);
     const above = (p) => below(p) + (p.values[position] ?? 0);
-    let upper = '';
-    points.forEach((p, i) => {
-      const next = points[i + 1]?.time ?? replay.duration;
-      upper += `${i === 0 ? 'M' : 'L'} ${x(p.time)} ${y(above(p))} L ${x(next)} ${y(above(p))} `;
-    });
-    let lower = '';
-    [...points].reverse().forEach((p, i, list) => {
-      const next = list[i - 1]?.time ?? replay.duration;
-      lower += `L ${x(next)} ${y(below(p))} L ${x(p.time)} ${y(below(p))} `;
-    });
-    return { position, area: `${upper}${lower}Z`, line: upper };
+    const whole = band(points, x, y, replay.duration, below, above);
+    if (!points.some((p) => p.kibo?.[position] > 0)) return { position, area: whole.area, line: whole.line, own: whole.area, kibo: null, edge: null };
+    const mine = band(points, x, y, replay.duration, below, own);
+    return { position, area: whole.area, line: whole.line, own: mine.area, kibo: band(points, x, y, replay.duration, own, above).area, edge: mine.line };
   });
   const gridValues = [0.5, 1].map((f) => f * max);
   return (
@@ -663,7 +780,9 @@ function DamageChart({ row, replay, x, stops, clipId }) {
       <line x1={PAD} x2={x(replay.duration)} y1={bottom} y2={bottom} className={styles.axis} />
       {paths.map((p) => (
         <g key={p.position} style={{ '--slot': `var(--slot-${p.position + 1})` }}>
-          <path d={p.area} className={styles.damageArea} />
+          <path d={p.own} className={styles.damageArea} />
+          {p.kibo && <path d={p.kibo} className={styles.kiboArea} />}
+          {p.edge && <path d={p.edge} className={styles.kiboEdge} />}
           <path d={p.line} className={styles.damageLine} />
         </g>
       ))}
@@ -783,6 +902,51 @@ function describe(e, replay, time, axis) {
       ),
     };
   }
+  if (kind === 'kiboCast') {
+    const cast = replay.casts[Number(node.dataset.id)];
+    const member = replay.memberAt[cast.position];
+    const landed = replay.kiboImpacts.find((i) => i.position === cast.position && i.time === cast.end);
+    return {
+      ...at,
+      content: (
+        <div className={styles.tipBody}>
+          <strong>{cast.name}</strong>
+          <span>
+            {member?.kibo?.name ?? ''} · {member?.name ?? ''}
+          </span>
+          {landed && <span>{`${t('replay.hits', { n: landed.count })} · ${number(landed.damage)}`}</span>}
+          <span className={styles.tipTime}>{cast.end > cast.start ? `${when(cast.start)} → ${when(cast.end)}` : when(cast.start)}</span>
+          <StoppedLine ms={cast.stopped} axis={axis} />
+        </div>
+      ),
+    };
+  }
+  if (kind === 'impact') {
+    const impact = replay.kiboImpacts[Number(node.dataset.id)];
+    const member = impact && replay.memberAt[impact.position];
+    if (!impact) return null;
+    return {
+      ...at,
+      content: (
+        <div className={styles.tipBody}>
+          <strong>{number(impact.damage)}</strong>
+          <span>
+            {member?.kibo?.name ?? ''}
+            {impact.jointStrike ? ` · ${t('action.jointStrike')}` : ''}
+          </span>
+          {impact.parts.map((part) => (
+            <span key={`${part.name}|${part.overlimit}`} className={styles.tipSeries}>
+              {part.name}
+              {part.count > 1 ? ` ×${part.count}` : ''}
+              {part.overlimit ? ` · ${t('replay.overlimit')}` : ''}
+              <span className={styles.tipValue}>{number(part.damage)}</span>
+            </span>
+          ))}
+          <span className={styles.tipTime}>{when(impact.time)}</span>
+        </div>
+      ),
+    };
+  }
   if (kind === 'cast') {
     const cast = replay.casts[Number(node.dataset.id)];
     const member = replay.memberAt[cast.position];
@@ -831,10 +995,18 @@ function describe(e, replay, time, axis) {
         <div className={styles.tipBody}>
           <strong>{number(total)}</strong>
           {replay.members.map((m) => (
-            <span key={m.position} className={styles.tipSeries}>
-              <span className={styles.tipKey} style={{ background: `var(--slot-${m.position + 1})` }} />
-              {m.name}
-              <span className={styles.tipValue}>{number(point?.values[m.position] ?? 0)}</span>
+            <span key={m.position} className={styles.tipMember}>
+              <span className={styles.tipSeries}>
+                <span className={styles.tipKey} style={{ background: `var(--slot-${m.position + 1})` }} />
+                {m.name}
+                <span className={styles.tipValue}>{number(point?.values[m.position] ?? 0)}</span>
+              </span>
+              {point?.kibo?.[m.position] > 0 && (
+                <span className={`${styles.tipSeries} ${styles.tipSub}`}>
+                  {m.kibo?.name ?? t('replay.kiboPart')}
+                  <span className={styles.tipValue}>{number(point.kibo[m.position])}</span>
+                </span>
+              )}
             </span>
           ))}
           <span className={styles.tipTime}>{now}</span>

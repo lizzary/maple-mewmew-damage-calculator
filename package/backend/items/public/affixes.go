@@ -91,7 +91,7 @@ func ApplyAffixes(stats *combat.Stats, build []combat.GearBuild, catalog map[str
 }
 
 func (a *affixes) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Slot != ctx.Slot() {
+	if sig.Slot != ctx.Slot() || sig.Kibo {
 		return
 	}
 	for _, effect := range a.effects {

@@ -1,6 +1,7 @@
 package manyinhua
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/gancuililuo"
@@ -8,14 +9,20 @@ import (
 	"maple/kibo/factor/flash/yuanqimanman"
 	"maple/kibo/factor/initial/buqubunao"
 	"maple/kibo/factor/initial/jianren"
-	"maple/kibo/public"
 )
 
 const (
-	ticks            = 5
-	tickMS           = 2_000
-	shieldDurationMS = 10_000
+	growthTickMS         = 1000
+	growthPerTickPercent = 0.6
+	growthCapPercent     = 24
+	ticks                = 5
+	tickMS               = 2_000
+	shieldDurationMS     = 10_000
 )
+
+var shieldMaxHPPercent = []float64{13, 15.6, 19.5, 23.5, 26.1}
+
+var healPerTickMaxHPPercent = []float64{1.2, 1.4, 1.7, 2.1, 2.3}
 
 var initialCandidates = []string{
 	jianren.ID,   // 坚韧
@@ -30,13 +37,32 @@ var flashCandidates = []string{
 	chaofan.ID,      // 超凡
 }
 
-var Definition = public.Definition("manyinhua", "蔓音花", public.ActiveSkill{Name: "蔓音回响", CooldownMS: 24_000}, "2星", map[string][]float64{
-	"healPerTickMaxHPPercent": {1.2, 1.4, 1.7, 2.1, 2.3},
-	"shieldMaxHPPercent":      {13, 15.6, 19.5, 23.5, 26.1},
-	"ticks":                   {ticks},
-	"tickMs":                  {tickMS},
-	"shieldDurationMs":        {shieldDurationMS},
-	"growthTickMs":            {public.GrowthTickMS},
-	"growthPerTickPercent":    {public.GrowthPerTickPercent},
-	"growthCapPercent":        {public.GrowthCapPercent},
-}, newCard, initialCandidates, flashCandidates, "光合叶片")
+var jointStrike = combat.NewKiboJointStrike("蔓音冲击", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "manyinhua", Name: "蔓音花", Rarity: "2星",
+	ActiveSkill: "蔓音回响", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "wood", CastDurationMS: combat.FramesMS(97),
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"光合叶片"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.907, Attack: 0.8717, Defense: 1.3257, BreakPower: 1, Overlimit: 0.4674, CritRate: 0.1543, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"healPerTickMaxHPPercent": healPerTickMaxHPPercent,
+		"shieldMaxHPPercent":      shieldMaxHPPercent,
+		"ticks":                   {ticks},
+		"tickMs":                  {tickMS},
+		"shieldDurationMs":        {shieldDurationMS},
+		"growthTickMs":            {growthTickMS},
+		"growthPerTickPercent":    {growthPerTickPercent},
+		"growthCapPercent":        {growthCapPercent},
+	},
+}, newCard)

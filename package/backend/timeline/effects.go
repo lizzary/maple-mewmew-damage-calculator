@@ -10,6 +10,7 @@ import (
 type effect struct {
 	combat.Buff
 	source     *actor
+	periodic   *periodicState
 	lingerSlot int
 	id         int // EffectRecord.ID in the run report
 }
@@ -19,7 +20,7 @@ func (a *actor) Buff(b combat.Buff) {
 }
 
 func (a *actor) grantBuff(b combat.Buff, clock combat.Clock) {
-	e := a.putEffect(b, 0, clock)
+	e := a.putEffect(b, 0, clock, nil)
 	if e.grantsShield() {
 		for _, member := range a.actors {
 			if e.applies(member) {
@@ -38,24 +39,28 @@ func (a *actor) RemoveBuff(key string) {
 		if e.source != a || e.Key != key {
 			return false
 		}
+		e.cancelPeriodic()
 		a.endRecord(e, "remove")
 		e.emit("buffEnd")
 		return true
 	})
 }
-func (a *actor) putEffect(b combat.Buff, lingerSlot int, clock combat.Clock) *effect {
+func (a *actor) putEffect(b combat.Buff, lingerSlot int, clock combat.Clock, periodic *periodicState) *effect {
 	s := a.simulation
 	for i, e := range s.buffs {
 		if e.Key == b.Key && (e.source == a || b.Unique && e.Unique) && e.lingerSlot == lingerSlot && e.TargetSlot == b.TargetSlot {
 			if b.Unique && b.DurationMS == 0 && e.DurationMS == 0 {
 				return e
 			}
+			if e.periodic != periodic {
+				e.cancelPeriodic()
+			}
 			s.endRecord(e, "replace")
 			s.buffs = slices.Delete(s.buffs, i, i+1)
 			break
 		}
 	}
-	e := &effect{Buff: b, source: a, lingerSlot: lingerSlot}
+	e := &effect{Buff: b, source: a, lingerSlot: lingerSlot, periodic: periodic}
 	s.startRecord(e)
 	s.buffs = append(s.buffs, e)
 	e.emit("buffStart")
@@ -84,7 +89,7 @@ func (e *effect) linger(slot int) {
 	b := e.Buff
 	b.DurationMS = b.LingerMS
 	b.LingerMS = 0
-	e.source.putEffect(b, slot, combat.EffectClock)
+	e.source.putEffect(b, slot, combat.EffectClock, nil)
 }
 func (s *simulation) leaveField(outgoing *actor) {
 	for _, e := range slices.Clone(s.buffs) {
@@ -110,7 +115,15 @@ func (a *actor) Defense() float64 {
 	return a.BaseDefense() * (1 + bonus)
 }
 func (e *effect) affects(a *actor, kibo bool) bool {
-	return (!e.KiboOnly || kibo) && (!e.PartnerOnly || !kibo) && e.applies(a)
+	if !kibo {
+		return !e.KiboOnly && e.applies(a)
+	}
+	// Personal character effects, including loadout bonuses, stay with
+	// the character. Explicit kibo, team and enemy effects can affect pets.
+	if e.PartnerOnly || (!e.KiboOnly && e.Target != "team" && e.Target != "enemy") {
+		return false
+	}
+	return e.appliesTo(a, true)
 }
 
 func (s *simulation) hasTargetCondition(cond combat.TargetCondition) bool {
@@ -128,7 +141,8 @@ func (s *simulation) hasTargetCondition(cond combat.TargetCondition) bool {
 	return false
 }
 
-func (e *effect) applies(a *actor) bool {
+func (e *effect) applies(a *actor) bool { return e.appliesTo(a, e.KiboOnly) }
+func (e *effect) appliesTo(a *actor, kibo bool) bool {
 	if e.Requires != "" && !a.hasTargetCondition(e.Requires) {
 		return false
 	}
@@ -138,7 +152,11 @@ func (e *effect) applies(a *actor) bool {
 	if e.TargetSlot != 0 && e.TargetSlot != a.slot {
 		return false
 	}
-	if e.OwnerElement != "" && !a.HasElement(e.OwnerElement) && (e.AlternateOwnerElement == "" || !a.HasElement(e.AlternateOwnerElement)) {
+	hasElement := a.HasElement
+	if kibo {
+		hasElement = func(element string) bool { return a.kibo.KiboElement == element || a.kibo.KiboSecondary == element }
+	}
+	if e.OwnerElement != "" && !hasElement(e.OwnerElement) && (e.AlternateOwnerElement == "" || !hasElement(e.AlternateOwnerElement)) {
 		return false
 	}
 	if e.lingerSlot != 0 {
@@ -179,7 +197,7 @@ func (a *actor) HasBuff(key string) bool {
 func (a *actor) BaseOverlimit() float64 {
 	base := a.stats.Overlimit
 	for _, e := range a.buffs {
-		if e.Loadout && e.OverlimitFlat != 0 && e.applies(a) {
+		if e.Loadout && e.OverlimitFlat != 0 && e.affects(a, false) {
 			base += e.OverlimitFlat
 		}
 	}

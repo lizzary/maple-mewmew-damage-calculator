@@ -1,6 +1,9 @@
 package timeline
 
-import "sort"
+import (
+	"slices"
+	"sort"
+)
 
 // Pause is a plateau on a timer. Both global endpoints map to ElapsedMS.
 type Pause struct {
@@ -13,19 +16,28 @@ type Pause struct {
 // deduction, so projecting a point never requires scanning previous casts.
 type TimeStops []Pause
 
-// add receives normalized windows in execution order. Consecutive actions
-// can touch, in which case their cut-ins form a single plateau.
+// A companion may have registered future pauses before the lead starts a
+// move. Merge the intersecting range and re-project the affected suffix.
 func (stops *TimeStops) add(start, end int) {
-	elapsed := start
-	if n := len(*stops); n > 0 {
-		last := &(*stops)[n-1]
-		if start <= last.EndMS {
-			last.EndMS = max(last.EndMS, end)
-			return
-		}
-		elapsed -= last.EndMS - last.ElapsedMS
+	if end <= start {
+		return
 	}
-	*stops = append(*stops, Pause{StartMS: start, EndMS: end, ElapsedMS: elapsed})
+	v := *stops
+	i := sort.Search(len(v), func(i int) bool { return v[i].EndMS >= start })
+	j := i
+	for j < len(v) && v[j].StartMS <= end {
+		start = min(start, v[j].StartMS)
+		end = max(end, v[j].EndMS)
+		j++
+	}
+	v = slices.Replace(v, i, j, Pause{StartMS: start, EndMS: end})
+	for ; i < len(v); i++ {
+		v[i].ElapsedMS = v[i].StartMS
+		if i > 0 {
+			v[i].ElapsedMS -= v[i-1].EndMS - v[i-1].ElapsedMS
+		}
+	}
+	*stops = v
 }
 
 // At maps a global timestamp, including a point inside a stop, to timer time.

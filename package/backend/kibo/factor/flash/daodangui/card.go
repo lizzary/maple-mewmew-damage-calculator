@@ -15,7 +15,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	// Each source has its own repeatable sequence, including when off field.
-	c.random = rand.New(rand.NewSource(int64(skillID + ctx.Slot())))
+	c.random = combat.NewRand(ID, ctx.Slot())
 	ctx.After(intervalMS, c.tick)
 }
 

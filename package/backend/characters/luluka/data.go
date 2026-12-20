@@ -74,6 +74,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.17, AttackFrames: 50}, // 108002106
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "祖灵啊，请回应我", Description: "智慧之灵在场20秒，召唤时全队暴击伤害提高20%，持续24秒。"},

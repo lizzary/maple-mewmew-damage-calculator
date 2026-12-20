@@ -42,6 +42,7 @@
 }
 
 .labels {
+  --pad: 10px;
   position: relative;
   flex: none;
   width: 148px;
@@ -56,7 +57,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 10px;
+  padding: 0 var(--pad);
   font-size: var(--fs-12);
   color: var(--ink-1);
   text-align: left;
@@ -90,6 +91,24 @@
   padding-left: 22px;
   color: var(--ink-2);
   font-size: var(--fs-11);
+}
+
+/* A kibo's lane hangs from its partner's: its portrait on the same centre line as theirs,
+   its name lined up with their name, and a stem of their colour from ring to ring. */
+.kiboLabel {
+  --kibo-ring: color-mix(in srgb, var(--slot) 40%, white);
+  padding-left: calc(var(--pad) + (var(--lane-avatar) - var(--kibo-avatar)) / 2);
+  gap: calc(6px + (var(--lane-avatar) - var(--kibo-avatar)) / 2);
+  color: var(--ink-2);
+  font-size: var(--fs-11);
+}
+
+.stem {
+  position: absolute;
+  left: calc(var(--pad) + var(--lane-avatar) / 2 - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--kibo-ring);
 }
 
 .stopsLabel {
@@ -214,6 +233,52 @@
   stroke-width: 2;
 }
 
+.kiboLine {
+  stroke: color-mix(in srgb, var(--slot) 22%, white);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+/* A kibo's signature move: a pill from cast to impact, quieter than its partner's actions. */
+.kiboCast {
+  fill: color-mix(in srgb, var(--slot) 9%, white);
+  stroke: color-mix(in srgb, var(--slot) 50%, white);
+  stroke-width: 1;
+  transition: fill var(--t-fast);
+}
+
+[data-kind='kiboCast']:hover .kiboCast {
+  fill: color-mix(in srgb, var(--slot) 26%, white);
+}
+
+.kiboCastText {
+  font-size: 10.5px;
+  fill: var(--ink-2);
+  pointer-events: none;
+}
+
+.impact {
+  fill: var(--slot);
+  stroke: var(--paper-0);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  transition: transform var(--t-fast) var(--ease-spring);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.impactJoint {
+  fill: var(--bell);
+}
+
+[data-kind='impact']:hover .impact {
+  transform: scale(1.25);
+}
+
+.impactTick {
+  fill: color-mix(in srgb, var(--slot) 60%, white);
+}
+
 .buff {
   fill: color-mix(in srgb, var(--slot) 26%, white);
   stroke: color-mix(in srgb, var(--slot) 50%, white);
@@ -273,6 +338,22 @@
   fill: none;
   stroke: var(--slot);
   stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* The part of a member's band their kibo dealt: a lighter shade over a thin edge where
+   their own damage ends. */
+.kiboArea {
+  fill: var(--slot);
+  fill-opacity: 0.07;
+  stroke: none;
+}
+
+.kiboEdge {
+  fill: none;
+  stroke: var(--slot);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
   stroke-linejoin: round;
 }
 
@@ -452,6 +533,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.tipMember {
+  display: flex;
+  flex-direction: column;
+}
+
+.tipSub {
+  padding-left: 16px;
+  opacity: 0.72;
+}
+
 @media (max-width: 759px) {
   /* Two rows on phones: the title and the timeline choice, then following and zoom. */
   .toolbar {
@@ -472,11 +563,8 @@
   }
 
   .labels {
+    --pad: 6px;
     width: 104px;
-  }
-
-  .label {
-    padding: 0 6px;
   }
 
   .trackLabel {

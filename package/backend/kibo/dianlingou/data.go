@@ -1,6 +1,7 @@
 package dianlingou
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/quanneng"
@@ -9,10 +10,10 @@ import (
 	"maple/kibo/factor/flash/xingyun"
 	"maple/kibo/factor/initial/jiejian"
 	"maple/kibo/factor/initial/lingli"
-	"maple/kibo/public"
 )
 
 const (
+	energyBodyPercent    = 12
 	maxHits              = 8
 	thunderMarksConsumed = 1
 	shockStacks          = 10
@@ -34,12 +35,36 @@ var flashCandidates = []string{
 	chaofan.ID,     // 超凡
 }
 
-var Definition = public.Definition("dianlingou", "电灵偶", public.ActiveSkill{Name: "惊骇雷环", CooldownMS: 24_000}, "1星", map[string][]float64{
-	"thunderDamagePerHitPercent": {223.6, 268.3, 335.4, 402.4, 447.2},
-	"maxHits":                    {maxHits},
-	"thunderMarksConsumed":       {thunderMarksConsumed},
-	"shockStacks":                {shockStacks},
-	"paralysisIntervalMs":        {paralysisIntervalMS},
-	"paralysisDurationMs":        {paralysisDurationMS},
-	"energyRechargePercent":      {public.EnergyBodyPercent},
-}, newCard, initialCandidates, flashCandidates, "能量体")
+var thunderDamagePerHitPercent = []float64{223.6, 268.3, 335.4, 402.4, 447.2}
+
+var jointStrike = combat.NewKiboJointStrike("电灵雷击", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "dianlingou", Name: "电灵偶", Rarity: "1星",
+	ActiveSkill: "惊骇雷环", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "thunder", CastDurationMS: combat.FramesMS(240),
+	Signature: []combat.KiboHit{
+		{Count: maxHits, Percent: thunderDamagePerHitPercent, ToughnessRatio: 0.404},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"能量体"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.734, Attack: 0.8941, Defense: 0.9173, BreakPower: 1, Overlimit: 0.4958, CritRate: 0.2395, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"thunderDamagePerHitPercent": thunderDamagePerHitPercent,
+		"maxHits":                    {maxHits},
+		"thunderMarksConsumed":       {thunderMarksConsumed},
+		"shockStacks":                {shockStacks},
+		"paralysisIntervalMs":        {paralysisIntervalMS},
+		"paralysisDurationMs":        {paralysisDurationMS},
+		"energyRechargePercent":      {energyBodyPercent},
+	},
+}, newCard)

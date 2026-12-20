@@ -1,6 +1,7 @@
 package biyulinglong
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,14 +9,16 @@ import (
 	"maple/kibo/factor/flash/wukongburu"
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/chengcherushui"
-	"maple/kibo/public"
 )
 
 const (
+	dragonBloodPercent = 4.7
 	breakPercent       = 25
 	hpThresholdPercent = 80
 	critDamagePercent  = 22
 )
+
+const buffDurationMS = 16000
 
 var initialCandidates = []string{
 	chengcherushui.ID, // 澄澈如水
@@ -30,10 +33,36 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("biyulinglong", "碧羽灵龙", public.ActiveSkill{Name: "碧灵激流", CooldownMS: 24_000}, "6星", map[string][]float64{
-	"waterDamagePercent":     {1757, 2108.7, 2636.1, 3162.8, 3514},
-	"breakEfficiencyPercent": {breakPercent},
-	"hpThresholdPercent":     {hpThresholdPercent},
-	"kiboCritDamagePercent":  {critDamagePercent},
-	"kiboPanelPercent":       {public.DragonBloodPercent},
-}, newCard, initialCandidates, flashCandidates, "心眼", "龙族血脉")
+var torrentPercent = []float64{125.5, 150.6, 188.3, 225.9, 251}
+
+var jointStrike = combat.NewKiboJointStrike("灵龙扫尾", 56,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "biyulinglong", Name: "碧羽灵龙", Rarity: "6星",
+	ActiveSkill: "碧灵激流", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "water", KiboSecondary: "wood", CastDurationMS: combat.FramesMS(234),
+	Signature: []combat.KiboHit{
+		{Name: "碧灵激流·激流", Percent: torrentPercent, ToughnessRatio: 0.115},
+		{Name: "碧灵激流·激流", Count: 5, Percent: []float64{175.7, 210.9, 263.6, 316.3, 351.4}, ToughnessRatio: 0.162},
+		{Name: "碧灵激流·激流", Count: 6, Percent: torrentPercent, ToughnessRatio: 0.115},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"心眼", "龙族血脉"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.6467, Attack: 1.4463, Defense: 0.7151, BreakPower: 1, Overlimit: 0.7194, CritRate: 0.4347, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, Overlimit: 96, OverlimitCritRate: 0.1},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, Overlimit: 144, OverlimitCritRate: 0.152},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, Overlimit: 336, OverlimitCritRate: 0.36},
+	},
+	Skills: map[string][]float64{
+		"waterDamagePercent":     {1757, 2108.7, 2636.1, 3162.8, 3514},
+		"breakEfficiencyPercent": {breakPercent},
+		"hpThresholdPercent":     {hpThresholdPercent},
+		"kiboCritDamagePercent":  {critDamagePercent},
+		"kiboPanelPercent":       {dragonBloodPercent},
+	},
+}, newCard)

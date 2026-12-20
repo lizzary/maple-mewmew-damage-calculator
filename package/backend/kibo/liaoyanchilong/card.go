@@ -1,9 +1,6 @@
 package liaoyanchilong
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
 type card struct {
 	critRate, critDamage float64
@@ -35,9 +32,10 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		public.DragonBlood(ctx, "liaoyanchilong.blood")
+		const bonus = dragonBloodPercent / 100.0
+		ctx.Buff(combat.Buff{Key: "liaoyanchilong.blood", Name: "龙族血脉", Target: "self", KiboOnly: true, Attack: bonus, Defense: bonus, HPBonus: bonus})
 	case "kibo":
-		public.BuffElementPair(ctx, "fire", combat.Buff{Key: "liaoyanchilong.crit", Name: "燎焰", CritRate: c.critRate, CritDamage: c.critDamage, DurationMS: 16000})
+		combat.BuffElementPair(ctx, "fire", combat.Buff{Key: "liaoyanchilong.crit", Name: "燎焰", CritRate: c.critRate, CritDamage: c.critDamage, DurationMS: buffDurationMS})
 	case combat.KiboEnd:
 		if c.remaining > 0 {
 			c.remaining = max(0, c.remaining-specialLossPerCastPercent)

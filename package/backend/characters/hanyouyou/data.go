@@ -65,6 +65,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, AttackFrames: 50}, // 101003131
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "谜图指向", Description: "寒悠悠施放重击时，自身韧性效果提升1级。被引爆「焰火」的敌方，受到的火属性伤害提高12%，持续24秒。"},

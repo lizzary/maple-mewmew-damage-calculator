@@ -1,6 +1,7 @@
 package sencailingdie
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/quanneng"
@@ -8,7 +9,6 @@ import (
 	"maple/kibo/factor/flash/wukongburu"
 	"maple/kibo/factor/flash/xingyun"
 	"maple/kibo/factor/initial/ruibukedang"
-	"maple/kibo/public"
 )
 
 const (
@@ -21,8 +21,9 @@ const (
 	entryDurationMS      = 16000
 )
 
-// The simulator assumes the butterfly's own overlimit reaches the extra bonus cap.
 var extraOverlimitCap = []float64{13.5, 16.2, 20.3, 24.3, 27}
+
+var perUnit = []float64{0.72, 0.9, 1.1733, 1.44, 1.62}
 
 var initialCandidates = []string{
 	ruibukedang.ID, // 锐不可当
@@ -37,13 +38,36 @@ var flashCandidates = []string{
 	chaofan.ID,     // 超凡
 }
 
-var Definition = public.Definition("sencailingdie", "森彩灵蝶", public.ActiveSkill{Name: "幻惑之风", CooldownMS: 24_000}, "6星", map[string][]float64{
-	"baseOverlimitPercent":            {baseOverlimitPercent},
-	"extraOverlimitPer100Percent":     {0.7, 0.9, 1.2, 1.4, 1.6},
-	"extraOverlimitCapPercent":        extraOverlimitCap,
-	"maxWindDamagePercent":            {1861.6, 2233.6, 2792, 3350.4, 3723.2},
-	"attackPercentPerStack":           {attackPerStack},
-	"kiboEntryAttackPercent":          {entryBonusPercent},
-	"kiboEntryBreakEfficiencyPercent": {entryBonusPercent},
-	"kiboEntryDurationSeconds":        {entryDurationMS / 1000},
-}, newCard, initialCandidates, flashCandidates, "机灵可爱", "活性磷粉")
+var jointStrike = combat.NewKiboJointStrike("灵蝶舞", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "sencailingdie", Name: "森彩灵蝶", Rarity: "6星",
+	ActiveSkill: "幻惑之风", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "wind", KiboSecondary: "light", CastDurationMS: combat.FramesMS(168),
+	// 两股幻惑之风各命中四次。
+	Signature: []combat.KiboHit{
+		{Count: 8, Percent: []float64{232.7, 279.2, 349, 418.8, 465.4}, ToughnessRatio: 0.202},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"机灵可爱", "活性磷粉"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 1.131, Attack: 0.9497, Defense: 1.9938, BreakPower: 1.5, Overlimit: 0.583, CritRate: 0.1806, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, Overlimit: 96, OverlimitCritRate: 0.1},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, Overlimit: 144, OverlimitCritRate: 0.152},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, Overlimit: 336, OverlimitCritRate: 0.36},
+	},
+	Skills: map[string][]float64{
+		"baseOverlimitPercent":            {baseOverlimitPercent},
+		"extraOverlimitPer100Percent":     perUnit,
+		"extraOverlimitCapPercent":        extraOverlimitCap,
+		"maxWindDamagePercent":            {1861.6, 2233.6, 2792, 3350.4, 3723.2},
+		"attackPercentPerStack":           {attackPerStack},
+		"kiboEntryAttackPercent":          {entryBonusPercent},
+		"kiboEntryBreakEfficiencyPercent": {entryBonusPercent},
+		"kiboEntryDurationSeconds":        {entryDurationMS / 1000},
+	},
+}, newCard)

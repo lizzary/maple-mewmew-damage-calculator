@@ -1,9 +1,6 @@
 package yulinxuanlong
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
 type card struct{ stacks, expires int }
 
@@ -15,25 +12,25 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		public.DragonBlood(ctx, "yulinxuanlong.blood")
+		const bonus = dragonBloodPercent / 100.0
+		ctx.Buff(combat.Buff{Key: "yulinxuanlong.blood", Name: "龙族血脉", Target: "self", KiboOnly: true, Attack: bonus, Defense: bonus, HPBonus: bonus})
 	case "kibo":
 		ctx.AddMarks("ice", iceMarks)
-		// 冰锥、冰束和引爆按单木桩全中，不产生奇波伤害事件。
-		c.chill(ctx, 1+maxBeams+1)
 	case "hit":
 		if sig.Kibo && sig.Damage > 0 {
-			c.chill(ctx, 1)
+			c.chill(ctx)
 		}
 	}
 }
 
-func (c *card) chill(ctx combat.Context, hits int) {
+func (c *card) chill(ctx combat.Context) {
 	if ctx.Now() >= c.expires {
 		c.stacks = 0
 	}
-	c.stacks = min(maxStacks, c.stacks+hits)
+	c.stacks = min(maxStacks, c.stacks+1)
 	c.expires = ctx.Now() + durationMS
-	const perStack = (baseIceVulnerabilityPercent + extraIceVulnerabilityCapPercent) / 100
+	// 原生公式对负的抗性变化取最小值。转成正的易伤后取较大值。
+	perStack := max(extraIceVulnerabilityCapPercent, baseIceVulnerabilityPercent+extraIceVulnerabilityPer100OverlimitPercent*ctx.KiboBaseStats().Overlimit/100) / 100
 	ctx.Buff(combat.Buff{Key: "yulinxuanlong.chill", Name: "寒冰威压", Target: "enemy", Element: "ice",
 		Vulnerability: float64(c.stacks) * perStack, DurationMS: durationMS})
 

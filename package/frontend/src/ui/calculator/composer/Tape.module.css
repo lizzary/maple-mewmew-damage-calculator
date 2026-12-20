@@ -128,7 +128,8 @@
 }
 
 .a-e .chipIcon,
-.a-q .chipIcon {
+.a-q .chipIcon,
+.a-jointStrike .chipIcon {
   background: var(--slot);
   color: #fffaf2;
 }

@@ -1,9 +1,6 @@
 package shuanglingou
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
 type card struct{}
 
@@ -15,10 +12,14 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		public.EnergyBody(ctx)
+		combat.BuffPair(ctx, combat.Buff{Key: "shuanglingou.energyBody", Name: "能量体", EnergyRecharge: energyBodyPercent / 100.0})
 	case "kibo":
+		ctx.AddMarks("ice", 1)
+	case "hit":
+		if sig.Action != combat.Kibo || sig.KiboContact != 1 || sig.Damage <= 0 {
+			return
+		}
 		ctx.Buff(combat.Buff{Key: "shuanglingou.ice", Name: "霜灵寒域", Target: "enemy", Element: "ice",
 			Vulnerability: iceVulnerabilityPercent / 100.0, DurationMS: durationMS})
-		ctx.AddMarks("ice", 1)
 	}
 }

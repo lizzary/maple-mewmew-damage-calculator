@@ -69,6 +69,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2, AttackFrames: 60}, // 101010060
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "星河映双影", Description: "重击每击额外获得3点缘结值，结缘期间伤害提高20%。"},

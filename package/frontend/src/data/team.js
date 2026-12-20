@@ -1,5 +1,5 @@
 // Team builds: three fixed positions, a target, and pure update helpers.
-import { ITEM_SLOTS, combinedAffixes, qualityFactor, skillLevelAt } from './catalog.js';
+import { ITEM_SLOTS, POTENTIAL_FIELDS, combinedAffixes, potentialGrades, qualityFactor, skillLevelAt, topGrade } from './catalog.js';
 
 const noItems = () => Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, null]));
 
@@ -105,6 +105,40 @@ export function setKiboFactor(build, kibo, slot, factorId) {
   const allowed = slot === 'initial' ? kibo.initialCandidates.includes(factorId) : slot === 'flash' && (factorId === null || kibo.flashCandidates.includes(factorId));
   return allowed && build[slot] !== factorId ? { ...build, [slot]: factorId } : build;
 }
+
+// A kibo's potential (潜能) is at the top grade (SSS) in all six dimensions until one is set
+// lower. Only the lower ones are kept, in POTENTIAL_FIELDS order, as `potential` ({attack:
+// 'F'}); a kibo at the top everywhere has none, so the same grades always make the same
+// request, and a kibo saved before potential existed loads at the top everywhere.
+
+/** The grade of each of the six dimensions, {hp: 'SSS', attack: 'F', …}. */
+export function kiboPotential(build, catalog) {
+  const top = topGrade(catalog);
+  return Object.fromEntries(POTENTIAL_FIELDS.map((field) => [field, build?.potential?.[field] ?? top]));
+}
+
+/** Whether every dimension is at the top grade. */
+export const isTopPotential = (build) => !build?.potential;
+
+function withPotential(build, grades, top) {
+  const { potential: _, ...rest } = build;
+  const lower = POTENTIAL_FIELDS.filter((field) => grades[field] !== undefined && grades[field] !== top);
+  return lower.length ? { ...rest, potential: Object.fromEntries(lower.map((field) => [field, grades[field]])) } : rest;
+}
+
+/**
+ * A kibo with another grade in one dimension of its potential. A grade the catalog does not
+ * have, or one the dimension already has, leaves the kibo as it was.
+ */
+export function setKiboPotential(build, field, grade, catalog) {
+  if (!POTENTIAL_FIELDS.includes(field) || !potentialGrades(catalog).includes(grade)) return build;
+  const grades = kiboPotential(build, catalog);
+  if (grades[field] === grade) return build;
+  return withPotential(build, { ...grades, [field]: grade }, topGrade(catalog));
+}
+
+/** A kibo back at the top grade in every dimension. */
+export const resetKiboPotential = (build) => (build.potential ? withPotential(build, {}, null) : build);
 
 /**
  * A piece for a slot. Replacing a piece keeps its quality and stars, with the
@@ -377,7 +411,16 @@ function loadKibo(kibo, catalog) {
   // One innate factor whenever the kibo has any to choose from; a flash factor or null.
   need(card.initialCandidates.length ? card.initialCandidates.includes(kibo.initial) : kibo.initial === null);
   need(kibo.flash === null || card.flashCandidates.includes(kibo.flash));
-  return { id: kibo.id, level: kibo.level, sourceLevel: kibo.sourceLevel, skillLevel: kibo.skillLevel, initial: kibo.initial, flash: kibo.flash };
+  const loaded = { id: kibo.id, level: kibo.level, sourceLevel: kibo.sourceLevel, skillLevel: kibo.skillLevel, initial: kibo.initial, flash: kibo.flash };
+  return kibo.potential === undefined ? loaded : withPotential(loaded, loadPotential(kibo.potential, catalog), topGrade(catalog));
+}
+
+// Present only while some dimension is below the top grade, and then only those, each a grade the catalog has.
+function loadPotential(potential, catalog) {
+  const fields = Object.keys(potential ?? {});
+  const lower = potentialGrades(catalog).slice(0, -1);
+  need(potential?.constructor === Object && fields.length > 0 && fields.every((field) => POTENTIAL_FIELDS.includes(field) && lower.includes(potential[field])));
+  return potential;
 }
 
 function loadPiece(piece, slot, catalog) {

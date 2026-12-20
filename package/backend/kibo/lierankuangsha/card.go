@@ -1,24 +1,40 @@
 package lierankuangsha
 
-import "maple/combat"
+import (
+	"slices"
+
+	"maple/combat"
+)
+
+const highHeat = "lierankuangsha.highHeat"
 
 type card struct{}
 
 func newCard(int) combat.Attachment { return card{} }
 
+func (card) Signature(ctx combat.Context, base []combat.KiboHit) (int, []combat.KiboHit) {
+	// 起手时选定分支。高热只替换撞击属性，挥击与合击仍为水属性。
+	if !ctx.HasBuff(highHeat) {
+		return 0, base
+	}
+	hits := slices.Clone(base)
+	hits[1].Element = "fire"
+	return combat.FramesMS(highHeatFrames), hits
+}
+
 func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	switch sig.Kind {
 	case "battleStart":
-		// 所有携带者从开战同时计时。高热替换低热，改变奇波撞击属性。
-		ctx.After(20000, func(ctx combat.Context) {
-			ctx.Buff(combat.Buff{Key: "lierankuangsha.heat", Name: "蓄力燃烧·低热", Target: "self", KiboOnly: true, CritRate: lowHeatPercent / 100.0, DurationMS: 20000})
+		ctx.After(lowHeatMS, func(ctx combat.Context) {
+			ctx.Buff(combat.Buff{Key: "lierankuangsha.lowHeat", Name: "蓄力燃烧·低热", Target: "self", KiboOnly: true,
+				CritRate: lowHeatPercent / 100.0, DurationMS: highHeatMS - lowHeatMS})
 		})
-		ctx.After(40000, func(ctx combat.Context) {
-			ctx.Buff(combat.Buff{Key: "lierankuangsha.heat", Name: "蓄力燃烧·高热", Target: "self", KiboOnly: true, CritRate: highHeatPercent / 100.0})
+		ctx.After(highHeatMS, func(ctx combat.Context) {
+			ctx.Buff(combat.Buff{Key: highHeat, Name: "蓄力燃烧·高热", Target: "self", KiboOnly: true, CritRate: highHeatPercent / 100.0})
 		})
 	case "kibo":
 		if sig.Slot == ctx.Slot() {
-			ctx.AddMarks("water", 1)
+			ctx.AddMarks("water", waterMarks)
 		}
 	}
 }

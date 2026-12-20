@@ -1,9 +1,6 @@
 package huangyuaerbi
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
 type card struct{}
 
@@ -15,13 +12,13 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		// 聪慧眼神按每次特技的触发期望计算，仅修饰奇波特技。
+		// 超级智慧只给特技加攻击，按触发期望与其他攻击百分比相加。
 		ctx.Buff(combat.Buff{Key: "huangyuaerbi.wisdom", Name: "聪慧眼神", Target: "self", KiboOnly: true,
-			Action: combat.Kibo, Damage: wisdomChancePercent * wisdomSkillDamagePercent / 10000.0})
+			Action: combat.Kibo, Attack: wisdomChancePercent * wisdomSkillAttackPercent / 10000.0})
 	case "kibo":
-		ctx.Buff(combat.Buff{Key: "huangyuaerbi.light", Name: "灵光狂闪", Target: "self",
+		combat.BuffPair(ctx, combat.Buff{Key: "huangyuaerbi.light", Name: "灵光狂闪",
 			Element: "light", Damage: lightDamagePercent / 100.0, DurationMS: durationMS})
-		public.BuffPair(ctx, combat.Buff{Key: "huangyuaerbi.crit", Name: "灵光狂闪",
+		combat.BuffPair(ctx, combat.Buff{Key: "huangyuaerbi.crit", Name: "灵光狂闪",
 			CritDamage: critDamagePercent / 100.0, DurationMS: durationMS})
 	}
 }

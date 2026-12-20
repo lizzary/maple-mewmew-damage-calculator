@@ -9,6 +9,9 @@ import (
 const (
 	BreakDurationMS = 11_000 // 219 WP_BREAK_TIME
 	RecoveryMS      = 1_000  // 220 WP_BREAK_END_TIME, standing up without vulnerability
+	// enemy.breakPoint (万分比), shared by 400069 and 400122. The earlier
+	// kinsAtkPoint opens a different, timed opportunity and cannot finish the bar.
+	JointStrikeThreshold = 2750
 )
 
 type anchor struct {

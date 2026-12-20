@@ -73,6 +73,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{} // 星临者没有角色好感属性奖励。
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, AttackFrames: 50}, // 199001190
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "共振分光", Description: "施放星鸣技或派生重击时，每击命中敌方时，自身恢复1点星决蓄能。星决技伤害倍率提高10%。"},

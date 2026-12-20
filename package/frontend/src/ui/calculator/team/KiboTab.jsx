@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { t } from '../../../i18n/index.js';
 import { factorChoices, kiboFieldValue, kiboSkillLevel } from '../../../data/catalog.js';
-import { gearSkillLabel } from '../../../data/labels.js';
+import { elementLabel, gearSkillLabel } from '../../../data/labels.js';
+import { isTopPotential } from '../../../data/team.js';
 import { trim } from '../../../data/format.js';
 import { teamActions } from '../../../bridge/session.js';
 import { LevelRuler } from '../../kit/LevelRuler.jsx';
@@ -9,8 +10,10 @@ import { Segmented } from '../../kit/Segmented.jsx';
 import { Button } from '../../kit/Button.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Chip, SearchField } from '../../kit/Bits.jsx';
+import { ElementIcon } from '../../icons/ElementIcon.jsx';
 import { Block, EmptyNote } from './editorParts.jsx';
 import { FactorPicker } from './Factor.jsx';
+import { KiboPotential } from './Potential.jsx';
 import { gearValueText } from './values.js';
 import { ROMAN } from './quality.js';
 import styles from './GearTabs.module.css';
@@ -35,6 +38,7 @@ export function KiboTab({ position, member, catalog }) {
               <span className={styles.currentName}>{kibo.name}</span>
               <span className={styles.currentMeta}>
                 <Chip tone="maple">{kibo.rarity}</Chip>
+                <KiboElements kibo={kibo} />
                 <Chip tone="sky">
                   {t('editor.activeSkill')} · {kibo.activeSkill}
                 </Chip>
@@ -81,12 +85,38 @@ export function KiboTab({ position, member, catalog }) {
       ) : (
         <EmptyNote>{t('common.none')}</EmptyNote>
       )}
+      {kibo && catalog.potentialTiers.length > 0 && (
+        <Block
+          title={t('editor.potential')}
+          aside={
+            !isTopPotential(member.kibo) && (
+              <Button variant="ghost" size="sm" icon="refresh" onClick={() => teamActions.resetKiboPotential(position)}>
+                {t('editor.potentialTop', { grade: catalog.potentialTiers.at(-1).grade })}
+              </Button>
+            )
+          }
+        >
+          <KiboPotential kibo={kibo} build={member.kibo} catalog={catalog} onChange={(field, grade) => teamActions.setKiboPotential(position, field, grade)} />
+        </Block>
+      )}
       {kibo && <Factors position={position} member={member} kibo={kibo} catalog={catalog} />}
       <Block title={t('editor.kibo')}>
         <KiboPicker position={position} member={member} catalog={catalog} />
       </Block>
     </>
   );
+}
+
+/** The element of a kibo's own hits, and the second element it counts as having. */
+export function KiboElements({ kibo }) {
+  return [kibo.element, kibo.secondaryElement]
+    .filter((el) => el && el !== 'none')
+    .map((el, i) => (
+      <Chip key={el} className={`${styles.elementChip} ${i ? styles.secondaryElement : ''}`}>
+        <ElementIcon element={el} size={13} title={false} />
+        {elementLabel(el)}
+      </Chip>
+    ));
 }
 
 /**

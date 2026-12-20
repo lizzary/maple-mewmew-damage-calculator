@@ -30,7 +30,7 @@ type setBonus struct {
 }
 
 func (b *setBonus) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Slot != ctx.Slot() {
+	if sig.Slot != ctx.Slot() || sig.Kibo {
 		return
 	}
 	if b.threshold == 2 {

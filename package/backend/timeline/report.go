@@ -45,7 +45,8 @@ func (s *simulation) timing() Timing {
 	if stops == nil {
 		stops = TimeStops{}
 	}
-	return Timing{DurationMS: s.now, DungeonDurationMS: stops.At(s.now), TimeStops: stops}
+	end := max(s.now, s.pendingUntil)
+	return Timing{DurationMS: end, DungeonDurationMS: stops.At(end), TimeStops: stops}
 }
 
 // Span projects both endpoints independently, including zero-length casts.
@@ -97,6 +98,7 @@ type EffectRecord struct {
 	End                   string                 `json:"end,omitempty"` // expire, remove or replace
 	DurationMS            int                    `json:"durationMs,omitempty"`
 	Element               string                 `json:"element,omitempty"`
+	RequireElementTag     bool                   `json:"requireElementTag,omitempty"`
 	OwnerElement          string                 `json:"ownerElement,omitempty"`
 	AlternateOwnerElement string                 `json:"alternateOwnerElement,omitempty"`
 	ActionFilter          combat.Action          `json:"actionFilter,omitempty"`
@@ -108,16 +110,27 @@ type EffectRecord struct {
 
 // Frame is the observable state after everything scheduled at TimeMS resolved.
 type Frame struct {
-	TimeMS        int            `json:"timeMs"`
-	DungeonTimeMS int            `json:"dungeonTimeMs"`
-	Active        int            `json:"active"`
-	HP            float64        `json:"hp"`
-	Toughness     float64        `json:"toughness"`
-	Broken        bool           `json:"broken"`
-	Pursuit       int            `json:"pursuit,omitempty"`
-	Marks         map[string]int `json:"marks"`
-	Enemy         []int          `json:"enemy"` // effect ids on the target
-	Team          []MemberFrame  `json:"team"`
+	DamageTotals
+	JointStrikeReady bool           `json:"jointStrikeReady"`
+	TimeMS           int            `json:"timeMs"`
+	DungeonTimeMS    int            `json:"dungeonTimeMs"`
+	Active           int            `json:"active"`
+	HP               float64        `json:"hp"`
+	Toughness        float64        `json:"toughness"`
+	Broken           bool           `json:"broken"`
+	Pursuit          int            `json:"pursuit,omitempty"`
+	Marks            map[string]int `json:"marks"`
+	Enemy            []int          `json:"enemy"` // effect ids on the target
+	Team             []MemberFrame  `json:"team"`
+}
+
+// Later actions can add pauses inside a companion's cast.
+func (s *simulation) projectCasts() {
+	stops := s.timers[combat.DungeonClock].stops
+	for i := range s.result.Casts {
+		c := &s.result.Casts[i]
+		c.DungeonEndMS = stops.At(c.EndMS)
+	}
 }
 
 // Project after global-frame deduplication. Several different global frames
@@ -142,6 +155,7 @@ func (r *Result) projectReplay() {
 }
 
 type MemberFrame struct {
+	DamageTotals
 	Kibo      *KiboPanel          `json:"kibo,omitempty"`
 	Energy    float64             `json:"energy"`
 	Damage    float64             `json:"damage"`
@@ -206,7 +220,8 @@ func (s *simulation) startRecord(e *effect) {
 		Requires: b.Requires, Status: b.Status,
 		ID: len(s.result.Effects) + 1, Key: b.Key, Name: b.Name, Slot: e.source.slot, Target: b.Target,
 		TargetSlot: max(e.lingerSlot, b.TargetSlot), Linger: e.lingerSlot != 0, StartMS: s.now, DurationMS: b.DurationMS,
-		Element: b.Element, OwnerElement: b.OwnerElement, AlternateOwnerElement: b.AlternateOwnerElement, ActionFilter: b.Action, KiboOnly: b.KiboOnly, PartnerOnly: b.PartnerOnly, Modifiers: modifiers(b),
+		Element: b.Element, RequireElementTag: b.RequireElementTag, OwnerElement: b.OwnerElement, AlternateOwnerElement: b.AlternateOwnerElement,
+		ActionFilter: b.Action, KiboOnly: b.KiboOnly, PartnerOnly: b.PartnerOnly, Modifiers: modifiers(b),
 	}
 	if e.grantsShield() {
 		record.Shield = b.Shield
@@ -253,8 +268,9 @@ func (s *simulation) capture() {
 		return
 	}
 	d := s.result.Target
-	f := Frame{TimeMS: s.now, Active: s.active + 1, HP: d.HP, Toughness: d.Toughness, Broken: d.Broken, Pursuit: s.pursuitStacks,
-		Marks: maps.Clone(s.marks), Enemy: []int{}}
+	f := Frame{DamageTotals: s.result.DamageTotals, TimeMS: s.now, Active: s.active + 1, HP: d.HP, Toughness: d.Toughness, Broken: d.Broken, Pursuit: s.pursuitStacks,
+		JointStrikeReady: s.actors[s.active].jointStrikeReady(),
+		Marks:            maps.Clone(s.marks), Enemy: []int{}}
 	maps.DeleteFunc(f.Marks, func(_ string, n int) bool { return n == 0 })
 	for _, e := range s.buffs {
 		if e.Target == "enemy" && e.lingerSlot == 0 {
@@ -262,13 +278,13 @@ func (s *simulation) capture() {
 		}
 	}
 	for _, a := range s.actors {
-		m := MemberFrame{Energy: a.energy, Damage: a.damage, Cooldowns: a.cooldownWindows(), Panel: a.panel(), Effects: []int{}}
+		m := MemberFrame{DamageTotals: a.DamageTotals, Energy: a.energy, Damage: a.damage, Cooldowns: a.cooldownWindows(), Panel: a.panel(), Effects: []int{}}
 		if a.build.Kibo != nil {
 			p := a.kiboPanel()
 			m.Kibo = &p
 		}
 		for _, e := range s.buffs {
-			if e.Target != "enemy" && e.applies(a) {
+			if e.Target != "enemy" && (e.applies(a) || a.build.Kibo != nil && e.affects(a, true)) {
 				m.Effects = append(m.Effects, e.id)
 			}
 		}

@@ -1,6 +1,7 @@
 package yanlingou
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,15 +9,18 @@ import (
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/congrong"
 	"maple/kibo/factor/initial/jiejian"
-	"maple/kibo/public"
 )
 
 const (
+	energyBodyPercent     = 12
 	baseFireDamagePercent = 1.5
+	hitCount              = 3
 	durationMS            = 16_000
 )
 
 var extraFireDamageCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
+
+var extraFireDamagePer100OverlimitPercent = []float64{0.4, 0.5, 0.6533, 0.8, 0.9}
 
 var initialCandidates = []string{
 	jiejian.ID,  // 节俭
@@ -31,12 +35,35 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("yanlingou", "焰灵偶", public.ActiveSkill{Name: "灼焰火环", CooldownMS: 18_000}, "1星", map[string][]float64{
-	"fireRingDamagePercent":                 {927.9, 1113.3, 1391.7, 1670.1, 1855.5},
-	"baseFireDamagePercent":                 {baseFireDamagePercent},
-	"extraFireDamagePer100OverlimitPercent": {0.4, 0.5, 0.7, 0.8, 0.9},
-	"extraFireDamageCapPercent":             extraFireDamageCapPercent,
-	"hitCount":                              {3},
-	"durationMs":                            {durationMS},
-	"energyRechargePercent":                 {public.EnergyBodyPercent},
-}, newCard, initialCandidates, flashCandidates, "能量体")
+var jointStrike = combat.NewKiboJointStrike("焰灵火球", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "yanlingou", Name: "焰灵偶", Rarity: "1星",
+	ActiveSkill: "灼焰火环", CooldownMS: 18_000, JointStrike: jointStrike,
+	KiboElement: "fire", CastDurationMS: combat.FramesMS(100),
+	// 技能说明中的倍率为三次火环的合计，战斗逐级覆盖给出单次倍率。
+	Signature: []combat.KiboHit{
+		{Count: hitCount, Percent: []float64{309.3, 371.1, 463.9, 556.7, 618.5}, ToughnessRatio: 0.404},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"能量体"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.9548, Attack: 0.7786, Defense: 1.5048, BreakPower: 1, Overlimit: 0.4399, CritRate: 0.148, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, Overlimit: 96, OverlimitCritRate: 0.1},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, Overlimit: 144, OverlimitCritRate: 0.152},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, Overlimit: 336, OverlimitCritRate: 0.36},
+	},
+	Skills: map[string][]float64{
+		"fireRingDamagePercent":                 {927.9, 1113.3, 1391.7, 1670.1, 1855.5},
+		"baseFireDamagePercent":                 {baseFireDamagePercent},
+		"extraFireDamagePer100OverlimitPercent": extraFireDamagePer100OverlimitPercent,
+		"extraFireDamageCapPercent":             extraFireDamageCapPercent,
+		"hitCount":                              {hitCount},
+		"durationMs":                            {durationMS},
+		"energyRechargePercent":                 {energyBodyPercent},
+	},
+}, newCard)

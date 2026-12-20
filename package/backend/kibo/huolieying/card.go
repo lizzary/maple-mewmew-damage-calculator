@@ -1,9 +1,6 @@
 package huolieying
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
 type card struct{}
 
@@ -15,8 +12,9 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		public.EagleEye(ctx)
+		ctx.Buff(combat.Buff{Key: "huolieying.eagleEye", Name: "鹰眼", Target: "self", KiboOnly: true,
+			CritRate: eagleEyeCritPercent / 100.0, BreakEfficiency: eagleEyeBreakPercent / 100.0})
 	case "kibo":
-		ctx.AddMarks("fire", 1)
+		ctx.AddMarks("fire", fireMarks)
 	}
 }

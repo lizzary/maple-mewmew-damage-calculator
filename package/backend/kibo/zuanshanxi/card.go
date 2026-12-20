@@ -2,17 +2,27 @@ package zuanshanxi
 
 import "maple/combat"
 
-type card struct{ defense float64 }
+type card struct{ tier int }
 
-func newCard(skillLevel int) combat.Attachment {
-	return card{defense: (baseDefensePercent + extraDefenseCap[skillLevel-1]) / 100}
+func newCard(level int) combat.Attachment {
+	return card{tier: level - 1}
 }
 
 func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
+	if sig.Slot != ctx.Slot() {
 		return
 	}
-	ctx.Buff(combat.Buff{Key: "zuanshanxi.defense", Name: "钻山猛击", Target: "team", Defense: c.defense, DurationMS: 16000})
-	ctx.Buff(combat.Buff{Key: "zuanshanxi.taunt", Name: "钻山猛击·嘲讽", Target: "enemy", DurationMS: 8000})
-	// 积层角质仅减少奇波在高生命时受到的伤害。
+	switch sig.Kind {
+	case "equip", "kiboHP":
+		const key = "zuanshanxi.armor"
+		if ctx.KiboHPFraction() <= hpThresholdPercent/100.0 {
+			ctx.RemoveBuff(key)
+		} else if !ctx.HasBuff(key) {
+			ctx.Buff(combat.Buff{Key: key, Name: "积层角质", Target: "self", KiboOnly: true, Reduction: reductionPercent / 100.0})
+		}
+	case "kibo":
+		defense := combat.ScalePercent(baseDefensePercent, defensePer1000HPPercent[c.tier], extraDefenseCap[c.tier], ctx.KiboBaseStats().HP/1000)
+		ctx.Buff(combat.Buff{Key: "zuanshanxi.defense", Name: "钻山猛击", Target: "team", Defense: defense, DurationMS: defenseDurationMS})
+		ctx.Buff(combat.Buff{Key: "zuanshanxi.taunt", Name: "钻山猛击·嘲讽", Target: "enemy", DurationMS: tauntDurationMS})
+	}
 }

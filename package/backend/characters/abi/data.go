@@ -74,6 +74,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 1.7699, AttackFrames: 49}, // 107003199
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "阿比咕噜噜", Description: "星携技后韧性提高1级，受到伤害降低80%，持续8秒。架势破坏效率提高20%。", Bonuses: []combat.Buff{{BreakEfficiency: .20}}},

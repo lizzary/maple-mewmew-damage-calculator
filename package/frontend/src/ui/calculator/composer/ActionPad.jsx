@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { t } from '../../../i18n/index.js';
 import { optionName } from '../../../data/composer.js';
 import { countdown } from '../../../data/format.js';
 import { ACTION_KEYS, MAX_ACTIONS } from '../../../data/sequence.js';
+import { useReducedMotion } from '../../../bridge/ui.js';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Tooltip } from '../../kit/Tooltip.jsx';
 import { Keycap } from '../../kit/Bits.jsx';
@@ -10,6 +12,12 @@ import { Icon } from '../../icons/Icon.jsx';
 import styles from './ActionPad.module.css';
 
 const HOLD_MS = 380;
+/**
+ * How long after the joint strike comes in or folds away beside them the action buttons
+ * ignore presses that start (ms): one aimed at a button that has just moved lands nowhere
+ * rather than on its neighbour. A press already under way, and keys, are not affected.
+ */
+const SETTLE_MS = 300;
 
 /** Remaining cooldown text such as 12.0s, rounded up so it never reads 0.0s while it runs. */
 const secs = (ms) => `${countdown(ms).toFixed(1)}s`;
@@ -19,6 +27,25 @@ export function ActionPad({ team, catalog, model, ready, active, onInsert, shake
   const cursorMember = model?.cursor?.members?.[active];
   const member = active != null ? team.slots[active] : null;
   const kibo = member?.kibo && catalog.kiboById[member.kibo.id];
+  // A joint strike is offered only while the dummy's toughness gives the chance for one at the caret.
+  const jointStrike = Boolean(options?.jointStrike?.open);
+
+  // On wide screens the buttons make room for the joint strike; on phones it takes a row of its own.
+  const moved = useRef(-Infinity);
+  const pressedAt = useRef(-Infinity);
+  const shown = useRef(jointStrike);
+  useEffect(() => {
+    if (shown.current === jointStrike) return;
+    shown.current = jointStrike;
+    if (!compact) moved.current = performance.now();
+  }, [jointStrike, compact]);
+  // Each pointer press is weighed once; presses from the keyboard have none.
+  const press = (...args) => {
+    const since = pressedAt.current - moved.current;
+    pressedAt.current = -Infinity;
+    if (since >= 0 && since < SETTLE_MS) return;
+    onInsert(...args);
+  };
 
   const actionState = (action) => {
     // A full rotation blocks every input before the next check comes back.
@@ -83,14 +110,54 @@ export function ActionPad({ team, catalog, model, ready, active, onInsert, shake
         })}
       </div>
 
-      <div className={styles.actions}>
-        <LightButton state={actionState('light')} heavy={actionState('heavy')} onInsert={onInsert} shake={shake} compact={compact} />
-        <PadButton action="heavy" state={actionState('heavy')} onInsert={onInsert} shake={shake} compact={compact} />
-        <PadButton action="e" state={actionState('e')} onInsert={onInsert} shake={shake} compact={compact} {...cooldown('e')} />
-        <PadButton action="q" state={actionState('q')} onInsert={onInsert} shake={shake} compact={compact} ring={energy / 100} ringText={energy < 100 ? t('composer.energy', { v: Math.floor(energy) }) : null} />
-        <PadButton action="kibo" state={actionState('kibo')} onInsert={onInsert} shake={shake} compact={compact} note={kibo ? null : t('composer.noKibo')} {...(kibo ? cooldown('kibo') : null)} />
+      <div className={styles.actions} onPointerDownCapture={() => (pressedAt.current = performance.now())}>
+        <LightButton state={actionState('light')} heavy={actionState('heavy')} onInsert={press} shake={shake} compact={compact} />
+        <PadButton action="heavy" state={actionState('heavy')} onInsert={press} shake={shake} compact={compact} />
+        <PadButton action="e" state={actionState('e')} onInsert={press} shake={shake} compact={compact} {...cooldown('e')} />
+        <PadButton action="q" state={actionState('q')} onInsert={press} shake={shake} compact={compact} ring={energy / 100} ringText={energy < 100 ? t('composer.energy', { v: Math.floor(energy) }) : null} />
+        <PadButton action="kibo" state={actionState('kibo')} onInsert={press} shake={shake} compact={compact} note={kibo ? null : t('composer.noKibo')} {...(kibo ? cooldown('kibo') : null)} />
+        <AnimatePresence initial={false}>
+          {jointStrike && <JointStrikeButton key="jointStrike" state={actionState('jointStrike')} onInsert={press} shake={shake} compact={compact} {...cooldown('jointStrike')} />}
+        </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+/**
+ * The joint strike (星结合击). It comes in beside the kibo skill while the dummy's toughness
+ * gives the chance for one at the caret, F on the keyboard as in the game, and folds away
+ * once the chance is gone. Wide screens open a place for it in the row; phones give it a row
+ * of its own under the others, so nothing under the thumb moves.
+ */
+function JointStrikeButton({ state, onInsert, shake, compact, sweep = 0, sweepText }) {
+  const reduced = useReducedMotion();
+  const { blocked, name, option } = state;
+  const label = t('action.jointStrike');
+  const tip = blocked ? option?.reason : name ? `${label} · ${name}` : label;
+  // --fold runs from 1, folded away with no room taken, to 0, open; the stylesheet turns it into size and spacing.
+  const fold = (to, duration) => ({ '--fold': to, transition: reduced ? { duration: 0 } : { duration, ease: [0.22, 1, 0.36, 1] } });
+  return (
+    <Tooltip content={tip} disabled={compact && !blocked}>
+      <motion.button
+        type="button"
+        className={`${styles.action} ${styles['a-jointStrike']} ${blocked ? styles.blocked : styles.jointReady} ${shake === 'jointStrike' ? styles.shake : ''}`}
+        onClick={() => onInsert('jointStrike')}
+        aria-disabled={blocked || undefined}
+        aria-label={`${label}${name ? ` ${name}` : ''}`}
+        initial={{ '--fold': 1 }}
+        animate={fold(0, 0.28)}
+        exit={fold(1, 0.2)}
+      >
+        <span className={styles.face}>
+          {sweep > 0 && <span className={styles.sweep} style={{ '--sweep': `${sweep * 360}deg` }} />}
+          <Icon name="jointStrike" size={compact ? 20 : 22} />
+        </span>
+        <span className={styles.label}>{label}</span>
+        <span className={styles.sub}>{sweepText ?? name ?? ''}</span>
+        {!compact && <Keycap className={styles.key}>{ACTION_KEYS.jointStrike}</Keycap>}
+      </motion.button>
+    </Tooltip>
   );
 }
 

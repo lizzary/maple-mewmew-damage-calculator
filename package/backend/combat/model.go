@@ -7,14 +7,15 @@ const Missing = -1
 type Action string
 
 const (
-	Light  Action = "light"
-	Heavy  Action = "heavy"
-	E      Action = "e"
-	Q      Action = "q"
-	Entry  Action = "entry"
-	Exit   Action = "exit"
-	Kibo   Action = "kibo"
-	Switch Action = "switch"
+	Light       Action = "light"
+	Heavy       Action = "heavy"
+	E           Action = "e"
+	Q           Action = "q"
+	Entry       Action = "entry"
+	Exit        Action = "exit"
+	Kibo        Action = "kibo"
+	JointStrike Action = "jointStrike"
+	Switch      Action = "switch"
 )
 
 type Stats struct {
@@ -42,6 +43,8 @@ type Stats struct {
 // Skill tables store display percentages (100 means 100%). The card
 // converts them into multipliers when it calls Hit.
 type Character struct {
+	JointStrike JointStrikeHit `json:"jointStrike,omitzero"`
+
 	ID           string               `json:"id"`
 	Name         string               `json:"name"`
 	Role         string               `json:"role"`
@@ -55,6 +58,16 @@ type Character struct {
 	Resources    map[string]Resource  `json:"resources"`
 	BreakPower   float64              `json:"breakPower"`
 	New          func(Build) Card     `json:"-"`
+}
+
+// JointStrikeHit is the lead's slot 208 hit. Level follows E, but E-only
+// modifiers do not apply. AttackFrames is the first normal attack window.
+type JointStrikeHit struct {
+	NoElementTag bool    `json:"noElementTag,omitempty"`
+	BasePercent  float64 `json:"basePercent"`
+	EnergyGain   float64 `json:"energyGain"`
+	AttackFrames int     `json:"attackFrames"`
+	Element      string  `json:"element,omitempty"` // empty uses the lead's element
 }
 
 // FavorabilityBonus holds the character's cumulative base stat gains at max favorability.
@@ -110,15 +123,16 @@ type Build struct {
 	Items         []GearBuild    `json:"items,omitempty"`
 }
 type GearBuild struct {
-	Initial     string `json:"initial,omitempty"` // kibo only; defaults to its first configured candidate
-	Flash       string `json:"flash,omitempty"`   // optional flash factor ID; kibo only
-	Quality     string `json:"quality,omitempty"` // equipment craftsmanship; omitted defaults to 传奇
-	ID          string `json:"id"`
-	Level       int    `json:"level"`
-	Tuning      int    `json:"tuning"`
-	Stars       int    `json:"stars,omitempty"`
-	SourceLevel int    `json:"sourceLevel,omitempty"`
-	SkillLevel  int    `json:"skillLevel,omitempty"`
+	Potential   KiboPotential `json:"potential,omitzero"`
+	Initial     string        `json:"initial,omitempty"` // kibo only; defaults to its first configured candidate
+	Flash       string        `json:"flash,omitempty"`   // optional flash factor ID; kibo only
+	Quality     string        `json:"quality,omitempty"` // equipment craftsmanship; omitted defaults to 传奇
+	ID          string        `json:"id"`
+	Level       int           `json:"level"`
+	Tuning      int           `json:"tuning"`
+	Stars       int           `json:"stars,omitempty"`
+	SourceLevel int           `json:"sourceLevel,omitempty"`
+	SkillLevel  int           `json:"skillLevel,omitempty"`
 }
 type Card interface {
 	// Plan checks start-time eligibility. Apply runs at the end of the action.
@@ -141,16 +155,22 @@ type Plan struct {
 	Apply       func(Context)
 }
 type Hit struct {
+	Periodic           bool    // ongoing status damage, independent of a direct contact
+	ToughnessRatio     float64 // per-contact multiplier of the attacker’s break power
+	BreakRemaining     bool    // final joint strike clears the gauge after this hit's damage
 	Name               string
 	Kibo               bool // damage dealt by the equipped partner
+	KiboContact        int  // one-based position in a kibo attack sequence, zero for indirect hits
 	Overlimit          bool
 	SecondaryOverlimit bool    // follow-up damage such as 平和 and 烈焰 ticks
 	Ratio              float64 // multiplier of attack
 	Flat               float64
 	Element            string // empty uses owner's element
+	NoElementTag       bool   // damage element is set but its matching property tag is absent
 	True               bool
 	Toughness          float64
 	Bonus              float64 // additive damage bonus, 0.1 means 10%
+	DefensePenetration float64 // this hit only, 1 ignores all defense
 }
 type Resource struct {
 	EnergyGain     float64 `json:"energyGain"`         // total recoverSP across eligible hits, excluding direct grants
@@ -192,6 +212,7 @@ type Buff struct {
 	AutoEnergyRecharge                       float64 // 227: in-combat regeneration only
 	Action                                   Action  // restrict damage and toughness bonuses to a direct action
 	Element                                  string  // optional filter on damage element
+	RequireElementTag                        bool    // also require the corresponding native hit tag (31–39)
 	OwnerElement                             string  // optional filter on character affinity
 	AlternateOwnerElement                    string  // optional second affinity; a dual match still receives only one effect
 	DurationMS                               int
@@ -228,6 +249,8 @@ type Context interface {
 	RestoreFixedTeamEnergy(element string, points float64)
 	RestoreActiveEnergy(points float64) // resolve the active member at the time of the effect
 	Heal(Heal)
+	KiboBaseStats() Stats // level, potential, source and permanent attributes
+	KiboStats() Stats     // live panel of the equipped kibo
 	KiboHPFraction() float64
 	SetKiboHPFraction(name string, fraction float64)
 	RestoreKiboEnergy(points, maxFraction float64)
@@ -241,7 +264,8 @@ type Context interface {
 	ReduceTeamSkillCooldown(ms int)
 	TargetState() TargetState
 	Hit(Hit)
-	ApplyResource(key string) // apply the owner's energy and toughness table for an extra hit
+	ApplyPeriodic(PeriodicDamage) // target status with a snapshotted damage source
+	ApplyResource(key string)     // apply the owner's energy and toughness table for an extra hit
 	Buff(Buff)
 	HasBuff(key string) bool
 	HasActiveBuff(key string) bool // includes effects inherited by the current lead
@@ -254,9 +278,10 @@ type Context interface {
 	AddMarks(element string, count int)
 	ConsumeMarks(element string, count int) int
 	Burst(element string, count int)
-	BurstOnce(element string, marks int) // one reaction hit scaled by the number of marks consumed
-	Pursuit(stacks int)                  // shared 趁胜追击 stacks clear when toughness refills
-	Cooldown(key string) int             // ms remaining for this card
+	BurstOnce(element string, marks int)     // one reaction hit scaled by the number of marks consumed
+	KiboBurstOnce(element string, marks int) // use the companion's stats for the reaction and its follow-ups
+	Pursuit(stacks int)                      // shared 趁胜追击 stacks clear when toughness refills
+	Cooldown(key string) int                 // ms remaining for this card
 	SetCooldown(key string, ms int)
 	Log(name string)
 }
@@ -272,7 +297,7 @@ type TargetState struct {
 // TargetSlot heals the party. Delayed heals retain their originating Action.
 type Heal struct {
 	Kibo                        bool // passive kibo healing; signature heals use Action == Kibo
-	IncludeKibo                 bool // percentage heal also restores the recipients' own kibo
+	IncludeKibo                 bool // also heal the recipients' companions
 	Name                        string
 	Action                      Action
 	TargetSlot                  int

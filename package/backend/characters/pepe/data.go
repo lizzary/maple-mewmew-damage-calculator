@@ -82,6 +82,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2, AttackFrames: 60}, // 101008140
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "抱竹吐纳", Description: "星鸣技命中后，目标防御力降低20%，自身攻击力提高20%，持续10秒。"},

@@ -71,6 +71,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 600, EnergyGain: 2.17, AttackFrames: 50}, // 199003137
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "硬邦邦", Description: "诺诺重击蓄力过程中以及施放重击时，自身受到的伤害降低20%。重击的伤害倍率提高20%。"},

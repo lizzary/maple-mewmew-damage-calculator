@@ -1,6 +1,7 @@
 package huanyinghou
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/quanneng"
@@ -9,7 +10,6 @@ import (
 	"maple/kibo/factor/flash/xingyun"
 	"maple/kibo/factor/initial/danshi"
 	"maple/kibo/factor/initial/yonggan"
-	"maple/kibo/public"
 )
 
 const (
@@ -36,13 +36,35 @@ var flashCandidates = []string{
 	chaofan.ID,     // 超凡
 }
 
-var Definition = public.Definition("huanyinghou", "环影猴", public.ActiveSkill{Name: "环影连击", CooldownMS: 24_000}, "4星", map[string][]float64{
-	"maxThunderDamagePercent":   {1629.1, 1954.7, 2443.1, 2931.5, 3257.1},
-	"kiboCritDamagePercent":     {kiboCritDamagePercent},
-	"durationMs":                {durationMS},
-	"thunderMarks":              {thunderMarks},
-	"woundDamagePerTickPercent": {woundDamagePerTickPercent},
-	"woundTickMs":               {woundTickMS},
-	"woundDurationMs":           {woundDurationMS},
-	"woundMaxStacks":            {woundMaxStacks},
-}, newCard, initialCandidates, flashCandidates, "钢尾")
+var jointStrike = combat.NewKiboJointStrike("环影雷爪", 56,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "huanyinghou", Name: "环影猴", Rarity: "4星",
+	ActiveSkill: "环影连击", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "thunder", CastDurationMS: combat.FramesMS(230),
+	Signature: []combat.KiboHit{
+		{Count: 11, Percent: []float64{148.1, 177.7, 222.1, 266.5, 296.1}, ToughnessRatio: 0.147},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"钢尾"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.8121, Attack: 1.0075, Defense: 1.0893, BreakPower: 1, Overlimit: 0.5888, CritRate: 0.2698, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"maxThunderDamagePercent":   {1629.1, 1954.7, 2443.1, 2931.5, 3257.1},
+		"kiboCritDamagePercent":     {kiboCritDamagePercent},
+		"durationMs":                {durationMS},
+		"thunderMarks":              {thunderMarks},
+		"woundDamagePerTickPercent": {woundDamagePerTickPercent},
+		"woundTickMs":               {woundTickMS},
+		"woundDurationMs":           {woundDurationMS},
+		"woundMaxStacks":            {woundMaxStacks},
+	},
+}, newCard)

@@ -3,12 +3,12 @@ package xilingou
 import "maple/combat"
 
 type card struct {
-	healPerTick float64
-	cast        int
+	tier int
+	cast int
 }
 
 func newCard(level int) combat.Attachment {
-	return &card{healPerTick: healPerTickMaxHPPercent[level-1] / 100}
+	return &card{tier: level - 1}
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -19,13 +19,14 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	ctx.AddMarks("water", waterMarks)
 	ctx.Buff(combat.Buff{Key: "xilingou.recovery", Name: "潮汐涟漪", Target: "team", OwnerElement: "water",
 		HealingReceived: healingReceivedPercent / 100.0, DurationMS: durationMS})
-	ctx.Heal(combat.Heal{Name: "潮汐涟漪", Action: combat.Kibo, Amount: combat.Missing})
+	ctx.Heal(combat.Heal{Name: "潮汐涟漪", Action: combat.Kibo, IncludeKibo: true, Amount: ctx.KiboStats().HP * initialHealMaxHPPercent[c.tier] / 100})
 	c.cast++
 	cast := c.cast
 	for tick := 1; tick <= ticks; tick++ {
 		ctx.After(tick*tickMS, func(ctx combat.Context) {
 			if c.cast == cast {
-				ctx.Heal(combat.Heal{Name: "潮汐涟漪·持续", Action: combat.Kibo, RecipientHPFraction: c.healPerTick})
+				// 周期治疗沿用施放者，每跳重新读取汐灵偶的生命上限。
+				ctx.Heal(combat.Heal{Name: "潮汐涟漪·持续", Action: combat.Kibo, IncludeKibo: true, Amount: ctx.KiboStats().HP * healPerTickMaxHPPercent[c.tier] / 100})
 			}
 		})
 	}

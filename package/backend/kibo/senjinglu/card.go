@@ -2,10 +2,10 @@ package senjinglu
 
 import "maple/combat"
 
-type card struct{ attack float64 }
+type card struct{ tier int }
 
 func newCard(level int) combat.Attachment {
-	return card{attack: (baseAttackPercent + extraAttackCapPercent[level-1]) / 100}
+	return card{tier: level - 1}
 }
 
 func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -15,11 +15,19 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			OverlimitCritRate: overlimitCritRatePercent / 100.0, DurationMS: blessingDurationMS})
 		return
 	}
-	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
+	if sig.Slot != ctx.Slot() {
 		return
 	}
-	ctx.Buff(combat.Buff{Key: "senjinglu.bind", Name: "束缚", Target: "enemy", DurationMS: bindDurationMS})
-	ctx.Buff(combat.Buff{Key: "senjinglu.attack", Name: "森境束缚", Target: "team", OwnerElement: "wood",
-		Attack: c.attack, DurationMS: durationMS})
-	ctx.AddMarks("wood", 1)
+	switch sig.Kind {
+	case "kibo":
+		attack := combat.ScalePercent(baseAttackPercent, extraAttackPer100AttackPercent[c.tier], extraAttackCapPercent[c.tier], ctx.KiboBaseStats().Attack/100)
+		ctx.Buff(combat.Buff{Key: "senjinglu.attack", Name: "森境束缚", Target: "team", OwnerElement: "wood",
+			Attack: attack, DurationMS: durationMS})
+		ctx.AddMarks("wood", woodMarks)
+	case "hit":
+		// 束缚来自第二段藤蔓弹体。
+		if sig.Kibo && sig.Action == combat.Kibo && sig.KiboContact == hitCount && sig.Damage > 0 {
+			ctx.Buff(combat.Buff{Key: "senjinglu.bind", Name: "束缚", Target: "enemy", DurationMS: bindDurationMS})
+		}
+	}
 }

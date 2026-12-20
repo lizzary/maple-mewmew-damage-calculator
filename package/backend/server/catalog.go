@@ -11,15 +11,16 @@ import (
 // client needs to describe it.
 type catalogBody struct {
 	combat.Registry
-	Missing   int                          `json:"missing"`
-	Target    []dummy.Level                `json:"target"`
-	Qualities []item.Quality               `json:"qualities"`
-	Affixes   map[string][][2]float64      `json:"affixes"`
-	Actions   map[string]map[string]string `json:"actions"`
+	KiboPotentialTiers []combat.KiboPotentialTier   `json:"kiboPotentialTiers"`
+	Missing            int                          `json:"missing"`
+	Target             []dummy.Level                `json:"target"`
+	Qualities          []item.Quality               `json:"qualities"`
+	Affixes            map[string][][2]float64      `json:"affixes"`
+	Actions            map[string]map[string]string `json:"actions"`
 }
 
 func newCatalogBody(registry combat.Registry) catalogBody {
-	return catalogBody{registry, combat.Missing, dummy.Levels(), item.Qualities(), item.AffixCurves(), actionNames(registry)}
+	return catalogBody{registry, combat.KiboPotentialTiers, combat.Missing, dummy.Levels(), item.Qualities(), item.AffixCurves(), actionNames(registry)}
 }
 
 // actionNames asks the engine what each character performs first for every

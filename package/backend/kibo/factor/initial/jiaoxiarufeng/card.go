@@ -16,7 +16,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	if c.random == nil {
-		c.random = rand.New(rand.NewSource(int64(skillID + ctx.Slot())))
+		c.random = combat.NewRand(ID, ctx.Slot())
 	}
 	if c.random.Intn(100) < chancePercent {
 		ctx.Buff(combat.Buff{Key: key, Name: name, Target: "enemy", DefenseReduction: defenseReductionPercent / 100.0, DurationMS: durationMS})

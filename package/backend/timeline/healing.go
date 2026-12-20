@@ -27,8 +27,16 @@ func (a *actor) Heal(h combat.Heal) {
 			}
 		}
 		// Each kibo has its own HP pool. No second character heal signal is emitted.
-		if h.IncludeKibo && member.build.Kibo != nil && h.RecipientHPFraction > 0 {
-			member.SetKiboHPFraction(h.Name, member.kiboHP+h.RecipientHPFraction*(1+outgoing)*(1+kiboIncoming))
+		if h.IncludeKibo && member.build.Kibo != nil {
+			fraction := h.RecipientHPFraction
+			if h.Amount > 0 {
+				if hp := member.KiboStats().HP; hp > 0 {
+					fraction += h.Amount / hp
+				}
+			}
+			if fraction > 0 {
+				member.SetKiboHPFraction(h.Name, member.kiboHP+fraction*(1+outgoing)*(1+kiboIncoming))
+			}
 		}
 		amount := (h.Amount + member.MaxHP()*h.RecipientHPFraction) * (1 + outgoing) * (1 + incoming)
 		if h.Amount == combat.Missing {

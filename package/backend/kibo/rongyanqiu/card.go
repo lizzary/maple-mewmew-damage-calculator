@@ -2,10 +2,10 @@ package rongyanqiu
 
 import "maple/combat"
 
-type card struct{ defense float64 }
+type card struct{ tier int }
 
 func newCard(level int) combat.Attachment {
-	return card{defense: (baseDefensePercent + extraDefenseCapPercent[level-1]) / 100}
+	return card{tier: level - 1}
 }
 
 func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -18,7 +18,8 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		ctx.Buff(combat.Buff{Key: "rongyanqiu.shell", Name: "燃火外壳", Target: "self", KiboOnly: true,
 			Defense: kiboDefensePercent / 100.0})
 	case "kibo":
+		defense := combat.ScalePercent(baseDefensePercent, extraDefensePer100DefensePercent[c.tier], extraDefenseCapPercent[c.tier], ctx.KiboBaseStats().Defense/100)
 		ctx.Buff(combat.Buff{Key: "rongyanqiu.defense", Name: "炽火陨星", Target: "team",
-			Defense: c.defense, DurationMS: durationMS})
+			Defense: defense, DurationMS: durationMS})
 	}
 }

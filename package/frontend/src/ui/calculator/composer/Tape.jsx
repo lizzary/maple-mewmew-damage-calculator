@@ -487,12 +487,17 @@ const Chip = memo(function Chip({ index, input, step, axis, team, catalog, chara
   }
 
   const label = chipLabel(input, step, character);
+  // A kibo move takes none of its partner's time, but runs a while of its own: the tooltip gives that span.
   const instant = input.action === 'kibo';
+  const move = instant ? step?.casts?.find((c) => c.input === 'kibo' && c.endMs > c.startMs) : null;
+  // A joint strike's cast is named after its kind as well; the line below already gives that.
+  const title = input.action === 'jointStrike' ? label : (step?.casts?.[0]?.name ?? t(`action.${input.action}`));
+  const span = move ? `${seconds(at(move.startMs))} → ${seconds(at(move.endMs))}` : instant ? seconds(at(step?.start)) : `${seconds(at(step?.start))} → ${seconds(at(step?.end))}`;
   const tip = (
     <div className={styles.tip}>
-      <strong>{step?.casts?.[0]?.name ?? t(`action.${input.action}`)}</strong>
+      <strong>{title}</strong>
       <span>{t(`action.${input.action}`)}</span>
-      {step?.start != null && <span className={styles.tipTime}>{instant ? seconds(at(step.start)) : `${seconds(at(step.start))} → ${seconds(at(step.end))}`}</span>}
+      {step?.start != null && <span className={styles.tipTime}>{span}</span>}
       {step?.reason && <span className={styles.tipError}>{step.reason}</span>}
       {state === 'skipped' && <span className={styles.tipError}>{t('composer.notRun')}</span>}
     </div>

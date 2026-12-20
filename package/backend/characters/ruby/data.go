@@ -74,6 +74,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.8999, AttackFrames: 57}, // 103002037
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "火焰在黎明前低语", Description: "施放星携技或消耗印记后短时间内强化普攻从第七段起算，暴击伤害提高20%，持续15秒。"},

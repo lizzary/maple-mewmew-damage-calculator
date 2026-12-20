@@ -1,6 +1,7 @@
 package murongtu
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/gancuililuo"
@@ -8,13 +9,15 @@ import (
 	"maple/kibo/factor/flash/yuanqimanman"
 	"maple/kibo/factor/initial/kailang"
 	"maple/kibo/factor/initial/kaixinguo"
-	"maple/kibo/public"
 )
 
 const (
-	ticks  = 5
-	tickMS = 1_000
+	warmthPercent = 14
+	ticks         = 5
+	tickMS        = 1_000
 )
+
+var healPerTickAttackPercent = []float64{16.3, 19.5, 24.4, 29.3, 32.6}
 
 var initialCandidates = []string{
 	kaixinguo.ID, // 开心果
@@ -29,9 +32,28 @@ var flashCandidates = []string{
 	chaofan.ID,      // 超凡
 }
 
-var Definition = public.Definition("murongtu", "目绒兔", public.ActiveSkill{Name: "紧急治疗", CooldownMS: 24_000}, "3星", map[string][]float64{
-	"healPerTickAttackPercent": {16.3, 19.5, 24.4, 29.3, 32.6},
-	"healingReceivedPercent":   {public.WarmthPercent},
-	"ticks":                    {ticks},
-	"tickMs":                   {tickMS},
-}, newCard, initialCandidates, flashCandidates, "暖绒绒")
+var jointStrike = combat.NewKiboJointStrike("绒兔撞击", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "murongtu", Name: "目绒兔", Rarity: "3星",
+	ActiveSkill: "紧急治疗", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "light", CastDurationMS: combat.FramesMS(86),
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"暖绒绒"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 1.0483, Attack: 0.5188, Defense: 1.2845, BreakPower: 1, Overlimit: 0.3849, CritRate: 0.1076, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"healPerTickAttackPercent": healPerTickAttackPercent,
+		"healingReceivedPercent":   {warmthPercent},
+		"ticks":                    {ticks},
+		"tickMs":                   {tickMS},
+	},
+}, newCard)

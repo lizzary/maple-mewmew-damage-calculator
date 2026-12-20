@@ -1,6 +1,7 @@
 package hajia
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/quanneng"
@@ -9,16 +10,13 @@ import (
 	"maple/kibo/factor/flash/xingyun"
 	"maple/kibo/factor/initial/yukuai"
 	"maple/kibo/factor/initial/zhuanzhu"
-	"maple/kibo/public"
 )
 
 const (
+	lifeStealPercent  = 7
 	windMarksConsumed = 1
 	overlimitHits     = 1
 )
-
-// Wiki 500120，精确基础生命（属性 5），按奇波等级档位排列。
-var baseHP = []float64{1221.32, 1734.32, 2305.08, 2875.84, 3445.84, 4016.6, 4587.36, 5158.12, 5728.12, 6298.88, 6869.64}
 
 var initialCandidates = []string{
 	yukuai.ID,   // 愉快
@@ -34,10 +32,32 @@ var flashCandidates = []string{
 	chaofan.ID,     // 超凡
 }
 
-var Definition = public.Definition("hajia", "哈加", public.ActiveSkill{Name: "哈加冲锋", CooldownMS: 24_000}, "2星", map[string][]float64{
-	"maxWindDamagePercent": {1628.9, 1954.4, 2443, 2931.6, 3257.8},
-	"windMarksConsumed":    {windMarksConsumed},
-	"overlimitHits":        {overlimitHits},
-	"baseHPByLevelTier":    baseHP,
-	"lifeStealPercent":     {public.LifeStealPercent},
-}, newCard, initialCandidates, flashCandidates, "野性撕咬")
+var jointStrike = combat.NewKiboJointStrike("哈加甩尾", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "hajia", Name: "哈加", Rarity: "2星",
+	ActiveSkill: "哈加冲锋", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "wind", CastDurationMS: combat.FramesMS(145),
+	// 冲锋碰撞窗口为 59 帧，单目标每 150 毫秒命中一次。
+	Signature: []combat.KiboHit{
+		{Count: 7, Percent: []float64{232.7, 279.2, 349, 418.8, 465.4}, ToughnessRatio: 0.231},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"野性撕咬"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.76, Attack: 0.9319, Defense: 0.9746, BreakPower: 1, Overlimit: 0.5268, CritRate: 0.2496, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"maxWindDamagePercent": {1628.9, 1954.4, 2443, 2931.6, 3257.8},
+		"windMarksConsumed":    {windMarksConsumed},
+		"overlimitHits":        {overlimitHits},
+		"lifeStealPercent":     {lifeStealPercent},
+	},
+}, newCard)

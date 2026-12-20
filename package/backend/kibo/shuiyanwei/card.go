@@ -2,10 +2,10 @@ package shuiyanwei
 
 import "maple/combat"
 
-type card struct{ defense float64 }
+type card struct{ tier int }
 
 func newCard(level int) combat.Attachment {
-	return card{defense: (baseDefensePercent + extraDefenseCapPercent[level-1]) / 100}
+	return card{tier: level - 1}
 }
 
 func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -17,9 +17,13 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		ctx.Buff(combat.Buff{Key: "shuiyanwei.armor", Name: "岩甲", Target: "self", KiboOnly: true,
 			Defense: kiboDefensePercent / 100.0})
 	case "kibo":
-		ctx.Buff(combat.Buff{Key: "shuiyanwei.taunt", Name: "水波奔涌·嘲讽", Target: "enemy", DurationMS: tauntDurationMS})
+		defense := combat.ScalePercent(baseDefensePercent, extraDefensePer100DefensePercent[c.tier], extraDefenseCapPercent[c.tier], ctx.KiboBaseStats().Defense/100)
 		ctx.Buff(combat.Buff{Key: "shuiyanwei.defense", Name: "水波奔涌", Target: "team", OwnerElement: "water",
-			Defense: c.defense, DurationMS: durationMS})
+			Defense: defense, DurationMS: durationMS})
 		ctx.AddMarks("water", 1)
+	case "hit":
+		if sig.Kibo && sig.Action == combat.Kibo && sig.KiboContact == 1 && sig.Damage > 0 {
+			ctx.Buff(combat.Buff{Key: "shuiyanwei.taunt", Name: "水波奔涌·嘲讽", Target: "enemy", DurationMS: tauntDurationMS})
+		}
 	}
 }

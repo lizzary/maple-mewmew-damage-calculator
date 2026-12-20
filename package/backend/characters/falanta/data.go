@@ -78,6 +78,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 2, AttackFrames: 50}, // 111001214
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "风起，羽翼展开", Description: "星鸣技或星决技后20秒内必定触发追击，至多6次。追击伤害倍率提高20%。"},

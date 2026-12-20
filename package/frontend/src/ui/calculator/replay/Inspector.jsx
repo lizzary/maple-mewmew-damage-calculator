@@ -17,6 +17,10 @@ const PERCENT = new Set(['critRate', 'critDamage', 'overlimitCritRate', 'damageB
 /** Fields the backend leaves out of a panel while they are zero. */
 const WHEN_SET = new Set(['attackEnergyRecharge', 'autoEnergyRecharge']);
 
+/** A kibo's own sheet: its key stats first, then the rest while they are set. */
+const KIBO_KEY_STATS = ['attack', 'critRate', 'critDamage', 'overlimit'];
+const KIBO_MORE_STATS = ['overlimitCritRate', 'breakPower', 'damageBonus', 'elementalBonus', 'penetration', 'breakEfficiency', 'maxHp', 'defense'];
+
 const statValue = (field, value) => (PERCENT.has(field) ? percent(value, 1) : number(value));
 /** Energy to a tenth, rounded down: 99.96 is not yet the 100 a 星决技 needs. */
 const energyText = (energy) => number(Math.floor(energy * 10 + 1e-6) / 10, 1);
@@ -56,6 +60,15 @@ function MemberCard({ member, info, active, replay }) {
       <div className={styles.meters}>
         <Meter icon="energy" label={t('replay.energy')} value={member.energy / 100} text={energyText(member.energy)} color="var(--maple-500)" />
         <Meter icon="heart" label={t('replay.hp')} value={1} text={number(p.maxHp)} color="#e48a7a" extra={p.shield > 0 ? p.shield / p.maxHp : 0} extraText={p.shield > 0 ? `+${number(p.shield)}` : null} />
+        {info.kibo && (
+          <div className={styles.kibo} title={info.kibo.name}>
+            <Icon name="paw" size={14} />
+            <span className={styles.kiboName}>{info.kibo.name}</span>
+            <span className={styles.kiboDealt}>
+              <NumberText value={member.kiboDamage} format={(v) => number(v)} duration={260} />
+            </span>
+          </div>
+        )}
       </div>
       <dl className={styles.stats}>
         {KEY_STATS.map((field) => (
@@ -77,6 +90,7 @@ function MemberCard({ member, info, active, replay }) {
           ))}
         </dl>
       )}
+      {open && member.kibo && <KiboSheet kibo={member.kibo} name={info.kibo?.name ?? ''} />}
       <button type="button" className={styles.toggle} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         {t('replay.allStats')}
         <Icon name={open ? 'chevronUp' : 'chevronDown'} size={14} />
@@ -86,6 +100,28 @@ function MemberCard({ member, info, active, replay }) {
         {member.effects.length ? member.effects.map((effect) => <EffectChip key={effect.id} effect={effect} replay={replay} />) : <span className={styles.none}>{t('replay.noBuffs')}</span>}
       </div>
     </article>
+  );
+}
+
+/** The kibo's own panel at this moment: what its hits read, apart from its partner's. */
+function KiboSheet({ kibo, name }) {
+  const sheet = { ...kibo.panel, breakPower: kibo.breakPower };
+  const fields = [...KIBO_KEY_STATS, ...KIBO_MORE_STATS.filter((field) => sheet[field])];
+  return (
+    <div className={styles.kiboSheet}>
+      <span className={styles.kiboSheetTitle}>
+        <Icon name="paw" size={13} />
+        {t('replay.kiboStats', { name })}
+      </span>
+      <dl className={styles.stats}>
+        {fields.map((field) => (
+          <div key={field}>
+            <dt>{panelLabel(field)}</dt>
+            <dd>{statValue(field, sheet[field])}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

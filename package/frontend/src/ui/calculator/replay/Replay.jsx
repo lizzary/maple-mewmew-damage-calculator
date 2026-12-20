@@ -27,7 +27,7 @@ export function Replay() {
   const mobile = useIsMobile();
   const replay = run.replay;
 
-  // With automatic calculation on, a run that follows an added input cues the last input.
+  // With automatic calculation on, a run that follows an added input cues the end of the run.
   const cue = run.cue ?? null;
   const runId = run.id;
   useEffect(() => {

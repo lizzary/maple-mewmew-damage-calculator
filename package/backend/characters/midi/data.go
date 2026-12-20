@@ -68,6 +68,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 108003132
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "翅膀感受微风", Description: "拥有「蓄电」效果时施放蓄力重击第三段，每有1支箭矢命中敌方，使自身额外恢复2点星决蓄能。米蒂的星鸣技伤害倍率提高8%。"},

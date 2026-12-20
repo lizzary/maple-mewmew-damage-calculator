@@ -10,7 +10,7 @@ func (buffs Passive) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	for _, b := range buffs {
-		ctx.Buff(b)
+		grantPassive(ctx, b)
 	}
 }
 

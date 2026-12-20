@@ -7,44 +7,100 @@ import (
 )
 
 func (a *actor) performKibo() error {
-	name := a.kibo.ActiveSkill
-	if name == "" {
-		name = "奇波技能"
+	if a.build.Kibo == nil {
+		a.event("kibo", "奇波技能", 0)
+		a.cast(combat.Kibo, combat.Kibo, "奇波技能", a.now)
+		return nil
 	}
-	start := a.now
-	if a.build.Kibo != nil {
-		if ms := a.Cooldown("kibo"); ms > 0 {
-			return fmt.Errorf("%s冷却中，还需 %d 毫秒", name, ms)
-		}
-		if err := a.beginCast(a.kibo.CastDurationMS, a.kibo.TimeStop); err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
-		a.SetCooldown("kibo", a.kibo.EffectiveKiboCooldownMS())
-		if a.kibo.CastDurationMS > 0 {
-			a.advance(start + a.kibo.CastDurationMS)
-		}
+	p, err := a.kiboCard.Plan(a, combat.Kibo)
+	if err != nil {
+		return err
 	}
-	a.event("kibo", name, 0)
-	a.cast(combat.Kibo, combat.Kibo, name, start)
+	if ms := a.Cooldown("kibo"); ms > 0 {
+		return fmt.Errorf("%s冷却中，还需 %d 毫秒", p.Name, ms)
+	}
+	if err := a.beginCast(p.DurationMS, p.TimeStop); err != nil {
+		return fmt.Errorf("%s: %w", p.Name, err)
+	}
+	a.SetCooldown("kibo", a.kibo.EffectiveKiboCooldownMS())
+	end := a.now + p.DurationMS
+	a.pendingUntil = max(a.pendingUntil, end)
+	a.result.Casts = append(a.result.Casts, Cast{Step: a.stepIndex, Slot: a.slot, Input: combat.Kibo, Action: combat.Kibo, Name: p.Name,
+		Span: Span{StartMS: a.now, EndMS: end, DungeonStartMS: a.TimeMS(combat.DungeonClock), DungeonEndMS: a.timers[combat.DungeonClock].stops.At(end)}})
+	a.result.Events = append(a.result.Events, Event{Kind: "kibo", Action: combat.Kibo, Name: p.Name, TimeMS: a.now, Slot: a.slot, Kibo: true, DurationMS: p.DurationMS})
+	sig := combat.Signal{Kind: "kibo", Slot: a.slot, Action: combat.Kibo, Name: p.Name, Build: a.build, Kibo: true}
+	// Cast effects and the cooldown start on input. The companion finishes
+	// independently, even if its partner leaves the field before impact.
 	a.resolvingAction = combat.Kibo
-	sig := combat.Signal{Kind: "kibo", Slot: a.slot, Action: combat.Kibo, Name: name, Build: a.build}
 	a.broadcast(sig)
-	if a.build.Kibo != nil {
+	a.resolvingAction = ""
+	a.AfterOn(combat.GlobalClock, p.DurationMS, func(ctx combat.Context) {
+		a.resolvingAction = combat.Kibo
+		p.Apply(ctx)
 		sig.Kind = combat.KiboEnd
 		a.notify(sig)
-	}
-	a.resolvingAction = ""
+		a.resolvingAction = ""
+	})
 	return nil
 }
 
-// KiboPanel reports the partner's own modifiers, not the character's base stats.
-// HP is relative to the modified maximum until kibo base panels are available.
+// Attribute conversions use the loadout before in-battle modifiers. In
+// particular, an attack buff cannot amplify its own next refresh.
+func (a *actor) KiboBaseStats() combat.Stats {
+	b := a.kiboStats
+	for _, e := range a.buffs {
+		if !e.Loadout || !e.affects(a, true) || e.Action != "" || e.Element != "" {
+			continue
+		}
+		b.AttackBonus += e.Attack
+		b.AttackFlat += e.AttackFlat
+		b.HPBonus += e.HPBonus
+		b.DefenseBonus += e.Defense
+		b.DefenseFlat += e.DefenseFlat
+		b.CritRate += e.CritRate
+		b.CritDamage += e.CritDamage
+		b.OverlimitCritRate += e.OverlimitCritRate
+		b.Overlimit += e.OverlimitFlat
+	}
+	return combat.Stats{
+		Attack: b.Attack*(1+b.AttackBonus) + b.AttackFlat, HP: b.HP*(1+b.HPBonus) + b.HPFlat,
+		Defense: b.Defense*(1+b.DefenseBonus) + b.DefenseFlat, CritRate: b.CritRate, CritDamage: b.CritDamage,
+		BreakPower: b.BreakPower, Overlimit: b.Overlimit, OverlimitCritRate: b.OverlimitCritRate,
+	}
+}
+
+func (a *actor) kiboSheet() Panel {
+	p := a.hitPanel(combat.Hit{Kibo: true, Element: a.kibo.KiboElement}, "")
+	b := a.KiboBaseStats()
+	var hp, def, flat float64
+	for _, e := range a.buffs {
+		if e.Loadout || e.Target == "enemy" || !e.affects(a, true) || e.Action != "" || e.Element != "" {
+			continue
+		}
+		hp += e.HPBonus
+		def += e.Defense
+		flat += e.DefenseFlat
+	}
+	p.MaxHP = b.HP * (1 + hp)
+	p.Defense = max(0, b.Defense*(1+def)+flat)
+	return p
+}
+
+func (a *actor) KiboStats() combat.Stats {
+	p := a.kiboSheet()
+	return combat.Stats{HP: p.MaxHP, Defense: p.Defense, Attack: p.Attack, BreakPower: a.kiboStats.BreakPower, CritRate: p.CritRate, CritDamage: p.CritDamage, Overlimit: p.Overlimit, OverlimitCritRate: p.OverlimitCritRate}
+}
+
+// Keep the per-modifier breakdown alongside the actual stats.
 type KiboPanel struct {
+	Panel                 *Panel  `json:"panel,omitempty"`
+	BreakPower            float64 `json:"breakPower,omitempty"`
 	Energy                float64 `json:"energy,omitempty"`
 	Defense               float64 `json:"defense,omitempty"`
 	OverlimitCritRate     float64 `json:"overlimitCritRate,omitempty"`
 	OverlimitDamage       float64 `json:"overlimitDamage,omitempty"`
 	HealingBonus          float64 `json:"healingBonus,omitempty"`
+	SignatureAttack       float64 `json:"signatureAttack,omitempty"`
 	SignatureCritRate     float64 `json:"signatureCritRate,omitempty"`
 	SignatureCritDamage   float64 `json:"signatureCritDamage,omitempty"`
 	SignatureHealingBonus float64 `json:"signatureHealingBonus,omitempty"`
@@ -74,6 +130,7 @@ func (a *actor) kiboPanel() KiboPanel {
 			continue
 		}
 		if e.Action == combat.Kibo {
+			p.SignatureAttack += e.Attack
 			p.SignatureDamage += e.Damage
 			p.SignatureCritRate += e.CritRate
 			p.SignatureCritDamage += e.CritDamage
@@ -102,6 +159,15 @@ func (a *actor) kiboPanel() KiboPanel {
 		p.Reduction += e.Reduction
 		p.DefensePenetration += e.DefensePenetration
 		p.BreakEfficiency += e.BreakEfficiency
+	}
+	if a.kibo.Levels != nil {
+		sheet := a.kiboSheet()
+		p.BreakPower = a.kiboStats.BreakPower
+		sheet.EnergyRecharge, sheet.CooldownReduction, sheet.HealingBonus = p.EnergyRecharge, p.CooldownReduction, p.HealingBonus
+		eff, taken, elemental := a.toughnessBonuses(true, a.kibo.KiboElement, "")
+		sheet.BreakEfficiency = eff
+		sheet.BreakTaken = taken + elemental + taken*elemental
+		p.Panel = &sheet
 	}
 	return p
 }

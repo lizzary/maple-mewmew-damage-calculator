@@ -50,6 +50,15 @@
   background: var(--paper-2);
 }
 
+.elementChip {
+  gap: 5px;
+}
+
+/* The second element a kibo counts as having reads quieter than its own. */
+.secondaryElement {
+  color: var(--ink-3);
+}
+
 .values {
   display: flex;
   flex-direction: column;

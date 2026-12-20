@@ -112,6 +112,13 @@ func (d *Dummy) DamageMultiplier() float64 {
 	return 1
 }
 
+// InJointStrikeRange uses the live finite pool, including a custom maximum.
+// The training target always uses the boss gauge, even without the Boss trait.
+func (d *Dummy) InJointStrikeRange() bool {
+	return d.ToughnessMode == Finite && !d.Broken && d.HP > 0 &&
+		d.Toughness > 0 && d.Toughness*10000 <= d.MaxToughness*JointStrikeThreshold
+}
+
 // Take refills finite HP immediately. Only the hit that empties finite
 // toughness starts a break. Further hits cannot restart it during recovery.
 func (d *Dummy) Take(damage, toughness float64) (hpReset, breakStarted bool) {

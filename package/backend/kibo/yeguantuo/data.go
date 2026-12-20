@@ -1,6 +1,7 @@
 package yeguantuo
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,12 +9,13 @@ import (
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/buqubunao"
 	"maple/kibo/factor/initial/jianren"
-	"maple/kibo/public"
 )
 
 const (
-	durationMS     = 10_000
-	healCooldownMS = 500
+	furWeaknessPercent  = 6
+	furReductionPercent = 20
+	durationMS          = 10_000
+	healCooldownMS      = 500
 )
 
 var initialCandidates = []string{
@@ -29,10 +31,30 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("yeguantuo", "叶冠驼", public.ActiveSkill{Name: "治愈守护", CooldownMS: 24_000}, "2星", map[string][]float64{
-	"healMaxHPPercent":                 {3.3, 3.9, 4.9, 5.9, 6.5},
-	"durationMs":                       {durationMS},
-	"healCooldownMs":                   {healCooldownMS},
-	"fireAndThunderDamageTakenPercent": {public.FurWeaknessPercent},
-	"otherDamageReductionPercent":      {public.FurReductionPercent},
-}, newCard, initialCandidates, flashCandidates, "厚实毛发")
+// 第 39 帧的弹体携带木伤，第 40 帧只向自身施加效果。
+var jointStrike = combat.NewKiboJointStrike("叶冠碎击", 40,
+	combat.KiboHit{Frame: 39, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "yeguantuo", Name: "叶冠驼", Rarity: "2星",
+	ActiveSkill: "治愈守护", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "wood", CastDurationMS: combat.FramesMS(105),
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"厚实毛发"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 1.0459, Attack: 0.4803, Defense: 2.4571, BreakPower: 1, Overlimit: 0.4674, CritRate: 0.1225, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"healMaxHPPercent":                 {3.3, 3.9, 4.9, 5.9, 6.5},
+		"durationMs":                       {durationMS},
+		"healCooldownMs":                   {healCooldownMS},
+		"fireAndThunderDamageTakenPercent": {furWeaknessPercent},
+		"otherDamageReductionPercent":      {furReductionPercent},
+	},
+}, newCard)

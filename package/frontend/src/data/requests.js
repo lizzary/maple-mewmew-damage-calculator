@@ -21,6 +21,8 @@ export function memberBuild(member) {
     // The innate factor is always named, so a run never depends on which candidate the backend lists first.
     if (member.kibo.initial) build.kibo.initial = member.kibo.initial;
     if (member.kibo.flash) build.kibo.flash = member.kibo.flash;
+    // Only the dimensions below SSS, the backend's default for any it is not given.
+    if (member.kibo.potential) build.kibo.potential = { ...member.kibo.potential };
   }
   // Pieces exist only fully reinforced (+15 gold, +12 purple weapons); leaving
   // `level` out asks the backend for exactly that tier.

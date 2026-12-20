@@ -1,6 +1,7 @@
 package huoyanwei
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -9,7 +10,6 @@ import (
 	"maple/kibo/factor/initial/kailang"
 	"maple/kibo/factor/initial/kaixinguo"
 	"maple/kibo/factor/initial/laladui"
-	"maple/kibo/public"
 )
 
 const (
@@ -31,9 +31,35 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("huoyanwei", "火岩卫", public.ActiveSkill{Name: "爆岩护盾", CooldownMS: 24_000}, "5星", map[string][]float64{
-	"maxFireDamagePercent":     {291.9, 350.1, 437.7, 525.3, 583.5},
-	"counterFireDamagePercent": {194.5, 233.4, 291.8, 350.1, 389},
-	"fireMarks":                {fireMarks},
-	"kiboDefensePercent":       {kiboDefensePercent},
-}, newCard, initialCandidates, flashCandidates, "岩甲")
+var jointStrike = combat.NewKiboJointStrike("火卫重击", 56,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var counterFireDamagePercent = []float64{194.5, 233.4, 291.8, 350.1, 389}
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "huoyanwei", Name: "火岩卫", Rarity: "5星",
+	ActiveSkill: "爆岩护盾", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "fire", CastDurationMS: combat.FramesMS(636),
+	Signature: []combat.KiboHit{
+		{Count: 3, Percent: []float64{97.3, 116.7, 145.9, 175.1, 194.5}, ToughnessRatio: 0.323},
+		// 触碰屏障即可引爆。按单桩全中处理，场地物件只反击一次。
+		{Name: "反击爆炸", Percent: counterFireDamagePercent, ToughnessRatio: 0.646},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"岩甲"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 1.3335, Attack: 0.5387, Defense: 2.317, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.1374, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"maxFireDamagePercent":     {291.9, 350.1, 437.7, 525.3, 583.5},
+		"counterFireDamagePercent": counterFireDamagePercent,
+		"fireMarks":                {fireMarks},
+		"kiboDefensePercent":       {kiboDefensePercent},
+	},
+}, newCard)

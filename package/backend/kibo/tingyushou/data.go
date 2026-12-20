@@ -1,6 +1,7 @@
 package tingyushou
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,7 +9,6 @@ import (
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/kailang"
 	"maple/kibo/factor/initial/kaixinguo"
-	"maple/kibo/public"
 )
 
 const (
@@ -30,12 +30,38 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("tingyushou", "霆羽兽", public.ActiveSkill{Name: "雷霆闪击", CooldownMS: 24_000}, "5星", map[string][]float64{
-	"thunderDashDamagePercent":            {115.1, 138.1, 172.7, 207.2, 230.2},
-	"dashCount":                           {3},
-	"maxThunderChannelDamagePercent":      {805.9, 966.9, 1208.7, 1450.3, 1611.5},
-	"vulnerabilityPercent":                {vulnerabilityPercent},
-	"thunderMarks":                        {1},
-	"kiboElementalDamagePercent":          {affinityPercent},
-	"kiboElementalDamageReductionPercent": {affinityPercent},
-}, newCard, initialCandidates, flashCandidates, "元素亲和")
+var thunderDashDamagePercent = []float64{115.1, 138.1, 172.7, 207.2, 230.2}
+
+var jointStrike = combat.NewKiboJointStrike("霆羽冲击", 56,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "tingyushou", Name: "霆羽兽", Rarity: "5星",
+	ActiveSkill: "雷霆闪击", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "thunder", CastDurationMS: combat.FramesMS(247),
+	Signature: []combat.KiboHit{
+		{Name: "雷霆闪击·冲刺", Count: 3, Percent: thunderDashDamagePercent, ToughnessRatio: 0.162},
+		{Name: "雷霆闪击·雷击", Percent: []float64{230.2, 276.3, 345.3, 414.4, 460.4}, ToughnessRatio: 0.323},
+		{Name: "雷霆闪击·雷击", Count: 3, Percent: []float64{191.9, 230.2, 287.8, 345.3, 383.7}, ToughnessRatio: 0.269},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"元素亲和"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.7931, Attack: 1.2705, Defense: 1.2384, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.3156, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"thunderDashDamagePercent":            thunderDashDamagePercent,
+		"dashCount":                           {3},
+		"maxThunderChannelDamagePercent":      {805.9, 966.9, 1208.7, 1450.3, 1611.5},
+		"vulnerabilityPercent":                {vulnerabilityPercent},
+		"thunderMarks":                        {1},
+		"kiboElementalDamagePercent":          {affinityPercent},
+		"kiboElementalDamageReductionPercent": {affinityPercent},
+	},
+}, newCard)

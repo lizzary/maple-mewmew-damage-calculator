@@ -1,13 +1,10 @@
 package rongrongyun
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
-type card struct{ cast int }
+type card struct{ cast, tier int }
 
-func newCard(int) combat.Attachment { return &card{} }
+func newCard(level int) combat.Attachment { return &card{tier: level - 1} }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Slot != ctx.Slot() {
@@ -15,24 +12,24 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		public.Warmth(ctx)
+		ctx.Buff(combat.Buff{Key: "kibo.warmth", Name: "暖绒绒", Target: "team", HealingReceived: warmthPercent / 100.0})
 	case "kibo":
 		c.cast++
 		cast := c.cast
 		// 三段碰撞位于第 40、130、220 帧。首跳随特技瞬发，后续保留相对间隔。
-		pulse(ctx)
+		c.pulse(ctx)
 		for tick := 1; tick < ticks; tick++ {
 			ctx.After(tick*tickMS, func(ctx combat.Context) {
 				if c.cast == cast {
-					pulse(ctx)
+					c.pulse(ctx)
 				}
 			})
 		}
 	}
 }
 
-func pulse(ctx combat.Context) {
-	ctx.Heal(combat.Heal{Name: "风绒守护", Action: combat.Kibo, Amount: combat.Missing})
+func (c *card) pulse(ctx combat.Context) {
+	ctx.Heal(combat.Heal{Name: "风绒守护", Action: combat.Kibo, IncludeKibo: true, Amount: ctx.KiboStats().HP * healPerTickMaxHPPercent[c.tier] / 100})
 	ctx.Buff(combat.Buff{Key: "rongrongyun.speed", Name: "风绒守护", Target: "team",
 		MoveSpeed: moveSpeedPercent / 100.0, DurationMS: durationMS})
 }

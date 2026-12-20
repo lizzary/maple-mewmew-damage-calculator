@@ -1,14 +1,11 @@
 package yanlingou
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
-type card struct{ fireDamage float64 }
+type card struct{ tier int }
 
 func newCard(level int) combat.Attachment {
-	return card{fireDamage: (baseFireDamagePercent + extraFireDamageCapPercent[level-1]) / 100}
+	return card{tier: level - 1}
 }
 
 func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -17,9 +14,10 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		public.EnergyBody(ctx)
+		combat.BuffPair(ctx, combat.Buff{Key: "yanlingou.energyBody", Name: "能量体", EnergyRecharge: energyBodyPercent / 100.0})
 	case "kibo":
+		fireDamage := combat.ScalePercent(baseFireDamagePercent, extraFireDamagePer100OverlimitPercent[c.tier], extraFireDamageCapPercent[c.tier], ctx.KiboBaseStats().Overlimit/100)
 		ctx.Buff(combat.Buff{Key: "yanlingou.fire", Name: "灼焰火环", Target: "team", Element: "fire",
-			Damage: c.fireDamage, DurationMS: durationMS})
+			Damage: fireDamage, DurationMS: durationMS})
 	}
 }

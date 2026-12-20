@@ -1,9 +1,14 @@
 // The rotation being edited: an ordered list of inputs, a caret between them and,
 // while a range is selected, the anchor the selection was started from.
-export const ACTIONS = ['light', 'heavy', 'e', 'q', 'kibo'];
 
-/** The key that types each action in the editor; switches are typed with 1–3. */
-export const ACTION_KEYS = { light: 'J', heavy: 'K', e: 'E', q: 'Q', kibo: 'R' };
+/**
+ * What the member on the field can do. A joint strike (星结合击) is there only while the
+ * dummy's toughness gives the chance for one (see composer.js).
+ */
+export const ACTIONS = ['light', 'heavy', 'e', 'q', 'kibo', 'jointStrike'];
+
+/** The key that types each action in the editor, F for a joint strike as in the game; switches are typed with 1–3. */
+export const ACTION_KEYS = { light: 'J', heavy: 'K', e: 'E', q: 'Q', kibo: 'R', jointStrike: 'F' };
 
 /** Most inputs one rotation may hold, switches included. The backend refuses longer ones. */
 export const MAX_ACTIONS = 300;
@@ -255,12 +260,13 @@ export function remapPositions(sequence, to) {
 export const toSaved = (sequence) => sequence.items.map(({ action, position }) => (action === 'switch' ? { action, position } : { action }));
 
 const KEY_ACTIONS = Object.fromEntries(Object.entries(ACTION_KEYS).map(([action, key]) => [key, action]));
+const KEYS_ONLY = new RegExp(`^[${Object.values(ACTION_KEYS).join('')}123]+$`);
 
 /** Saved inputs written with the keys that type them, e.g. "2 K R E Q 3 J". */
 export const toKeys = (saved) => saved.map((x) => (x.action === 'switch' ? String(x.position + 1) : ACTION_KEYS[x.action])).join(' ');
 
 /**
- * Saved inputs read back from text written with the editor's keys (J K E Q R, 1–3 to
+ * Saved inputs read back from text written with the editor's keys (J K E Q R F, 1–3 to
  * switch), in either case and full or half width. Spaces, commas and arrows between them
  * are ignored; any other character means the text is not a rotation, and gives null.
  */
@@ -270,7 +276,7 @@ export function fromKeys(text) {
     .normalize('NFKC')
     .toUpperCase()
     .replace(/[\s,;|/>→、。.\-]+/g, '');
-  if (!/^[JKEQR123]+$/.test(keys)) return null;
+  if (!KEYS_ONLY.test(keys)) return null;
   return [...keys].map((key) => (KEY_ACTIONS[key] ? { action: KEY_ACTIONS[key] } : { action: 'switch', position: Number(key) - 1 }));
 }
 

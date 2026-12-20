@@ -6,12 +6,12 @@ import (
 )
 
 type card struct {
-	overlimit float64
-	crystal   factor.Stacks
+	tier    int
+	crystal factor.Stacks
 }
 
 func newCard(level int) combat.Attachment {
-	return &card{overlimit: (baseOverlimitPercent + extraOverlimitCapPercent[level-1]) / 100}
+	return &card{tier: level - 1}
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -19,8 +19,9 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	if sig.Kind == "kibo" {
+		overlimit := combat.ScalePercent(baseOverlimitPercent, extraOverlimitPer1000HPPercent[c.tier], extraOverlimitCapPercent[c.tier], ctx.KiboBaseStats().HP/1000)
 		ctx.Buff(combat.Buff{Key: "yanjingjia.overlimit", Name: "炎晶爆袭", Target: "team", OwnerElement: "fire",
-			Overlimit: c.overlimit, DurationMS: durationMS})
+			Overlimit: overlimit, DurationMS: durationMS})
 		ctx.AddMarks("fire", 1)
 	}
 	stacks := c.crystal.Add(ctx.Now(), maxStacks, crystalDurationMS)

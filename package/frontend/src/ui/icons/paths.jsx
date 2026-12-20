@@ -422,6 +422,15 @@ export const ICONS = {
     </>
   ),
   kibo: null, // alias of paw, filled in below
+  // Two strikes, the lead's and the kibo's, crossing in one burst that breaks the dummy:
+  // 星结合击. Their trails fade like the light attack's.
+  jointStrike: (
+    <>
+      <path d="M15 9l4-4M9 9L5 5" />
+      <path d="M5 19l4-4M19 19l-4-4" opacity="0.55" />
+      <path {...solid} d="M12 5.4c.65 3.87 2.73 5.95 6.6 6.6-3.87.65-5.95 2.73-6.6 6.6-.65-3.87-2.73-5.95-6.6-6.6 3.87-.65 5.95-2.73 6.6-6.6z" />
+    </>
+  ),
   switch: (
     <>
       <circle cx="8.3" cy="8" r="2.8" />

@@ -1,18 +1,13 @@
 package sencailingdie
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
 type card struct {
-	overlimit float64
-	stacks    int
+	tier   int
+	stacks int
 }
 
-func newCard(skillLevel int) combat.Attachment {
-	return &card{overlimit: (baseOverlimitPercent + extraOverlimitCap[skillLevel-1]) / 100}
-}
+func newCard(level int) combat.Attachment { return &card{tier: level - 1} }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Slot != ctx.Slot() {
@@ -32,8 +27,8 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	if ctx.HasElement("wind") {
 		ctx.Buff(combat.Buff{
-			Key: "sencailingdie.overlimit", Name: "幻惑之风", Target: "self",
-			Overlimit: c.overlimit, DurationMS: overlimitDurationMS,
+			Key: "sencailingdie.overlimit", Name: "幻惑之风", Target: "self", PartnerOnly: true,
+			Overlimit: combat.ScalePercent(baseOverlimitPercent, perUnit[c.tier], extraOverlimitCap[c.tier], ctx.KiboBaseStats().Overlimit/100), DurationMS: overlimitDurationMS,
 		})
 	}
 	const key = "sencailingdie.attack"
@@ -42,7 +37,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	// 活性磷粉的各层按同一计时处理，再次施放时一起刷新。
 	c.stacks = min(c.stacks+1, maxStacks)
-	public.BuffPair(ctx, combat.Buff{
+	combat.BuffPair(ctx, combat.Buff{
 		Key: key, Name: "活性磷粉",
 		Attack: float64(c.stacks) * attackPerStack / 100, DurationMS: attackDurationMS,
 	})

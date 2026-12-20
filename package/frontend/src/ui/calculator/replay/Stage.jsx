@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../i18n/index.js';
 import { MARK_ELEMENTS } from '../../../data/catalog.js';
-import { breakAt, breakProgress, stateAt } from '../../../data/replay.js';
+import { breakAt, breakProgress, kiboCastsAt, stateAt } from '../../../data/replay.js';
 import { compact, number } from '../../../data/format.js';
 import { elementLabel } from '../../../data/labels.js';
 import { playback, usePlayback } from '../../../bridge/playback.js';
@@ -43,6 +43,7 @@ export function Stage({ replay }) {
               {casting.name}
             </div>
           )}
+          <KiboCasts replay={replay} />
         </div>
 
         <div className={styles.target}>
@@ -124,11 +125,51 @@ function Marks({ marks }) {
   );
 }
 
-/** The named action in progress or just finished at the playhead. */
+/** Kibo moves stay on screen this long after they land, to show the hit. */
+const LANDED_MS = 450;
+
+/**
+ * The kibo moves under way at the playhead, beside the member on the field: each kibo with
+ * its move and a bar that fills as the move goes on, until all its hits land at the end.
+ */
+function KiboCasts({ replay }) {
+  const ids = usePlayback((s) => {
+    const live = kiboCastsAt(replay, s.time).map((c) => c.id);
+    const landed = replay.casts.filter((c) => c.kibo && c.end > c.start && s.time >= c.end && s.time < c.end + LANDED_MS).map((c) => c.id);
+    return [...live, ...landed].sort((a, b) => a - b).join();
+  });
+  if (!ids) return null;
+  return (
+    <div className={styles.kiboCasts}>
+      {ids.split(',').map((id) => (
+        <KiboCast key={id} cast={replay.casts[Number(id)]} member={replay.memberAt[replay.casts[Number(id)].position]} />
+      ))}
+    </div>
+  );
+}
+
+function KiboCast({ cast, member }) {
+  // Whole percent steps, so the bar repaints only when it visibly moves.
+  const done = usePlayback((s) => Math.max(0, Math.min(100, Math.floor(((s.time - cast.start) / Math.max(1, cast.end - cast.start)) * 100))));
+  const kibo = member?.kibo;
+  return (
+    <div className={`${styles.kiboCast} ${done >= 100 ? styles.kiboLanded : ''}`} style={{ '--slot': `var(--slot-${cast.position + 1})` }}>
+      <Portrait src={kibo?.portrait} name={kibo?.name ?? ''} size={26} shape="round" ring={`var(--slot-${cast.position + 1})`} />
+      <span className={styles.kiboText}>
+        <span className={styles.kiboMove}>{cast.name}</span>
+        <span className={styles.kiboBar}>
+          <span className={styles.kiboFill} style={{ width: `${done}%` }} />
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** The named action in progress or just finished at the playhead; a kibo's moves are shown apart. */
 function useCurrentCast(replay) {
   return usePlayback((s) => {
     const time = s.time;
-    const casts = replay.casts;
+    const casts = replay.heroCasts;
     // Last cast starting at or before the playhead, then look back a few for overlaps.
     let lo = 0;
     let hi = casts.length - 1;
@@ -197,7 +238,7 @@ function HitArea({ replay, broken }) {
       for (let i = firstAfter(from); i < hits.length && hits[i].time <= time; i++) {
         const h = hits[i];
         if (h.damage <= 0) continue;
-        const key = `${h.position}|${h.name}`;
+        const key = `${h.position}|${h.kibo}|${h.name}`;
         const g = groups.get(key) ?? { ...h, count: 0, damage: 0 };
         g.count += 1;
         g.damage += h.damage;
@@ -216,6 +257,7 @@ function HitArea({ replay, broken }) {
         element: g.element,
         overlimit: g.overlimit,
         trueDamage: g.trueDamage,
+        kibo: g.kibo,
         big: g.damage >= bigThreshold,
         // Alternate sides of the dummy and climb, so a burst reads as a cascade.
         x: i === 0 ? 50 : 50 + (i % 2 ? -1 : 1) * (14 + Math.ceil(i / 2) * 9),
@@ -238,6 +280,7 @@ function HitArea({ replay, broken }) {
             className={`${styles.floater} ${f.overlimit ? styles.overlimit : ''} ${f.trueDamage ? styles.trueDamage : ''} ${f.big ? styles.big : ''}`}
             style={{ '--ink': `var(--el-${f.element ?? 'none'}-ink)`, left: `${f.x}%`, '--from': `${-f.lift * 0.4}px`, '--to': `${-30 - f.lift * 0.9}px`, '--peak': f.big ? 1.22 : 1.04, animationDelay: `${f.delay}ms` }}
           >
+            {f.kibo && <Icon name="paw" size={12} className={styles.kiboPaw} />}
             {f.overlimit && <Icon name="starFilled" size={11} />}
             {number(f.damage)}
             {f.count > 1 && <span className={styles.times}>×{f.count}</span>}

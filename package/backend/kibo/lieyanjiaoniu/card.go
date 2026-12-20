@@ -1,14 +1,11 @@
 package lieyanjiaoniu
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
-type card struct{ attack float64 }
+type card struct{ tier int }
 
 func newCard(level int) combat.Attachment {
-	return card{attack: (baseAttackPercent + extraAttackCapPercent[level-1]) / 100}
+	return card{tier: level - 1}
 }
 
 func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -17,8 +14,10 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		public.ElementalHorn(ctx)
+		ctx.Buff(combat.Buff{Key: "lieyanjiaoniu.horn", Name: "元素之角", Target: "self", KiboOnly: true,
+			ElementalDamage: hornPercent / 100.0})
 	case "kibo":
-		public.BuffPair(ctx, combat.Buff{Key: "lieyanjiaoniu.attack", Name: "烈焰冲击", Attack: c.attack, DurationMS: durationMS})
+		attack := combat.ScalePercent(baseAttackPercent, extraAttackPer100AttackPercent[c.tier], extraAttackCapPercent[c.tier], ctx.KiboBaseStats().Attack/100)
+		combat.BuffPair(ctx, combat.Buff{Key: "lieyanjiaoniu.attack", Name: "烈焰冲击", Attack: attack, DurationMS: durationMS})
 	}
 }

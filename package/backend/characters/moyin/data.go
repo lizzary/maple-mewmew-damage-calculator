@@ -71,6 +71,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 109001292
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "标记", Description: "雷属性伤害提高25%。普攻第四、五段期间韧性提高。", Bonuses: []combat.Buff{{Element: "thunder", ElementalDamage: .25}}},

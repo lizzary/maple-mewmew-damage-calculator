@@ -1,13 +1,16 @@
 package lingqiaoconghui
 
-import "maple/combat"
+import (
+	"maple/combat"
+	"maple/kibo/factor"
+)
 
 type card struct{}
 
 func newCard() combat.Attachment { return &card{} }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	if sig.Kind == "kibo" && sig.Slot == ctx.Slot() {
+	if factor.OwnDamage(ctx, sig) {
 		ctx.Buff(combat.Buff{
 			Key: key, Name: name, Target: "enemy", Unique: true, DurationMS: durationMS,
 			ElementalVulnerability: elementalVulnerabilityPercent / 100.0,

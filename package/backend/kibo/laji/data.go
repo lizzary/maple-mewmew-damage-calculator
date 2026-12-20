@@ -1,6 +1,7 @@
 package laji
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,15 +9,17 @@ import (
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/jiejian"
 	"maple/kibo/factor/initial/lingli"
-	"maple/kibo/public"
 )
 
 const (
+	markEnergy                   = 1
 	baseFireVulnerabilityPercent = 1.5
 	durationMS                   = 16_000
 )
 
 var extraFireVulnerabilityCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
+
+var extraFireVulnerabilityPer100OverlimitPercent = []float64{0.4, 0.5, 0.6533, 0.8, 0.9}
 
 var initialCandidates = []string{
 	jiejian.ID, // 节俭
@@ -31,11 +34,35 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("laji", "辣鸡", public.ActiveSkill{Name: "燃尽了", CooldownMS: 18_000}, "3星", map[string][]float64{
-	"fireDamagePercent":                            {986.6, 1183.9, 1479.8, 1775.8, 1973.1},
-	"baseFireVulnerabilityPercent":                 {baseFireVulnerabilityPercent},
-	"extraFireVulnerabilityPer100OverlimitPercent": {0.4, 0.5, 0.7, 0.8, 0.9},
-	"extraFireVulnerabilityCapPercent":             extraFireVulnerabilityCapPercent,
-	"durationMs":                                   {durationMS},
-	"kiboEnergyPerMarkGain":                        {public.MarkEnergy},
-}, newCard, initialCandidates, flashCandidates, "聚能花纹")
+var explosionPercent = []float64{986.6, 1183.9, 1479.8, 1775.8, 1973.1}
+
+var jointStrike = combat.NewKiboJointStrike("辣辣冲撞", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "laji", Name: "辣鸡", Rarity: "3星",
+	ActiveSkill: "燃尽了", CooldownMS: 18_000, JointStrike: jointStrike,
+	KiboElement: "fire", CastDurationMS: combat.FramesMS(374),
+	Signature: []combat.KiboHit{
+		{Percent: explosionPercent, ToughnessRatio: 1.212},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"聚能花纹"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.7438, Attack: 1.1786, Defense: 1.1146, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.2928, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"fireDamagePercent":                            explosionPercent,
+		"baseFireVulnerabilityPercent":                 {baseFireVulnerabilityPercent},
+		"extraFireVulnerabilityPer100OverlimitPercent": extraFireVulnerabilityPer100OverlimitPercent,
+		"extraFireVulnerabilityCapPercent":             extraFireVulnerabilityCapPercent,
+		"durationMs":                                   {durationMS},
+		"kiboEnergyPerMarkGain":                        {markEnergy},
+	},
+}, newCard)

@@ -1,21 +1,40 @@
 import { t } from '../../../i18n/index.js';
 import { number, percent, seconds } from '../../../data/format.js';
-import { useTimeAxis } from '../../../bridge/session.js';
 import { NumberText } from '../../kit/NumberText.jsx';
 import { Popover } from '../../kit/Popover.jsx';
 import { Tooltip } from '../../kit/Tooltip.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
+import { KiboKey } from './KiboKey.jsx';
 import styles from './Summary.module.css';
+
+/** A kibo's part of a share bar has room for its paw from this share of the whole bar. */
+const PAW_ROOM = 0.05;
 
 export function Summary({ replay }) {
   const members = replay.members;
-  const axis = useTimeAxis(replay);
+  // The run's length and DPS are read on the dungeon timer, as in game, whichever timeline is on screen.
+  const duration = replay.axes.dungeon.duration;
+  const split = replay.kiboTotal > 0;
   return (
     <div className={styles.summary}>
       <div className={styles.hero}>
         <span className={styles.heroLabel}>{t('replay.total')}</span>
         <NumberText key={replay.total} value={replay.total} format={(v) => number(v)} duration={900} className={styles.heroValue} />
+        {split && (
+          <span className={styles.split}>
+            <span className={styles.part}>
+              <Icon name="user" size={13} />
+              {t('replay.characterPart')}
+              <span className={styles.partValue}>{number(replay.characterTotal)}</span>
+            </span>
+            <span className={styles.part}>
+              <Icon name="paw" size={13} />
+              {t('replay.kiboPart')}
+              <span className={styles.partValue}>{number(replay.kiboTotal)}</span>
+            </span>
+          </span>
+        )}
       </div>
       <dl className={styles.stats}>
         <div>
@@ -26,7 +45,7 @@ export function Summary({ replay }) {
         </div>
         <div>
           <dt>{t('replay.duration')}</dt>
-          <dd>{seconds(axis.duration, 2)}</dd>
+          <dd>{seconds(duration, 2)}</dd>
         </div>
       </dl>
       <div className={styles.share}>
@@ -37,8 +56,13 @@ export function Summary({ replay }) {
         <div className={styles.bar} role="img" aria-label={members.map((m) => `${m.name} ${percent(m.share)}`).join('，')}>
           {members.map((m) =>
             m.share > 0 ? (
-              <Tooltip key={m.position} content={`${m.name} · ${number(m.damage)} · ${percent(m.share)}`}>
-                <span className={styles.segment} style={{ flexGrow: m.share, background: `var(--slot-${m.position + 1})` }}>
+              <Tooltip key={m.position} content={<ShareTip member={m} />}>
+                <span className={styles.segment} style={{ flexGrow: m.share, background: `var(--slot-${m.position + 1})`, '--slot': `var(--slot-${m.position + 1})` }}>
+                  {m.kiboDamage > 0 && (
+                    <span className={styles.kiboPart} style={{ width: `${(m.kiboDamage / m.damage) * 100}%` }}>
+                      {m.kiboDamage / replay.total >= PAW_ROOM && <Icon name="paw" size={13} />}
+                    </span>
+                  )}
                   {m.share >= 0.12 && <span className={styles.segmentLabel}>{percent(m.share, 0)}</span>}
                 </span>
               </Tooltip>
@@ -54,9 +78,29 @@ export function Summary({ replay }) {
               <span className={styles.legendValue}>{number(m.damage)}</span>
             </li>
           ))}
+          {split && (
+            <li className={styles.legendKibo}>
+              <KiboKey />
+              {t('replay.kiboPart')}
+            </li>
+          )}
         </ul>
       </div>
     </div>
+  );
+}
+
+/** A member's share, with what their kibo dealt of it. */
+function ShareTip({ member }) {
+  return (
+    <span className={styles.tip}>
+      <span>{`${member.name} · ${number(member.damage)} · ${percent(member.share)}`}</span>
+      {member.kiboDamage > 0 && (
+        <span className={styles.tipParts}>
+          {`${t('replay.characterPart')} ${number(member.characterDamage)} · ${member.kibo?.name ?? t('replay.kiboPart')} ${number(member.kiboDamage)}`}
+        </span>
+      )}
+    </span>
   );
 }
 

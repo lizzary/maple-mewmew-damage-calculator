@@ -7,6 +7,6 @@ import (
 
 func newCard() combat.Attachment {
 	return factor.Passive{
-		{Key: key, Name: name, Target: "self", KiboOnly: true, Requires: combat.BrokenTarget, OverlimitDamage: overlimitDamagePercent / 100.0},
+		{Key: key, Name: name, Target: "self", KiboOnly: true, Requires: combat.BrokenTarget, Overlimit: overlimitPercent / 100.0},
 	}
 }

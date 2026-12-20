@@ -1,6 +1,7 @@
 package yanjingjia
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,11 +9,11 @@ import (
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/congrong"
 	"maple/kibo/factor/initial/jiejian"
-	"maple/kibo/public"
 )
 
 const (
 	baseOverlimitPercent     = 1.5
+	shardCount               = 12
 	durationMS               = 16_000
 	overlimitPerStackPercent = 1.3
 	maxStacks                = 10
@@ -20,6 +21,8 @@ const (
 )
 
 var extraOverlimitCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
+
+var extraOverlimitPer1000HPPercent = []float64{0.171, 0.214, 0.28, 0.343, 0.386}
 
 var initialCandidates = []string{
 	jiejian.ID,  // 节俭
@@ -34,15 +37,39 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("yanjingjia", "炎晶甲", public.ActiveSkill{Name: "炎晶爆袭", CooldownMS: 24_000}, "4星", map[string][]float64{
-	"fireShardDamagePercent":         {156.6, 187.9, 234.9, 281.9, 313.2},
-	"baseOverlimitPercent":           {baseOverlimitPercent},
-	"extraOverlimitPer1000HPPercent": {0.2, 0.2, 0.3, 0.3, 0.4},
-	"extraOverlimitCapPercent":       extraOverlimitCapPercent,
-	"shardCount":                     {12},
-	"fireMarks":                      {1},
-	"durationMs":                     {durationMS},
-	"overlimitPerStackPercent":       {overlimitPerStackPercent},
-	"maxStacks":                      {maxStacks},
-	"crystalDurationMs":              {crystalDurationMS},
-}, newCard, initialCandidates, flashCandidates, "蓄能结晶")
+var fireShardDamagePercent = []float64{156.6, 187.9, 234.9, 281.9, 313.2}
+
+var jointStrike = combat.NewKiboJointStrike("炎晶突袭", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "yanjingjia", Name: "炎晶甲", Rarity: "4星",
+	ActiveSkill: "炎晶爆袭", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "fire", KiboSecondary: "earth", CastDurationMS: combat.FramesMS(115),
+	Signature: []combat.KiboHit{
+		{Count: shardCount, Percent: fireShardDamagePercent, ToughnessRatio: 0.269},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"蓄能结晶"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 1.1612, Attack: 0.5735, Defense: 2.3974, BreakPower: 1, Overlimit: 0.5224, CritRate: 0.1325, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, Overlimit: 96, OverlimitCritRate: 0.1},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, Overlimit: 144, OverlimitCritRate: 0.152},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, Overlimit: 336, OverlimitCritRate: 0.36},
+	},
+	Skills: map[string][]float64{
+		"fireShardDamagePercent":         fireShardDamagePercent,
+		"baseOverlimitPercent":           {baseOverlimitPercent},
+		"extraOverlimitPer1000HPPercent": extraOverlimitPer1000HPPercent,
+		"extraOverlimitCapPercent":       extraOverlimitCapPercent,
+		"shardCount":                     {shardCount},
+		"fireMarks":                      {1},
+		"durationMs":                     {durationMS},
+		"overlimitPerStackPercent":       {overlimitPerStackPercent},
+		"maxStacks":                      {maxStacks},
+		"crystalDurationMs":              {crystalDurationMS},
+	},
+}, newCard)

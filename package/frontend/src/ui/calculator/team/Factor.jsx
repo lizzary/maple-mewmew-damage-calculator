@@ -1,5 +1,5 @@
 // Kibo factors (因子): a name plate in the factor's colours and the cards to pick them from.
-import { factorTierLabel } from '../../../data/labels.js';
+import { factorDescription, factorTierLabel } from '../../../data/labels.js';
 import { Icon } from '../../icons/Icon.jsx';
 import styles from './Factor.module.css';
 
@@ -44,7 +44,7 @@ export function FactorPicker({ factors, value, onChange, optional = false }) {
               <FactorPlate factor={factor} />
               <Icon name="check" size={16} strokeWidth={2.2} className={styles.check} />
             </span>
-            <span className={styles.text}>{factor.description}</span>
+            <span className={styles.text}>{factorDescription(factor)}</span>
           </button>
         );
       })}
@@ -61,7 +61,7 @@ export function FactorList({ factors }) {
           <span className={styles.head}>
             <FactorPlate factor={factor} />
           </span>
-          <span className={styles.text}>{factor.description}</span>
+          <span className={styles.text}>{factorDescription(factor)}</span>
         </li>
       ))}
     </ul>

@@ -71,6 +71,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.23, AttackFrames: 48}, // 102001138
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "巡礼初誓", Description: "「意志」效果的持续时间变为永久。「意志」效果触发精准防御或完美招架时，敌方受到的风属性伤害提高15%，持续15秒。"},

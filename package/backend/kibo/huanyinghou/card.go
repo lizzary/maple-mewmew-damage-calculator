@@ -1,18 +1,33 @@
 package huanyinghou
 
 import (
+	"math/rand"
+
 	"maple/combat"
-	"maple/kibo/public"
+	"maple/kibo/factor"
 )
 
-type card struct{ tail public.HitDOT }
+type card struct {
+	random *rand.Rand
+}
 
 func newCard(int) combat.Attachment {
-	return &card{tail: public.HitDOT{Key: "huanyinghou.wound", Name: "钢尾·裂伤", OnCrit: true, Status: combat.WoundTarget, Seed: 500131, DurationMS: woundDurationMS}}
+	return &card{}
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	c.tail.OnEvent(ctx, sig)
+	if factor.OwnDamage(ctx, sig) && !sig.Periodic && sig.CritChance > 0 {
+		if c.random == nil {
+			c.random = combat.NewRand("huanyinghou", ctx.Slot())
+		}
+		if c.random.Float64() < sig.CritChance {
+			ctx.ApplyPeriodic(combat.PeriodicDamage{
+				Key: "kibo.wound", Name: "钢尾·裂伤", Status: combat.WoundTarget,
+				Hit:        combat.Hit{Kibo: true, Element: "none", Ratio: woundDamagePerTickPercent / 100.0},
+				DurationMS: woundDurationMS, IntervalMS: woundTickMS, MaxStacks: woundMaxStacks,
+			})
+		}
+	}
 	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
 		return
 	}

@@ -30,13 +30,14 @@ type ProbeError struct {
 }
 
 type CursorState struct {
-	Index         int            `json:"index"`
-	TimeMS        int            `json:"timeMs"`
-	DungeonTimeMS int            `json:"dungeonTimeMs"`
-	Active        int            `json:"active"`
-	Started       bool           `json:"started"`
-	Marks         map[string]int `json:"marks"`
-	Team          []CursorMember `json:"team"`
+	JointStrikeReady bool           `json:"jointStrikeReady"`
+	Index            int            `json:"index"`
+	TimeMS           int            `json:"timeMs"`
+	DungeonTimeMS    int            `json:"dungeonTimeMs"`
+	Active           int            `json:"active"`
+	Started          bool           `json:"started"`
+	Marks            map[string]int `json:"marks"`
+	Team             []CursorMember `json:"team"`
 }
 
 type CursorMember struct {
@@ -80,6 +81,7 @@ func Probe(registry combat.Registry, req ProbeRequest) (ProbeResult, error) {
 			}
 		}
 	}
+	whole.projectCasts()
 	out.Timing, out.Steps, out.Casts = whole.timing(), whole.result.Steps, whole.result.Casts
 	if out.Error != nil && out.Error.Step < cursor {
 		return out, nil
@@ -97,11 +99,15 @@ func Probe(registry combat.Registry, req ProbeRequest) (ProbeResult, error) {
 			state.Marks[element] = n
 		}
 	}
+	lead := at.actors[at.active]
 	for _, a := range at.actors {
 		state.Team = append(state.Team, CursorMember{Energy: a.energy, Cooldowns: a.cooldownWindows()})
 	}
 	out.Cursor = state
 	candidates := []Input{{Action: combat.Light}, {Action: combat.Heavy}, {Action: combat.E}, {Action: combat.Q}, {Action: combat.Kibo}}
+	if lead.hasJointStrike() && at.result.Target.InJointStrikeRange() {
+		candidates = append(candidates, Input{Action: combat.JointStrike})
+	}
 	for slot := 1; slot <= len(req.Team); slot++ {
 		if slot != state.Active {
 			candidates = append(candidates, Input{Action: combat.Switch, Slot: slot})
@@ -113,7 +119,11 @@ func Probe(registry combat.Registry, req ProbeRequest) (ProbeResult, error) {
 			out.Options = append(out.Options, Option{Action: input.Action, Slot: input.Slot, Reason: errTooManyActions.Error(), Casts: []Cast{}})
 			continue
 		}
-		out.Options = append(out.Options, tryInput(registry, prefix, input))
+		option := tryInput(registry, prefix, input)
+		if input.Action == combat.JointStrike {
+			state.JointStrikeReady = option.OK
+		}
+		out.Options = append(out.Options, option)
 	}
 	return out, nil
 }

@@ -85,6 +85,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, AttackFrames: 65}, // 199008041
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "欢呼！旅程的起点", Description: "「喵喵连击」效果持续时间延长至24秒，且切换主控角色时可继承该效果。「喵喵连击」效果造成的真实伤害提高50%。"},

@@ -71,6 +71,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 108001208
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		// 训练木桩不攻击，角色始终满血。

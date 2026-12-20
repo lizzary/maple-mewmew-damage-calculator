@@ -41,11 +41,12 @@ function MemberBreakdown({ data, member, total, max }) {
       ) : (
         <ul className={styles.skills}>
           {skills.map((s) => (
-            <li key={s.name} className={styles.skill}>
-              <span className={styles.skillName} title={s.name}>
-                {s.name}
+            <li key={s.key} className={`${styles.skill} ${s.kibo ? styles.kibo : ''}`}>
+              <span className={styles.skillName} title={s.kibo ? `${member.kibo?.name ?? t('replay.kiboPart')} · ${s.name}` : s.name}>
+                {s.kibo && <Icon name="paw" size={12} className={styles.paw} />}
+                <span className={styles.skillText}>{s.name}</span>
               </span>
-              <Tooltip content={`${s.name} · ${number(s.damage)} · ${t('replay.hits', { n: s.count })}`}>
+              <Tooltip content={`${s.kibo ? `${member.kibo?.name ?? t('replay.kiboPart')} · ` : ''}${s.name} · ${number(s.damage)} · ${t('replay.hits', { n: s.count })}`}>
                 <span className={styles.barCell}>
                   <span className={styles.bar} style={{ width: `${Math.max(1.5, (s.damage / max) * 100)}%` }} />
                 </span>

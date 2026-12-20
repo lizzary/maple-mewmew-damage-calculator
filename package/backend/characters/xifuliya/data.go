@@ -77,6 +77,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 107001148
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "嫩芽初露", Description: "西芙莉雅造成的超限伤害提高12%。星鸣技命中敌方时，获得1枚风印记。", Bonuses: []combat.Buff{{OverlimitDamage: .12}}},

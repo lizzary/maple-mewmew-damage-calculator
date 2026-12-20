@@ -72,6 +72,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 1.33, AttackFrames: 62}, // 112001251
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "向您致以问候", Description: "星携技后架势破坏效率提高20%，持续15秒。星鸣技后可派生重击第三型。"},

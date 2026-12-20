@@ -1,6 +1,7 @@
 package dulu
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/dalishi"
 	"maple/kibo/factor/flash/quanneng"
@@ -9,11 +10,9 @@ import (
 	"maple/kibo/factor/flash/xingyun"
 	"maple/kibo/factor/initial/congrong"
 	"maple/kibo/factor/initial/jiejian"
-	"maple/kibo/public"
 )
 
-// Wiki 500132，精确基础生命（属性 5），按奇波等级档位排列。
-var baseHP = []float64{1179.538, 1674.988, 2226.222, 2777.456, 3327.956, 3879.19, 4430.424, 4981.658, 5532.158, 6083.392, 6634.626}
+const lifeStealPercent = 7
 
 var initialCandidates = []string{
 	jiejian.ID,  // 节俭
@@ -29,8 +28,29 @@ var flashCandidates = []string{
 	chaofan.ID,     // 超凡
 }
 
-var Definition = public.Definition("dulu", "嘟噜", public.ActiveSkill{Name: "一地嘟噜毛", CooldownMS: 24_000}, "1星", map[string][]float64{
-	"maxEarthDamagePercent": {1221.6, 1465.8, 1832.4, 2199, 2443.2},
-	"baseHPByLevelTier":     baseHP,
-	"lifeStealPercent":      {public.LifeStealPercent},
-}, newCard, initialCandidates, flashCandidates, "野性撕咬")
+var jointStrike = combat.NewKiboJointStrike("嘟噜一怒", 40,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "dulu", Name: "嘟噜", Rarity: "1星",
+	ActiveSkill: "一地嘟噜毛", CooldownMS: 24_000, JointStrike: jointStrike,
+	KiboElement: "earth", CastDurationMS: combat.FramesMS(80),
+	Signature: []combat.KiboHit{
+		{Count: 3, Percent: []float64{407.2, 488.6, 610.8, 733, 814.4}, ToughnessRatio: 0.539},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"野性撕咬"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.734, Attack: 0.8941, Defense: 0.9173, BreakPower: 1, Overlimit: 0.4958, CritRate: 0.2395, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"maxEarthDamagePercent": {1221.6, 1465.8, 1832.4, 2199, 2443.2},
+		"lifeStealPercent":      {lifeStealPercent},
+	},
+}, newCard)

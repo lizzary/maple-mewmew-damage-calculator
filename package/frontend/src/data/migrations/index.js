@@ -3,6 +3,7 @@ import { fromSaved } from '../sequence.js';
 import { buildRequest, hashKey, requestKey } from '../requests.js';
 import { migrate as toV020 } from './v0.2.0.js';
 import { migrate as toV021 } from './v0.2.1.js';
+import { migrate as toV032 } from './v0.3.2.js';
 
 // Append one step per change of stored format. Each script receives the preceding
 // version's {team, sequence}. Releases without a format change need no step.
@@ -10,6 +11,7 @@ const versions = [
   { version: 'v0.1.1', legacyFileVersion: 1 },
   { version: 'v0.2.0', legacyFileVersion: 2, migrate: toV020 },
   { version: 'v0.2.1', legacyFileVersion: 3, migrate: toV021 },
+  { version: 'v0.3.2', migrate: toV032 },
 ];
 export const TEAM_VERSION = versions.at(-1).version;
 

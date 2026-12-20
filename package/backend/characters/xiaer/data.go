@@ -84,6 +84,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.8999, AttackFrames: 55, Element: "light"}, // 109002176
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "立于誓言之下", Description: "重击第二型末段追加一次连击（1级200%攻击力）。重击暴击率提高10%。", Bonuses: []combat.Buff{{Action: combat.Heavy, CritRate: .10}}},

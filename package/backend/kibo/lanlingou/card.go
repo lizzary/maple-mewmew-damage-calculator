@@ -1,9 +1,6 @@
 package lanlingou
 
-import (
-	"maple/combat"
-	"maple/kibo/public"
-)
+import "maple/combat"
 
 type card struct{}
 
@@ -15,7 +12,7 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		public.EnergyBody(ctx)
+		combat.BuffPair(ctx, combat.Buff{Key: "lanlingou.energyBody", Name: "能量体", EnergyRecharge: energyBodyPercent / 100.0})
 	case "kibo":
 		ctx.AddMarks("wind", 1)
 	}

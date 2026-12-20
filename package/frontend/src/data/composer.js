@@ -1,6 +1,7 @@
 // Shapes a probe result for the rotation editor.
 import { t } from '../i18n/index.js';
 import { ACTIONS } from './sequence.js';
+import { jointStrikeMove } from './catalog.js';
 import { countdown, trim } from './format.js';
 import { readTiming, timeAxes } from './timeAxis.js';
 
@@ -27,8 +28,18 @@ function switchCooldown(cursor) {
 }
 
 /**
+ * Why no joint strike is offered at the cursor: the member on the field carries no kibo to
+ * strike with, or the dummy's toughness gives no chance for one (it has to be finite, not yet
+ * broken and down to its last 27.5%).
+ */
+function jointStrikeClosed(cursor, request) {
+  const lead = cursor ? request.body?.team?.[cursor.active - 1] : null;
+  return t(lead && !lead.kibo ? 'composer.jointStrikeNoKibo' : 'composer.jointStrikeClosed');
+}
+
+/**
  * @param probe     POST /api/probe response
- * @param request   result of buildRequest (positions, invalid, indexMap)
+ * @param request   result of buildRequest (positions, invalid, indexMap, body)
  * @param sequence  the edited sequence
  */
 export function composerModel(probe, request, sequence) {
@@ -93,6 +104,9 @@ export function composerModel(probe, request, sequence) {
   const afterFailure = probe && !probe.cursor && failedIndex != null ? t('composer.afterFailure', { n: failedIndex + 1 }) : null;
   const options = { switch: {} };
   for (const action of ACTIONS) options[action] = { ok: false, reason: afterFailure, casts: [] };
+  // The backend offers a joint strike only while the dummy's toughness leaves the chance for
+  // one: until then it stays closed, with the reason pressing F is refused.
+  options.jointStrike = { open: false, ok: false, reason: afterFailure ?? jointStrikeClosed(probe?.cursor, request), casts: [] };
   probe?.options?.forEach((option) => {
     const entry = {
       ok: option.ok,
@@ -101,6 +115,7 @@ export function composerModel(probe, request, sequence) {
       casts: (option.casts ?? []).map((c) => ({ ...c, position: toPosition(c.slot) })),
     };
     if (option.action === 'switch') options.switch[toPosition(option.slot)] = entry;
+    else if (option.action === 'jointStrike') options.jointStrike = { ...entry, open: true };
     else options[option.action] = entry;
   });
 
@@ -116,5 +131,12 @@ export function composerModel(probe, request, sequence) {
   };
 }
 
-/** Name to show for what the next press of an action would do. */
-export const optionName = (option) => option?.casts?.[0]?.name ?? null;
+/**
+ * Name to show for what the next press of an action would do. A joint strike goes by its
+ * kibo's move: "星结合击·灵蝶舞" reads "灵蝶舞".
+ */
+export function optionName(option) {
+  const cast = option?.casts?.[0];
+  if (!cast) return null;
+  return cast.input === 'jointStrike' ? jointStrikeMove(cast.name) : cast.name;
+}

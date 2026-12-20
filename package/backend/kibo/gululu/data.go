@@ -1,6 +1,7 @@
 package gululu
 
 import (
+	"maple/combat"
 	"maple/kibo/factor/flash/chaofan"
 	"maple/kibo/factor/flash/gancuililuo"
 	"maple/kibo/factor/flash/lingqiaoconghui"
@@ -8,7 +9,6 @@ import (
 	"maple/kibo/factor/flash/xinjirufen"
 	"maple/kibo/factor/initial/congrong"
 	"maple/kibo/factor/initial/jiejian"
-	"maple/kibo/public"
 )
 
 const (
@@ -23,6 +23,8 @@ const (
 
 var extraDarkVulnerabilityCapPercent = []float64{7.5, 9, 11.3, 13.5, 15}
 
+var extraDarkVulnerabilityPer100AttackPercent = []float64{0.2308, 0.2885, 0.3769, 0.4615, 0.5192}
+
 var initialCandidates = []string{
 	jiejian.ID,  // 节俭
 	congrong.ID, // 从容
@@ -36,15 +38,39 @@ var flashCandidates = []string{
 	chaofan.ID,         // 超凡
 }
 
-var Definition = public.Definition("gululu", "菇噜噜", public.ActiveSkill{Name: "菇噜噜噜", CooldownMS: 18_000}, "1星", map[string][]float64{
-	"darkDamagePerHitPercent":                   {246.6, 296, 370, 444, 493.3},
-	"slowPercent":                               {slowPercent},
-	"baseDarkVulnerabilityPercent":              {baseDarkVulnerabilityPercent},
-	"extraDarkVulnerabilityPer100AttackPercent": {0.2, 0.3, 0.4, 0.5, 0.5},
-	"extraDarkVulnerabilityCapPercent":          extraDarkVulnerabilityCapPercent,
-	"hits":                                      {hits},
-	"slowDurationMs":                            {slowDurationMS},
-	"durationMs":                                {durationMS},
-	"darkDamagePercent":                         {darkDamagePercent},
-	"traitDurationMs":                           {traitDurationMS},
-}, newCard, initialCandidates, flashCandidates, "幽暗氛围")
+var jointStrike = combat.NewKiboJointStrike("菇噜头槌", 56,
+	combat.KiboHit{Frame: 40, Percent: []float64{251.1, 351.6, 452, 552.5, 652.9}},
+)
+
+var darkDamagePerHitPercent = []float64{246.6, 296, 370, 444, 493.3}
+
+var Definition = combat.NewKibo(combat.Gear{
+	ID: "gululu", Name: "菇噜噜", Rarity: "1星",
+	ActiveSkill: "菇噜噜噜", CooldownMS: 18_000, JointStrike: jointStrike,
+	KiboElement: "dark", CastDurationMS: combat.FramesMS(75),
+	Signature: []combat.KiboHit{
+		{Count: hits, Percent: darkDamagePerHitPercent, ToughnessRatio: 0.404},
+	},
+	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
+	Traits: []string{"幽暗氛围"},
+	Levels: combat.KiboLevels(combat.Stats{HP: 0.8024, Attack: 0.6469, Defense: 1.1423, BreakPower: 1, Overlimit: 0.3299, CritRate: 0.123, CritDamage: 1.5}),
+	SourceBonuses: []combat.Stats{
+		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
+		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
+		4: {HPFlat: 6400, AttackFlat: 200, DefenseFlat: 168, BreakPower: 6, CritRate: 0.091},
+		5: {HPFlat: 11200, AttackFlat: 350, DefenseFlat: 294, BreakPower: 9, CritRate: 0.1375},
+		6: {HPFlat: 13500, AttackFlat: 450, DefenseFlat: 338, BreakPower: 25, CritRate: 0.3375},
+	},
+	Skills: map[string][]float64{
+		"darkDamagePerHitPercent":                   darkDamagePerHitPercent,
+		"slowPercent":                               {slowPercent},
+		"baseDarkVulnerabilityPercent":              {baseDarkVulnerabilityPercent},
+		"extraDarkVulnerabilityPer100AttackPercent": extraDarkVulnerabilityPer100AttackPercent,
+		"extraDarkVulnerabilityCapPercent":          extraDarkVulnerabilityCapPercent,
+		"hits":                                      {hits},
+		"slowDurationMs":                            {slowDurationMS},
+		"durationMs":                                {durationMS},
+		"darkDamagePercent":                         {darkDamagePercent},
+		"traitDurationMs":                           {traitDurationMS},
+	},
+}, newCard)

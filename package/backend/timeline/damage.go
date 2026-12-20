@@ -9,12 +9,12 @@ import (
 
 // hitPanel is also the source of the replay's unfiltered main-element panel.
 func (a *actor) hitPanel(h combat.Hit, action combat.Action) Panel {
-	p, _ := a.attackPanel(h, action)
+	p, _ := a.attackPanel(h, action, false)
 	return p
 }
 
 func (a *actor) BaseAttack() float64 {
-	_, attack := a.attackPanel(combat.Hit{Element: a.def.Element}, "")
+	_, attack := a.attackPanel(combat.Hit{Element: a.def.Element}, "", true)
 	return attack
 }
 
@@ -23,27 +23,31 @@ func (a *actor) Attack() float64 {
 }
 
 // Attribute conversions sample the same loadout as damage, before battle buffs.
-func (a *actor) attackPanel(h combat.Hit, action combat.Action) (Panel, float64) {
+func (a *actor) attackPanel(h combat.Hit, action combat.Action, sourceOnly bool) (Panel, float64) {
+	base := a.stats
+	if h.Kibo {
+		base = a.kiboStats
+	}
 	thunder := float64(a.Marks("thunder"))
 	p := Panel{
-		BaseAttack:        a.stats.Attack,
-		CritRate:          a.stats.CritRate + 0.002*thunder,
-		CritDamage:        a.stats.CritDamage + 0.004*thunder,
-		OverlimitCritRate: a.stats.OverlimitCritRate + 0.002*float64(a.Marks("wood")),
+		BaseAttack:        base.Attack,
+		CritRate:          base.CritRate + 0.002*thunder,
+		CritDamage:        base.CritDamage + 0.004*thunder,
+		OverlimitCritRate: base.OverlimitCritRate + 0.002*float64(a.Marks("wood")),
 		DamageBonus:       0.004*float64(a.Marks("water")) + h.Bonus,
 		ElementalBonus:    0.004 * float64(a.Marks("dark")),
-		Penetration:       0.003 * float64(a.Marks("ice")),
+		Penetration:       0.003*float64(a.Marks("ice")) + h.DefensePenetration,
 	}
-	loadoutRate, loadoutFlat := a.stats.AttackBonus, a.stats.AttackFlat
+	loadoutRate, loadoutFlat := base.AttackBonus, base.AttackFlat
 	attackRate := 0.005 * float64(a.Marks("fire"))
-	var attackFlat, strengthRate, strengthFlat float64
+	var attackFlat, strengthRate, strengthFlat, loadoutStrength float64
 	broken := a.result.Target.Broken
 	for _, e := range a.buffs {
-		if !e.affects(a, h.Kibo) || (e.Element != "" && e.Element != h.Element) ||
-			(e.Action != "" && (e.Action != action || h.True || h.Overlimit)) {
+		if sourceOnly && e.Target == "enemy" || !e.matchesHit(a, h, action) {
 			continue
 		}
 		if e.Loadout {
+			loadoutStrength += e.OverlimitFlat
 			loadoutRate += e.Attack
 			loadoutFlat += e.AttackFlat
 		} else {
@@ -54,50 +58,87 @@ func (a *actor) attackPanel(h combat.Hit, action combat.Action) (Panel, float64)
 			strengthFlat += e.OverlimitFlat
 		}
 		strengthRate += e.Overlimit
-		p.CritRate += e.CritRate
-		p.CritDamage += e.CritDamage
-		p.Penetration += e.DefensePenetration
-		p.DefenseReduction += e.DefenseReduction
-		p.OverlimitCritRate += e.OverlimitCritRate
-		p.ElementalBonus += e.ElementalDamage + e.ElementalVulnerability
-		// Element-specific vulnerability reduces resistance, not general mitigation.
-		if e.Element != "" {
-			p.ElementalBonus += e.Damage + e.Vulnerability
-		} else {
-			p.DamageBonus += e.Damage
-			p.Vulnerability += e.Vulnerability
-		}
-		if broken {
-			p.DamageBonus += e.BrokenDamage
-			p.Vulnerability += e.BrokenVulnerability
-		}
-		if h.Overlimit {
-			p.DamageBonus += e.OverlimitDamage + e.FinalOverlimitDamage
-		} else if action == combat.Heavy && !h.True {
-			p.DamageBonus += e.HeavyDamage
-		}
+		p.addHitModifiers(e, h, action, broken)
 	}
 	loadoutAttack := p.BaseAttack*(1+loadoutRate) + loadoutFlat
 	p.Attack = loadoutAttack*(1+attackRate) + attackFlat
-	p.Overlimit = a.BaseOverlimit()*(1+strengthRate) + strengthFlat
+	strength := base.Overlimit
+	if h.Kibo {
+		strength += loadoutStrength
+	} else {
+		strength = a.BaseOverlimit()
+	}
+	p.Overlimit = strength*(1+strengthRate) + strengthFlat
 	return p, loadoutAttack
 }
 
-func (a *actor) Hit(h combat.Hit) {
+func (e *effect) matchesHit(a *actor, h combat.Hit, action combat.Action) bool {
+	return (e.Element == "" || e.Element == h.Element) &&
+		(!e.RequireElementTag || !h.NoElementTag) &&
+		(e.Action == "" || e.Action == action && !h.True && !h.Overlimit) && e.affects(a, h.Kibo)
+}
+
+func (p *Panel) addHitModifiers(e *effect, h combat.Hit, action combat.Action, broken bool) {
+	p.CritRate += e.CritRate
+	p.CritDamage += e.CritDamage
+	p.Penetration += e.DefensePenetration
+	p.DefenseReduction += e.DefenseReduction
+	p.OverlimitCritRate += e.OverlimitCritRate
+	p.ElementalBonus += e.ElementalDamage + e.ElementalVulnerability
+	// Element-specific vulnerability reduces resistance, not general mitigation.
+	if e.Element != "" {
+		p.ElementalBonus += e.Damage + e.Vulnerability
+	} else {
+		p.DamageBonus += e.Damage
+		p.Vulnerability += e.Vulnerability
+	}
+	if broken {
+		p.DamageBonus += e.BrokenDamage
+		p.Vulnerability += e.BrokenVulnerability
+	}
+	if h.Overlimit {
+		p.DamageBonus += e.OverlimitDamage + e.FinalOverlimitDamage
+	} else if action == combat.Heavy && !h.True {
+		p.DamageBonus += e.HeavyDamage
+	}
+}
+
+func (a *actor) Hit(h combat.Hit) { a.hit(h, nil) }
+
+func (a *actor) hit(h combat.Hit, source *Panel) {
+	base, level, element := a.stats, a.build.Level, a.def.Element
+	if h.Kibo {
+		base, element = a.kiboStats, a.kibo.KiboElement
+		if a.build.Kibo != nil {
+			level = a.build.Kibo.EffectiveLevel()
+		}
+	}
 	if h.Element == "" {
-		h.Element = a.def.Element
+		h.Element = element
 	}
 	sig := combat.Signal{
 		Kind: combat.BeforeHit, Slot: a.slot, Action: a.resolvingAction, Name: h.Name,
 		Element: h.Element, Overlimit: h.Overlimit, SecondaryOverlimit: h.SecondaryOverlimit,
-		True: h.True, Kibo: h.Kibo, TargetBroken: a.result.Target.Broken,
-		Damage: a.stats.Attack*max(0, h.Ratio) + h.Flat,
+		Periodic: h.Periodic, True: h.True, Kibo: h.Kibo, KiboContact: h.KiboContact, TargetBroken: a.result.Target.Broken,
+		Damage: base.Attack*max(0, h.Ratio) + h.Flat,
 	}
-	if sig.Damage > 0 {
+	// 平和 (951) and 烈焰 ticks (197) have ignoreDamageEvent. They still
+	// deal damage and appear in the replay, but dispatch neither hit signal.
+	if !h.SecondaryOverlimit && sig.Damage > 0 {
 		a.broadcast(sig)
 	}
-	p := a.hitPanel(h, a.resolvingAction)
 	target := a.TargetState()
+	var p Panel
+	if source == nil {
+		p = a.hitPanel(h, a.resolvingAction)
+	} else {
+		p = *source
+		for _, e := range a.buffs {
+			if e.Target == "enemy" && e.matchesHit(a, h, "") {
+				p.addHitModifiers(e, h, "", target.Broken)
+			}
+		}
+	}
 	damage := (p.Attack*max(0, h.Ratio) + h.Flat) * a.result.Target.DamageMultiplier()
 	if !h.Overlimit {
 		damage *= 1 + p.Overlimit/4000
@@ -107,7 +148,7 @@ func (a *actor) Hit(h combat.Hit) {
 	}
 	var critChance float64
 	if !h.True {
-		g := 500 + 5*float64(a.build.Level)
+		g := 500 + 5*float64(level)
 		defense := target.Defense * max(0, 1-p.DefenseReduction) * max(0, 1-p.Penetration)
 		damage *= g / (g + defense) * max(0, 1+p.ElementalBonus) * max(0, 1+p.DamageBonus+p.Vulnerability)
 		if h.Overlimit {
@@ -118,11 +159,17 @@ func (a *actor) Hit(h combat.Hit) {
 		}
 	}
 	damage = max(0, damage)
+	a.DamageTotals.add(damage, h.Kibo)
+	a.result.DamageTotals.add(damage, h.Kibo)
 	a.damage += damage
 	a.result.TotalDamage += damage
-	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: "hit", Slot: a.slot, Name: h.Name, Damage: damage,
-		Element: h.Element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo})
+	hitIndex := len(a.result.Events)
+	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: "hit", Action: a.resolvingAction, Slot: a.slot, Name: h.Name, Damage: damage,
+		Element: h.Element, Overlimit: h.Overlimit, True: h.True, Kibo: h.Kibo, Periodic: h.Periodic})
 	toughness := 0.0
+	if h.ToughnessRatio > 0 {
+		h.Toughness += h.ToughnessRatio * base.BreakPower * breakScale(level, a.result.Target.Level)
+	}
 	if h.Toughness > 0 && !h.True {
 		action := a.resolvingAction
 		if h.Overlimit {
@@ -135,11 +182,19 @@ func (a *actor) Hit(h combat.Hit) {
 		toughness += a.resourceToughness(a.autoResource)
 		a.autoResource = combat.Resource{}
 	}
-	a.takeDamage(damage, toughness)
-	sig.Kind, sig.Damage, sig.CritChance, sig.TargetBroken = "hit", damage, critChance, target.Broken
-	a.broadcast(sig)
-	if !h.True && !h.Overlimit {
-		a.onMarkHit()
+	// useOneBreak replaces ordinary toughness damage. The hit itself has
+	// already sampled vulnerability, and later same-frame effects see the break.
+	if h.BreakRemaining && a.result.Target.InJointStrikeRange() {
+		toughness = target.Toughness
+	}
+	a.result.Events[hitIndex].ToughnessDamage = min(target.Toughness, toughness)
+	a.takeDamageFrom(damage, toughness, h.Kibo)
+	if !h.SecondaryOverlimit {
+		sig.Kind, sig.Damage, sig.CritChance, sig.TargetBroken = "hit", damage, critChance, target.Broken
+		a.broadcast(sig)
+	}
+	if !h.True && !h.Overlimit && !h.Periodic {
+		a.onMarkHit(h.Kibo)
 	}
 }
 
@@ -168,9 +223,11 @@ func (a *actor) toughnessFactor(kibo bool, element string, action combat.Action)
 
 // Match template_levelpressure.break_levelpressure for the supported level gaps.
 func (a *actor) scaledBreakPower() float64 {
-	gap := max(0, a.result.Target.Level-a.build.Level)
-	scale := float64(float32(math.Pow(.96, float64(gap))))
-	return (max(0, a.def.BreakPower) + a.stats.BreakPower) * scale
+	return (max(0, a.def.BreakPower) + a.stats.BreakPower) * breakScale(a.build.Level, a.result.Target.Level)
+}
+
+func breakScale(level, targetLevel int) float64 {
+	return float64(float32(math.Pow(.96, float64(max(0, targetLevel-level)))))
 }
 
 // Round each contact, including exact half points, at game precision.
@@ -179,6 +236,10 @@ func roundToughness(points float64) float64 {
 }
 
 func (a *actor) takeDamage(amount, toughness float64) {
+	a.takeDamageFrom(amount, toughness, false)
+}
+
+func (a *actor) takeDamageFrom(amount, toughness float64, kibo bool) {
 	target := a.result.Target
 	hpReset, breakStarted := target.Take(amount, toughness)
 	if hpReset {
@@ -187,23 +248,23 @@ func (a *actor) takeDamage(amount, toughness float64) {
 	if !breakStarted {
 		return
 	}
-	a.toughnessEvent(combat.ToughnessBreak, "木桩破韧", dummy.BreakDurationMS)
+	a.toughnessEvent(combat.ToughnessBreak, "木桩破韧", dummy.BreakDurationMS, kibo)
 	// Both transitions precede ordinary ticks and actions at the same millisecond.
 	a.schedule(combat.EffectClock, dummy.BreakDurationMS, expiry, func() {
 		target.Broken = false
-		a.toughnessEvent(combat.ToughnessBreakEnd, "木桩起身", dummy.RecoveryMS)
+		a.toughnessEvent(combat.ToughnessBreakEnd, "木桩起身", dummy.RecoveryMS, false)
 	})
 	a.schedule(combat.EffectClock, dummy.BreakDurationMS+dummy.RecoveryMS, expiry, func() {
 		target.Toughness = target.MaxToughness
 		a.pursuitStacks = 0
-		a.toughnessEvent(combat.ToughnessReset, "木桩韧性回满", 0)
+		a.toughnessEvent(combat.ToughnessReset, "木桩韧性回满", 0, false)
 	})
 }
 
-func (a *actor) toughnessEvent(kind, name string, durationMS int) {
+func (a *actor) toughnessEvent(kind, name string, durationMS int, kibo bool) {
 	a.result.Events = append(a.result.Events, Event{TimeMS: a.now, Kind: kind, Slot: a.slot,
-		Name: name, Target: "enemy", DurationMS: durationMS})
-	a.broadcast(combat.Signal{Kind: kind, Slot: a.slot})
+		Name: name, Target: "enemy", DurationMS: durationMS, Kibo: kibo})
+	a.broadcast(combat.Signal{Kind: kind, Slot: a.slot, Action: a.resolvingAction, Kibo: kibo})
 }
 
 func (a *actor) resource(key string) combat.Resource {

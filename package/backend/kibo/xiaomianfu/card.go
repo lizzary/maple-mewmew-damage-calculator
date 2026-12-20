@@ -1,25 +1,39 @@
 package xiaomianfu
 
 import (
+	"math/rand"
+
 	"maple/combat"
-	"maple/kibo/public"
+	"maple/kibo/factor"
 )
 
 type card struct {
-	attack float64
-	curse  public.HitDOT
+	tier   int
+	random *rand.Rand
 }
 
 func newCard(level int) combat.Attachment {
-	return &card{curse: public.HitDOT{Key: "xiaomianfu.curse", Name: "强酸体液·诅咒", Chance: curseChancePercent / 100.0, DurationMS: curseDurationMS, Seed: 500181}, attack: (baseAttackPercent + extraAttackCapPercent[level-1]) / 100}
+	return &card{tier: level - 1}
 }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	c.curse.OnEvent(ctx, sig)
+	if factor.OwnDamage(ctx, sig) && !sig.Periodic {
+		if c.random == nil {
+			c.random = combat.NewRand("xiaomianfu", ctx.Slot())
+		}
+		if c.random.Float64() < curseChancePercent/100.0 {
+			ctx.ApplyPeriodic(combat.PeriodicDamage{
+				Key: "kibo.curse", Name: "强酸体液·诅咒", Status: combat.DOTTarget,
+				Hit:        combat.Hit{Kibo: true, Element: "none", Ratio: curseDamagePerTickPercent / 100.0},
+				DurationMS: curseDurationMS, IntervalMS: curseTickMS, MaxStacks: curseMaxStacks, BlockReapply: true, FinalRatio: curseFinalDamagePercent / 100.0,
+			})
+		}
+	}
 	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
 		return
 	}
+	attack := combat.ScalePercent(baseAttackPercent, extraAttackPer100AttackPercent[c.tier], extraAttackCapPercent[c.tier], ctx.KiboBaseStats().Attack/100)
 	ctx.Buff(combat.Buff{Key: "xiaomianfu.attack", Name: "汹涌音波", Target: "team", OwnerElement: "dark",
-		Attack: c.attack, DurationMS: durationMS})
+		Attack: attack, DurationMS: durationMS})
 	ctx.AddMarks("dark", darkMarks)
 }

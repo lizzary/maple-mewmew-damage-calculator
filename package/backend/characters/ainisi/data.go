@@ -72,6 +72,9 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	// 112002053 的伤害属性为光，但标签为 22、37、311，不匹配折光表皮的 38。
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.17, AttackFrames: 65, NoElementTag: true},
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "浮云与咩呜狼", Description: "艾妮丝的星鸣技冷却时间减少16%，自身星鸣技提供的全队攻击力增幅提高至16%。", CooldownReduction: .16},

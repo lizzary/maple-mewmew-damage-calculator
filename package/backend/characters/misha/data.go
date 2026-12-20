@@ -69,6 +69,8 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.8299, AttackFrames: 85}, // 107002249
+
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
 		{Name: "根脉于幽暗中积蓄", Description: "荆棘可叠2层。重击期间自身韧性提高1级。星决技伤害倍率提高12%。"},

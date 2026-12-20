@@ -1,4 +1,8 @@
 .pad {
+  /* The action buttons: the gap between them, their narrowest width and their side padding. */
+  --action-gap: 8px;
+  --action-min: 68px;
+  --action-pad: 6px;
   display: flex;
   align-items: stretch;
   gap: 14px;
@@ -97,7 +101,7 @@
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: var(--action-gap);
   flex: 1;
   min-width: 0;
 }
@@ -110,9 +114,9 @@
   align-content: center;
   gap: 2px;
   flex: 1;
-  min-width: 78px;
+  min-width: var(--action-min);
   height: 92px;
-  padding: 8px 6px 6px;
+  padding: 8px var(--action-pad) 6px;
   border-radius: var(--r-3);
   background: var(--paper-0);
   border: 1px solid var(--line-2);
@@ -120,6 +124,22 @@
   color: var(--ink-1);
   transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast), border-color var(--t-fast), background-color var(--t-fast);
   -webkit-touch-callout: none;
+  container-type: inline-size;
+}
+
+/* Six buttons in the narrowest rows: a smaller face and key, so the key stays clear of the face. */
+@container (max-width: 84px) {
+  .face {
+    width: 36px;
+    height: 36px;
+  }
+
+  .key {
+    top: 4px;
+    right: 4px;
+    transform: scale(0.9);
+    transform-origin: top right;
+  }
 }
 
 .action:hover:not(.blocked) {
@@ -158,6 +178,64 @@
   color: var(--berry-700);
 }
 
+/*
+ * The joint strike, in the gold of Maple's bell: apart from the skills beside it, and there
+ * only while it can be used.
+ */
+.a-jointStrike {
+  --joint: var(--bell);
+  --joint-soft: #fbefd4;
+  --joint-ink: #8f5a0c;
+  /* 1 folded away, taking no room, to 0 open; animated as the chance comes and goes. */
+  --fold: 0;
+  --open: calc(1 - var(--fold));
+  border-color: color-mix(in srgb, var(--joint) 45%, var(--line-2));
+  background: color-mix(in srgb, var(--joint-soft) 35%, var(--paper-0));
+  /* In the row, it opens a place beside the kibo skill; the gap before it opens with it. */
+  flex-grow: var(--open);
+  min-width: calc(var(--action-min) * var(--open));
+  margin-left: calc(var(--action-gap) * -1 * var(--fold));
+  padding-inline: calc(var(--action-pad) * var(--open));
+  border-inline-width: calc(1px * var(--open));
+  opacity: var(--open);
+}
+
+.a-jointStrike:hover:not(.blocked) {
+  border-color: var(--joint);
+}
+
+.a-jointStrike .face {
+  background: var(--joint-soft);
+  color: var(--joint-ink);
+  transform: scale(calc(1 - 0.35 * var(--fold)));
+}
+
+.a-jointStrike .sub {
+  color: var(--joint-ink);
+}
+
+/* Ready: the face fills with gold and sends out a few rings as the chance comes. */
+.jointReady .face {
+  background: var(--joint);
+  color: #fffaf2;
+}
+
+.jointReady .face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--joint);
+  opacity: 0;
+  pointer-events: none;
+  animation: ping 2.2s var(--ease-out) 0.15s 3;
+}
+
+@keyframes ping {
+  0% { transform: scale(1); opacity: 0.85; }
+  65%, 100% { transform: scale(var(--ping, 1.5)); opacity: 0; }
+}
+
 .label {
   font-size: var(--fs-13);
 }
@@ -192,6 +270,10 @@
 
 .blocked .sub {
   color: var(--ink-2);
+}
+
+.a-jointStrike.blocked {
+  border-color: var(--line-2);
 }
 
 .sweep {
@@ -319,4 +401,33 @@
 
 .compact .label {
   font-size: var(--fs-12);
+}
+
+/* On phones the joint strike is a row of its own under the others: face, name and move in a line. */
+.compact .a-jointStrike {
+  grid-column: 1 / -1;
+  grid-template-rows: none;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  column-gap: 10px;
+  height: calc(52px * var(--open));
+  min-width: 0;
+  margin: calc(-6px * var(--fold)) 0 0;
+  padding: 0 14px;
+  border-block-width: calc(1px * var(--open));
+  overflow: hidden;
+}
+
+.compact .a-jointStrike .face::after {
+  --ping: 1.3;
+}
+
+.compact .a-jointStrike .label {
+  font-size: var(--fs-14);
+}
+
+.compact .a-jointStrike .sub {
+  height: auto;
+  font-size: var(--fs-13);
 }

@@ -56,7 +56,7 @@ const patch = (part) => session.set((s) => ({ ...s, ...part }));
 let autoEntry = null;
 
 // The rotation (its items) an added input produced. When automatic calculation runs that
-// rotation, the result cues a paused playhead to the last input.
+// rotation, the result cues a paused playhead to the end of the run, where every input is done.
 let addedItems = null;
 
 // ---------------------------------------------------------------- requests
@@ -205,7 +205,7 @@ let runController = null;
 /**
  * Run the simulation for the current team and rotation; each finished run joins the history.
  * While automatic calculation is on, its runs share one history entry (see `autoEntry`), and
- * the run of a rotation that just had an input added cues a paused playhead to its last input.
+ * the run of a rotation that just had an input added cues a paused playhead to the end of the run.
  */
 export async function compute({ record = true } = {}) {
   const state = session.get();
@@ -226,7 +226,8 @@ export async function compute({ record = true } = {}) {
     if (controller.signal.aborted) return;
     const replay = buildReplay(result, { positions: request.positions, catalog, indexMap: request.indexMap, builds: request.body.team });
     const snapshot = { team: state.team, sequence: Seq.toSaved(state.sequence), hash: request.hash, summary: Library.summarize(state.team, request, result, catalog), result };
-    const cue = added ? (replay.steps.at(-1)?.start ?? null) : null;
+    // After every input, kibo moves included: what the step just added did to the dummy.
+    const cue = added ? replay.duration : null;
     if (added) addedItems = null;
     session.set((s) => ({ ...s, run: { status: 'ready', replay, error: null, key: request.key, id: s.run.id + 1, snapshot, origin: null, cue } }));
     if (record) {
@@ -351,6 +352,23 @@ export const teamActions = {
       Team.updateMember(team, position, (m) => {
         const kibo = m.kibo && session.get().catalog.model?.kiboById[m.kibo.id];
         const next = kibo ? Team.setKiboFactor(m.kibo, kibo, slot, factorId) : m.kibo;
+        return next === m.kibo ? m : { ...m, kibo: next };
+      }),
+    ),
+  /** One dimension of the equipped kibo's potential (潜能: hp, attack, defense, breakPower, overlimit or critRate), F to SSS. */
+  setKiboPotential: (position, field, grade) =>
+    editTeam((team) =>
+      Team.updateMember(team, position, (m) => {
+        const catalog = session.get().catalog.model;
+        const next = m.kibo && catalog ? Team.setKiboPotential(m.kibo, field, grade, catalog) : m.kibo;
+        return next === m.kibo ? m : { ...m, kibo: next };
+      }),
+    ),
+  /** The equipped kibo back at SSS in every dimension of its potential. */
+  resetKiboPotential: (position) =>
+    editTeam((team) =>
+      Team.updateMember(team, position, (m) => {
+        const next = m.kibo ? Team.resetKiboPotential(m.kibo) : m.kibo;
         return next === m.kibo ? m : { ...m, kibo: next };
       }),
     ),

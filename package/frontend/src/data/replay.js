@@ -42,7 +42,24 @@ function effectGroup(effect) {
   return 'team';
 }
 
-/** `builds` is the request's team, by backend slot: it tells whose kibo a shared kibo trait is. */
+/**
+ * Damage per second over the run's dungeon time, whichever timeline is on screen: the
+ * in-game timer stands still through time stops, so they never thin it out.
+ */
+export const dpsOf = (total, dungeonDuration) => (dungeonDuration > 0 ? (total * 1000) / dungeonDuration : 0);
+
+/** The kibo a member carries, as the replay names it; null without one. */
+function kiboOf(id, catalog) {
+  if (!id) return null;
+  const kibo = catalog.kiboById[id];
+  return { id, name: kibo?.name ?? id, portrait: kibo?.portrait ?? null, element: kibo?.element ?? 'none', skill: kibo?.activeSkill ?? null };
+}
+
+/**
+ * `builds` is the request's team, by backend slot: it tells whose kibo a shared kibo trait
+ * is. A member's damage is what they and their kibo dealt together; results saved before
+ * kibo dealt damage of their own count all of it as the character's.
+ */
 export function buildReplay(result, { positions, catalog, indexMap, builds = [] }) {
   const toPosition = (slot) => (slot ? (positions[slot - 1] ?? null) : null);
   const timing = readTiming(result);
@@ -51,6 +68,7 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
 
   const members = result.team.map((m, i) => {
     const character = catalog.character[m.id];
+    const kiboDamage = m.kiboDamage ?? 0;
     return {
       slot: i + 1,
       position: positions[i],
@@ -59,10 +77,14 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
       element: character?.element ?? 'none',
       portrait: character?.portrait ?? null,
       family: character?.normalAttack ?? '',
+      kibo: kiboOf(m.kiboId ?? builds[i]?.kibo?.id, catalog),
       damage: m.damage,
+      characterDamage: m.characterDamage ?? m.damage - kiboDamage,
+      kiboDamage,
       share: total > 0 ? m.damage / total : 0,
     };
   });
+  const kiboTotal = result.kiboDamage ?? members.reduce((sum, m) => sum + m.kiboDamage, 0);
 
   const steps = result.steps.map((s, i) => ({
     index: indexMap?.[i] ?? i,
@@ -72,6 +94,8 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
     active: toPosition(s.active),
   }));
 
+  // A kibo's signature move (input 'kibo') runs on a lane of its own beside its partner's
+  // actions, which go on meanwhile; all its hits land when it ends.
   const casts = result.casts.map((c, i) => ({
     id: i,
     step: indexMap?.[c.step] ?? c.step,
@@ -79,14 +103,18 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
     input: c.input,
     action: c.action,
     name: c.name,
+    kibo: c.input === 'kibo',
     start: c.startMs,
     end: c.endMs,
     stopped: stoppedWithin(stops, c.startMs, c.endMs),
   }));
-  // Each time stop, with the casts it happened in (an ultimate or an entry skill).
+  // Each time stop, with the casts it happened in (an ultimate or an entry skill). A kibo's
+  // move runs alongside and counts only where its own stop falls (柯瑞夏's 丰收领域).
+  const kiboStops = (c) => (catalog.kiboById[members.find((m) => m.position === c.position)?.kibo?.id]?.timeStops ?? []).map((w) => [c.start + w.start, c.start + w.end]);
   stops.forEach((stop, index) => {
     stop.index = index;
-    stop.casts = casts.filter((c) => c.start < stop.end && c.end > stop.start).map((c) => c.id);
+    const within = (start, end) => start < stop.end && end > stop.start;
+    stop.casts = casts.filter((c) => within(c.start, c.end) && (!c.kibo || kiboStops(c).some(([start, end]) => within(start, end)))).map((c) => c.id);
   });
 
   // Effects and their tracks. Refreshes of the same buff from the same source
@@ -153,33 +181,51 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
     (a, b) => groupOrder(a.group) - groupOrder(b.group) || a.segments[0].start - b.segments[0].start || a.key.localeCompare(b.key),
   );
 
-  // Hits, cumulative damage and per-skill breakdown.
+  // Hits, cumulative damage and per-skill breakdown. Each point of the series holds every
+  // member's running total (`values`) and the part of it their kibo dealt (`kibo`).
   const hits = [];
   const series = [];
   const running = Object.fromEntries(members.map((m) => [m.position, 0]));
+  const runningKibo = Object.fromEntries(members.map((m) => [m.position, 0]));
   const breakdown = Object.fromEntries(members.map((m) => [m.position, new Map()]));
   for (const e of result.events) {
     if (e.kind !== 'hit') continue;
     const position = toPosition(e.slot);
     const damage = e.damage ?? 0;
-    const hit = { time: e.timeMs, position, name: e.name, damage, element: e.element ?? null, overlimit: Boolean(e.overlimit), trueDamage: Boolean(e.true), kibo: Boolean(e.kibo) };
+    const hit = {
+      time: e.timeMs,
+      position,
+      name: e.name,
+      damage,
+      element: e.element ?? null,
+      overlimit: Boolean(e.overlimit),
+      trueDamage: Boolean(e.true),
+      kibo: Boolean(e.kibo),
+      action: e.action ?? null,
+      periodic: Boolean(e.periodic),
+    };
     hits.push(hit);
     running[position] += damage;
+    if (hit.kibo) runningKibo[position] += damage;
     const last = series.at(-1);
-    const point = { time: e.timeMs, values: { ...running } };
+    const point = { time: e.timeMs, values: { ...running }, kibo: { ...runningKibo } };
     if (last?.time === e.timeMs) series[series.length - 1] = point;
     else series.push(point);
+    // A kibo's hits are listed apart from its partner's, even under the same name.
     const skills = breakdown[position];
-    const entry = skills.get(e.name) ?? { name: e.name, damage: 0, count: 0, element: hit.element, overlimit: false, trueDamage: false };
+    const key = `${hit.kibo ? 'kibo' : 'own'}|${e.name}`;
+    const entry = skills.get(key) ?? { key, name: e.name, kibo: hit.kibo, damage: 0, count: 0, element: hit.element, overlimit: false, trueDamage: false };
     entry.damage += damage;
     entry.count += 1;
     entry.overlimit ||= hit.overlimit;
     entry.trueDamage ||= hit.trueDamage;
-    skills.set(e.name, entry);
+    skills.set(key, entry);
   }
   const breakdownRows = members.map((m) => ({
     position: m.position,
     total: m.damage,
+    character: m.characterDamage,
+    kibo: m.kiboDamage,
     skills: [...breakdown[m.position].values()].sort((a, b) => b.damage - a.damage),
   }));
 
@@ -206,14 +252,19 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
     stops,
     axes: timeAxes(timing),
     total,
-    dps: result.dps,
+    characterTotal: result.characterDamage ?? total - kiboTotal,
+    kiboTotal,
+    dps: dpsOf(total, timing.dungeonDuration),
     members,
     memberAt: Object.fromEntries(members.map((m) => [m.position, m])),
     steps,
     casts,
+    // The members' own actions, in order: a kibo's moves run beside them.
+    heroCasts: casts.filter((c) => !c.kibo),
     effects,
     effectTracks,
     hits,
+    kiboImpacts: kiboImpactsOf(hits),
     series,
     breakdown: breakdownRows,
     frames,
@@ -228,6 +279,42 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
     toPosition,
   };
 }
+
+/**
+ * Where kibo damage lands: a kibo's hits grouped by member and moment, with what they dealt
+ * together and by name (`parts`). A signature move lands all its hits when it ends, a joint
+ * strike (`jointStrike`) when the strike connects; `periodic` impacts are only the ticks
+ * of an effect it left, such as burning or poison.
+ */
+function kiboImpactsOf(hits) {
+  const impacts = [];
+  const at = new Map();
+  for (const hit of hits) {
+    if (!hit.kibo || !(hit.damage > 0)) continue;
+    const id = `${hit.position}|${hit.time}`;
+    let impact = at.get(id);
+    if (!impact) {
+      impact = { id: impacts.length, position: hit.position, time: hit.time, damage: 0, count: 0, jointStrike: false, periodic: true, parts: [] };
+      at.set(id, impact);
+      impacts.push(impact);
+    }
+    impact.damage += hit.damage;
+    impact.count += 1;
+    impact.jointStrike ||= hit.action === 'jointStrike';
+    impact.periodic &&= hit.periodic;
+    const part = impact.parts.find((p) => p.name === hit.name && p.overlimit === hit.overlimit);
+    if (part) {
+      part.count += 1;
+      part.damage += hit.damage;
+    } else {
+      impact.parts.push({ name: hit.name, count: 1, damage: hit.damage, element: hit.element, overlimit: hit.overlimit });
+    }
+  }
+  return impacts;
+}
+
+/** The kibo signature moves under way at global time t, earliest first. */
+export const kiboCastsAt = (replay, t) => replay.casts.filter((c) => c.kibo && c.start <= t && t < c.end);
 
 /**
  * The times the dummy's finite toughness ran out: broken from `start` (toughnessBreak),
@@ -323,7 +410,8 @@ function buildLog(events, toPosition, effects) {
         rows.push({ kind: 'buff', subtype: e.kind, time: e.timeMs, position, name: e.name, effectId: e.effectId, group: effect?.group, shield: e.shield ?? 0 });
       } else if (e.kind === 'mark') {
         rows.push({ kind: 'mark', time: e.timeMs, position, element: e.element, to: e.count ?? 0, from: (e.count ?? 0) - (e.delta ?? 0), delta: e.delta ?? 0 });
-      } else if (e.kind === 'action' || e.kind === 'kibo' || e.kind === 'switch') {
+      } else if (e.kind === 'action' || e.kind === 'kibo' || e.kind === 'jointStrike' || e.kind === 'switch') {
+        // A joint strike is logged when the lead and the kibo set off, its hit when it lands.
         rows.push({ kind: 'action', subtype: e.kind, time: e.timeMs, position, name: e.name });
       } else {
         rows.push({ kind: 'state', subtype: e.kind, time: e.timeMs, position, name: e.name });
@@ -367,7 +455,10 @@ export function stateAt(replay, t, frameIndex = frameIndexAt(replay, t)) {
       position: replay.members[i].position,
       energy: m.energy,
       damage: m.damage,
+      kiboDamage: m.kiboDamage ?? 0,
       panel: m.panel,
+      // The kibo's own sheet at this moment: its panel for a hit of its element and its break power.
+      kibo: m.kibo?.panel ? { panel: m.kibo.panel, breakPower: m.kibo.breakPower ?? 0, hpFraction: m.kibo.hpFraction ?? 1 } : null,
       cooldowns: Object.entries(m.cooldowns ?? {}).map(([key, cd]) => ({ key, until: cd.untilMs, total: Math.max(1, cd.untilMs - cd.fromMs) })),
       effects: m.effects.map(effect).filter(Boolean),
     })),

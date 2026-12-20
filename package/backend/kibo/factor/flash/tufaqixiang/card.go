@@ -12,7 +12,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		ctx.Buff(combat.Buff{Key: key, Name: name, Target: "self", KiboOnly: true, Attack: attackPercent / 100.0})
+		ctx.Buff(combat.Buff{Key: key, Name: name, Target: "self", KiboOnly: true, Loadout: true, Attack: attackPercent / 100.0})
 	case "kibo":
 		// The guaranteed reset is for ordinary skills, not the signature that triggered it.
 		ctx.SetCooldown(combat.KiboSkill, 0)

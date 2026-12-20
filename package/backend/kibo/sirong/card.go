@@ -3,7 +3,6 @@ package sirong
 import (
 	"maple/combat"
 	"maple/kibo/factor"
-	"maple/kibo/public"
 )
 
 type card struct {
@@ -14,14 +13,15 @@ type card struct {
 func newCard(int) combat.Attachment { return &card{} }
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
-	public.Pattern(ctx, sig)
+	if sig.Kind == "markGain" && sig.Count > 0 {
+		ctx.RestoreKiboEnergy(float64(sig.Count)*markEnergy, 0)
+	}
 	if sig.Slot != ctx.Slot() {
 		return
 	}
 	const key = "sirong.beam"
+	// 温暖绒毛只匹配普通奇波技能，特技和合击均没有该伤害标签。
 	switch sig.Kind {
-	case "equip":
-		public.WarmFur(ctx, "sirong.fur")
 	case "kibo":
 		c.casting = true
 	case "hit":

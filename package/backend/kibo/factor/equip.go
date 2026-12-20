@@ -3,6 +3,14 @@ package factor
 
 import "maple/combat"
 
+// Only unconditional stats of the equipped kibo belong to its loadout.
+// Team auras and partner bonuses participate in the combat calculation.
+func grantPassive(ctx combat.Context, b combat.Buff) {
+	b.Loadout = b.KiboOnly && b.Target == "self" && b.DurationMS == 0 &&
+		b.Action == "" && !b.BossOnly && b.Requires == ""
+	ctx.Buff(b)
+}
+
 // OnEquip applies permanent kibo bonuses. A team aura with the same key is
 // shared across sources, but signature-only and general bonuses have distinct keys.
 type OnEquip []combat.Buff
@@ -19,6 +27,6 @@ func (effects OnEquip) OnEvent(ctx combat.Context, sig combat.Signal) {
 			continue
 		}
 		b.KiboOnly = true
-		ctx.Buff(b)
+		grantPassive(ctx, b)
 	}
 }
