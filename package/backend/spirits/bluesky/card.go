@@ -37,7 +37,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		c.stacks = 0
 		ctx.RemoveBuff(key)
 		ctx.Buff(combat.Buff{
-			Key: "bluesky.attack", Name: "碧空之下·全队攻击", Target: "team",
+			Key: "bluesky.attack", Name: "碧空之下·全队攻击", Target: "team", PartnerOnly: true, Unique: true,
 			Attack: teamAttackPercent[c.grade] / 100, DurationMS: 24000,
 		})
 	}

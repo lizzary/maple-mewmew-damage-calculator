@@ -18,7 +18,7 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	case "hit":
 		if sig.Slot == ctx.Slot() && sig.Kibo && sig.Action == combat.Kibo && sig.KiboContact == 1 && sig.Damage > 0 {
 			vulnerability := combat.ScalePercent(baseFireVulnerabilityPercent, extraFireVulnerabilityPer100OverlimitPercent[c.tier], extraFireVulnerabilityCapPercent[c.tier], ctx.KiboBaseStats().Overlimit/100)
-			ctx.Buff(combat.Buff{Key: "laji.fire", Name: "燃尽了", Target: "enemy", Element: "fire",
+			ctx.Buff(combat.Buff{Key: "laji.fire", Name: "燃尽了", Target: "enemy", Unique: true, Element: "fire",
 				Vulnerability: vulnerability, DurationMS: durationMS})
 		}
 	}

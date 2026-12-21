@@ -10,7 +10,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	c.readyAt = ctx.Now() + triggerIntervalMS
 	ctx.Buff(combat.Buff{
-		Key: "wildflight.overlimit", Name: "失控飞行", Target: "team", DurationMS: 24000,
+		Key: "wildflight.overlimit", Name: "失控飞行", Target: "team", PartnerOnly: true, Unique: true, DurationMS: 24000,
 		Overlimit: overlimitPercent[c.grade] / 100,
 	})
 }

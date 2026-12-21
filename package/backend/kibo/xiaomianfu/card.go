@@ -33,7 +33,8 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	attack := combat.ScalePercent(baseAttackPercent, extraAttackPer100AttackPercent[c.tier], extraAttackCapPercent[c.tier], ctx.KiboBaseStats().Attack/100)
-	ctx.Buff(combat.Buff{Key: "xiaomianfu.attack", Name: "汹涌音波", Target: "team", OwnerElement: "dark",
+	// 500181014 仅有角色轨 3（暗属性 512），没有奇波轨 4。
+	ctx.Buff(combat.Buff{Key: "xiaomianfu.attack", Name: "汹涌音波", Target: "team", Unique: true, PartnerOnly: true, OwnerElement: "dark",
 		Attack: attack, DurationMS: durationMS})
 	ctx.AddMarks("dark", darkMarks)
 }

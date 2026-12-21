@@ -118,7 +118,9 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
   });
 
   // Effects and their tracks. Refreshes of the same buff from the same source
-  // share one track so a reader sees one continuous row.
+  // share one track so a reader sees one continuous row. Copies that run at the same
+  // time (an effect the backend lets coexist, each copy on its own timer) each take the
+  // first row of that effect free when they start: `copy` 1, 2… below the first.
   const effects = new Map();
   for (const e of result.effects) {
     const effect = {
@@ -140,6 +142,8 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
       ownerElement: e.ownerElement ?? null,
       actionFilter: e.actionFilter ?? null,
       kiboOnly: Boolean(e.kiboOnly),
+      // Characters only: the partner of a self effect, every character of a team one.
+      partnerOnly: Boolean(e.partnerOnly),
       shield: e.shield ?? 0,
       modifiers: describeModifiers(e.modifiers),
       source: classifySource(e.key, catalog, builds[e.slot - 1]?.kibo?.id ?? null),
@@ -150,11 +154,19 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
 
   const tracks = new Map();
   for (const effect of [...effects.values()].sort((a, b) => a.start - b.start || a.id - b.id)) {
-    const identity = `${effect.group}|${effect.position}|${effect.key}|${effect.linger ? 'linger' : ''}`;
-    let track = tracks.get(identity);
+    const base = `${effect.group}|${effect.position}|${effect.key}|${effect.linger ? 'linger' : ''}`;
+    let copy = 0;
+    let track = tracks.get(base);
+    while (track && track.segments.at(-1).end > effect.start) {
+      copy += 1;
+      track = tracks.get(`${base}|${copy}`);
+    }
     if (!track) {
+      const identity = copy ? `${base}|${copy}` : base;
       track = {
         id: identity,
+        base,
+        copy,
         group: effect.group,
         key: effect.key,
         name: effect.name,
@@ -177,8 +189,15 @@ export function buildReplay(result, { positions, catalog, indexMap, builds = [] 
     });
   }
   const groupOrder = (group) => (group === 'enemy' ? 0 : group === 'team' ? 1 : 2 + Number(group.split(':')[1]));
+  // A copy's row sits right under its effect's first row; every row of an effect knows
+  // how many rows (`copies`) the effect took.
+  const firstStart = (track) => tracks.get(track.base).segments[0].start;
+  const copies = new Map();
+  for (const track of tracks.values()) copies.set(track.base, Math.max(copies.get(track.base) ?? 0, track.copy + 1));
+  for (const track of tracks.values()) track.copies = copies.get(track.base);
   const effectTracks = [...tracks.values()].sort(
-    (a, b) => groupOrder(a.group) - groupOrder(b.group) || a.segments[0].start - b.segments[0].start || a.key.localeCompare(b.key),
+    (a, b) =>
+      groupOrder(a.group) - groupOrder(b.group) || firstStart(a) - firstStart(b) || a.key.localeCompare(b.key) || a.base.localeCompare(b.base) || a.copy - b.copy,
   );
 
   // Hits, cumulative damage and per-skill breakdown. Each point of the series holds every

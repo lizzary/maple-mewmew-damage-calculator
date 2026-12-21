@@ -17,6 +17,8 @@ const (
 	breakEfficiencyPercent          = 7.5
 	jumpsBeforeFinal                = 2
 	smokeDurationMS                 = 5_000
+	smokeRepeatMS                   = 800
+	smokeEffectMS                   = 1_000
 	poisonChancePercent             = 15
 	poisonCooldownMS                = 500
 	poisonDamagePerTickPercent      = 0.4

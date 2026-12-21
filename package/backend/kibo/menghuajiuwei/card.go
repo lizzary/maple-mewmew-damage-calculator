@@ -8,16 +8,15 @@ import (
 	"maple/kibo/factor"
 )
 
-type card struct {
-	bonds, expires int
-	random         *rand.Rand
-}
+const bondsKey = "menghuajiuwei.bonds"
+
+type card struct{ random *rand.Rand }
 
 func newCard(int) combat.Attachment { return &card{} }
 
 func (c *card) Signature(ctx combat.Context, base []combat.KiboHit) (int, []combat.KiboHit) {
 	// 起手前已持有缘聚才追加强化火焰，与普通火焰连续计段。
-	if c.bonds == maxBonds && ctx.Now() < c.expires {
+	if ctx.BuffStacks(bondsKey) == maxBonds {
 		return combat.FramesMS(enhancedFrames), append(slices.Clone(base), enhancedFlame)
 	}
 	return 0, base
@@ -50,14 +49,12 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	default:
 		return
 	}
-	if ctx.Now() >= c.expires {
-		c.bonds = 0
+	// 520174004 在每个接收者身上共享九层。520174003 的满层加成只生效一份。
+	bonus := combat.ScalePercent(baseFirePercent, firePer100, extraFireCapPercent, ctx.KiboBaseStats().Overlimit/100)
+	ctx.Buff(combat.Buff{Key: bondsKey, Name: "缘聚", Target: "team", Element: "fire", Unique: true,
+		Stacks: gain, MaxStacks: maxBonds, Damage: bonus, DurationMS: bondDurationMS})
+	if ctx.BuffStacks(bondsKey) == maxBonds {
+		ctx.Buff(combat.Buff{Key: "menghuajiuwei.full", Name: "缘结成", Target: "team", Element: "fire", Unique: true,
+			Damage: fullBondsBonusPercent / 100.0, DurationMS: bondDurationMS})
 	}
-	c.bonds = min(c.bonds+gain, maxBonds)
-	c.expires = ctx.Now() + bondDurationMS
-	bonus := float64(c.bonds) * combat.ScalePercent(baseFirePercent, firePer100, extraFireCapPercent, ctx.KiboBaseStats().Overlimit/100)
-	if c.bonds == maxBonds {
-		bonus += fullBondsBonusPercent / 100.0
-	}
-	ctx.Buff(combat.Buff{Key: "menghuajiuwei.bonds", Name: "缘聚", Target: "team", Element: "fire", Damage: bonus, DurationMS: bondDurationMS})
 }

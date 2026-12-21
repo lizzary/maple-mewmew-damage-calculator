@@ -17,7 +17,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	case "cast":
 		if sig.Slot == ctx.Slot() && sig.Action == combat.Heavy && ctx.Now() < c.markUntil {
 			ctx.Buff(combat.Buff{
-				Key: "newlife.attack", Name: "新生·全队攻击", Target: "team",
+				Key: "newlife.attack", Name: "新生·全队攻击", Target: "team", PartnerOnly: true, Unique: true,
 				DurationMS: durationMS, Attack: attackPercent[c.grade] / 100,
 			})
 		}

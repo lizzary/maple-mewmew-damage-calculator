@@ -408,13 +408,17 @@ function RowLabel({ row, replay, onToggle }) {
           <span className={styles.groupCount}>{row.count}</span>
         </button>
       );
-    case 'track':
+    case 'track': {
+      // Copies of an effect running side by side are numbered from its first row.
+      const copy = row.track.copies > 1 ? row.track.copy + 1 : null;
       return (
-        <div className={`${styles.label} ${styles.trackLabel}`} style={style} title={row.track.name}>
+        <div className={`${styles.label} ${styles.trackLabel}`} style={style} title={copy ? `${row.track.name} · ${t('replay.effectCopy', { n: copy })}` : row.track.name}>
           <Icon name={sourceIcon(row.track.source)} size={12} />
           <span className={styles.labelText}>{row.track.name}</span>
+          {copy && <span className={styles.copyTag}>{copy}</span>}
         </div>
       );
+    }
     case 'mark':
       return (
         <div className={`${styles.label} ${styles.trackLabel}`} style={style}>

@@ -13,7 +13,7 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	switch sig.Kind {
 	case "equip":
 		defense := ctx.KiboBaseStats().Defense
-		ctx.Buff(combat.Buff{Key: "panjiashou.armor", Name: "磐岩护甲", Target: "team", OwnerElement: "earth",
+		ctx.Buff(combat.Buff{Key: "panjiashou.armor", Name: "磐岩护甲", Target: "team", Unique: true, OwnerElement: "earth",
 			AttackFlat: defense * attackPerBaseDefensePercent / 100})
 	case "kibo":
 		ctx.Buff(combat.Buff{Key: "panjiashou.charge", Name: "护甲冲锋", Target: "self", KiboOnly: true,

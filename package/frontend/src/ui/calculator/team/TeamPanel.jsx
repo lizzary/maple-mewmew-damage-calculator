@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { Reorder } from 'motion/react';
 import { t } from '../../../i18n/index.js';
 import { filledPositions } from '../../../data/team.js';
@@ -12,8 +12,11 @@ import { Icon } from '../../icons/Icon.jsx';
 import { useTeamFilePicker } from '../../transfer/TeamTransfer.jsx';
 import { SlotCard } from './SlotCard.jsx';
 import { TargetCard } from './TargetCard.jsx';
-import { LoadoutEditor } from './LoadoutEditor.jsx';
 import styles from './TeamPanel.module.css';
+
+// The loadout editor and its tabs come in a chunk of their own, fetched as soon as the
+// panel shows (it is mounted closed), well before anyone opens it.
+const LoadoutEditor = lazy(() => import('./LoadoutEditor.jsx').then((module) => ({ default: module.LoadoutEditor })));
 
 /** A stable identity per position: the member's ID, or a placeholder for an empty one. */
 function slotKeys(slots) {
@@ -140,7 +143,9 @@ export function TeamPanel({ layout = 'rail' }) {
         })}
       </Reorder.Group>
       <TargetCard target={team.target} catalog={catalog} wide={layout === 'strip'} />
-      <LoadoutEditor state={editor} onTab={(tab) => setEditor((e) => e && { ...e, tab })} onClose={() => setEditor(null)} />
+      <Suspense fallback={null}>
+        <LoadoutEditor state={editor} onTab={(tab) => setEditor((e) => e && { ...e, tab })} onClose={() => setEditor(null)} />
+      </Suspense>
       {confirmDialog}
       {filePicker}
     </section>

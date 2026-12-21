@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Tooltip } from '../../kit/Tooltip.jsx';
 import styles from './Tuning.module.css';
 
 /** Long enough for the last node of a full step to finish lighting up. */
@@ -23,10 +24,11 @@ function useStepFrom(value) {
  * A character's tuning nodes (定弦), each with what it does. Given `onChange` they are
  * the control: picking a node tunes up to it, picking the highest tuned node steps back
  * one, and pointing at a node shows the nodes a click would add or take away. A step
- * lights its nodes one after another, in the order it adds them. Without `onChange`
- * they are a plain list, as in the codex.
+ * lights its nodes one after another, in the order it adds them. `details` false folds
+ * what each node does away to its name; a mouse resting on a node still reads it. Without
+ * `onChange` they are a plain list, as in the codex.
  */
-export function TuningNodes({ nodes, value, onChange }) {
+export function TuningNodes({ nodes, value, onChange, details = true }) {
   const from = useStepFrom(value);
   const [hover, setHover] = useState(null);
   if (!onChange) {
@@ -47,7 +49,7 @@ export function TuningNodes({ nodes, value, onChange }) {
   const low = Math.min(from, value);
   const high = Math.max(from, value);
   return (
-    <ol className={styles.nodes} onPointerLeave={() => setHover(null)}>
+    <ol className={`${styles.nodes} ${details ? '' : styles.folded}`} onPointerLeave={() => setHover(null)}>
       {nodes.map((node) => {
         const on = node.level <= value;
         const moved = from !== value && node.level > low && node.level <= high;
@@ -57,20 +59,22 @@ export function TuningNodes({ nodes, value, onChange }) {
         const drops = target != null && on && node.level > target;
         return (
           <li key={node.level}>
-            <button
-              type="button"
-              className={`${styles.node} ${on ? styles.on : ''} ${moved && on ? styles.lit : ''} ${adds ? styles.adds : ''} ${drops ? styles.drops : ''}`}
-              style={{ '--order': order }}
-              aria-pressed={on}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(node.level)}
-              onClick={() => {
-                // The preview waits until the pointer comes back: the node it shows has just changed.
-                setHover(null);
-                onChange(node.level === value ? node.level - 1 : node.level);
-              }}
-            >
-              <NodeText node={node} />
-            </button>
+            <Tooltip tone="paper" touch="none" side="top" disabled={details || !node.description} delay={420} content={<NodePeek node={node} />}>
+              <button
+                type="button"
+                className={`${styles.node} ${on ? styles.on : ''} ${moved && on ? styles.lit : ''} ${adds ? styles.adds : ''} ${drops ? styles.drops : ''}`}
+                style={{ '--order': order }}
+                aria-pressed={on}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(node.level)}
+                onClick={() => {
+                  // The preview waits until the pointer comes back: the node it shows has just changed.
+                  setHover(null);
+                  onChange(node.level === value ? node.level - 1 : node.level);
+                }}
+              >
+                <NodeText node={node} />
+              </button>
+            </Tooltip>
           </li>
         );
       })}
@@ -83,7 +87,20 @@ function NodeText({ node }) {
     <>
       <span className={styles.badge}>{node.level}</span>
       <span className={styles.name}>{node.name}</span>
-      <span className={styles.text}>{node.description}</span>
+      {/* Folds to nothing while the descriptions are hidden. */}
+      <span className={styles.fold}>
+        <span className={styles.text}>{node.description}</span>
+      </span>
     </>
+  );
+}
+
+/** A folded node's description, read with the mouse resting on it. */
+function NodePeek({ node }) {
+  return (
+    <span className={styles.peek}>
+      <strong>{node.name}</strong>
+      {node.description}
+    </span>
   );
 }

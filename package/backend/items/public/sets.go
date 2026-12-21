@@ -23,8 +23,6 @@ func SetBonuses(items map[string]combat.Gear, build []combat.GearBuild) []combat
 type setBonus struct {
 	name      string
 	threshold int
-	stacks    int
-	expiresAt int
 	readyAt   int
 	crits     combat.CritStacks
 }
@@ -65,11 +63,8 @@ func (b *setBonus) OnEvent(ctx combat.Context, sig combat.Signal) {
 		if sig.Kind != "markConsume" || sig.Count == 0 {
 			return
 		}
-		if !ctx.HasBuff(buff.Key) {
-			b.stacks = 0
-		}
-		b.stacks = min(3, b.stacks+1)
-		buff.OverlimitDamage = .08 * float64(b.stacks)
+		buff.Stacks = min(3, ctx.BuffStacks(buff.Key)+1)
+		buff.OverlimitDamage = .08 * float64(buff.Stacks)
 	case "星月齐音":
 		switch {
 		case sig.Kind == "enterField":
@@ -116,12 +111,9 @@ func (b *setBonus) OnEvent(ctx combat.Context, sig combat.Signal) {
 		if sig.Kind != "cast" || (sig.Action != combat.Light && sig.Action != combat.Heavy) {
 			return
 		}
-		if ctx.Now() >= b.expiresAt {
-			b.stacks = 0
-		}
-		b.stacks = min(6, b.stacks+1)
-		buff.Target, buff.DurationMS, buff.Damage = "team", 30000, .025*float64(b.stacks)
-		b.expiresAt = ctx.Now() + buff.DurationMS
+		// 199999112 的 combineType=4，同一接收者共用六层和到期时间。
+		buff.Stacks = min(6, ctx.BuffStacks(buff.Key)+1)
+		buff.Target, buff.DurationMS, buff.Damage = "team", 30000, .025*float64(buff.Stacks)
 	case "隙间锐影":
 		if sig.Kind != "hit" || (sig.Action != combat.E && sig.Action != combat.Heavy) || sig.Damage <= 0 || sig.Overlimit {
 			return
@@ -138,10 +130,13 @@ func (b *setBonus) OnEvent(ctx combat.Context, sig combat.Signal) {
 			return
 		}
 		b.readyAt = ctx.Now() + 12000
-		// 199999140 的触发目标 15（全体角色）不包括奇波。
-		buff.Target, buff.DurationMS, buff.EnergyRecharge, buff.PartnerOnly = "team", 30000, .20, true
+		buff.Target, buff.DurationMS, buff.EnergyRecharge = "team", 30000, .20
 	default:
 		return
 	}
+	// 199999109/108/112/183 的目标 15 为全体角色。目标 1 分别指向
+	// 受疗角色（189）和受击敌人（115）。同一目标的同名效果跨穿戴者刷新。
+	buff.PartnerOnly = buff.Target == "team"
+	buff.Unique = buff.Target == "team" || buff.Target == "enemy"
 	ctx.Buff(buff)
 }

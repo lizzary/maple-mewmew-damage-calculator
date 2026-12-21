@@ -32,10 +32,10 @@ var conditions = [...]struct {
 	status    combat.TargetCondition
 	duration  int
 }{
-	{"poison", "中毒", combat.DOTTarget, 30_000},
-	{"wound", "裂伤", combat.WoundTarget, 30_000},
-	{"freeze", "冰冻", combat.FrozenTarget, 4_000},
-	{"paralysis", "麻痹", combat.ParalyzedTarget, 9_500},
+	{"xingyunyio.poison", "中毒", combat.DOTTarget, 30_000},
+	{"xingyunyio.wound", "裂伤", combat.WoundTarget, 30_000},
+	{"xingyunyio.freeze", "冰冻", combat.FrozenTarget, 2_000}, // 14005
+	{"kibo.paralysis", "麻痹", combat.ParalyzedTarget, 9_500},
 }
 
 var initialCandidates = []string{

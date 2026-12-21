@@ -15,7 +15,7 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	case dischargeStart:
 		ctx.KiboBurstOnce("thunder", ctx.ConsumeMarks("thunder", thunderMarksConsumed))
 	case vulnerabilityContact:
-		ctx.Buff(combat.Buff{Key: "rongyishu.vulnerability", Name: "过载放电", Target: "enemy",
+		ctx.Buff(combat.Buff{Key: "rongyishu.vulnerability", Name: "过载放电", Target: "enemy", Unique: true,
 			Element: "thunder", Vulnerability: thunderVulnerabilityPercent / 100.0, DurationMS: vulnerabilityDurationMS})
 	}
 }

@@ -17,7 +17,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	// 自清洁只驱散奇波及搭档身上的持续伤害，不能清除木桩的中毒或裂伤。
 	ctx.AddMarks("water", waterMarks)
-	ctx.Buff(combat.Buff{Key: "xilingou.recovery", Name: "潮汐涟漪", Target: "team", OwnerElement: "water",
+	ctx.Buff(combat.Buff{Key: "xilingou.recovery", Name: "潮汐涟漪", Target: "team", Unique: true, OwnerElement: "water",
 		HealingReceived: healingReceivedPercent / 100.0, DurationMS: durationMS})
 	ctx.Heal(combat.Heal{Name: "潮汐涟漪", Action: combat.Kibo, IncludeKibo: true, Amount: ctx.KiboStats().HP * initialHealMaxHPPercent[c.tier] / 100})
 	c.cast++

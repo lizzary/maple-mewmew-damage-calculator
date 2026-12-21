@@ -12,7 +12,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		ctx.Buff(combat.Buff{Key: "kibo.warmth", Name: "暖绒绒", Target: "team", HealingReceived: warmthPercent / 100.0})
+		ctx.Buff(combat.Buff{Key: "kibo.warmth", Name: "暖绒绒", Target: "team", Unique: true, HealingReceived: warmthPercent / 100.0})
 	case "kibo":
 		c.cast++
 		cast := c.cast

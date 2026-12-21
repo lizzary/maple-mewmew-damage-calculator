@@ -7,8 +7,6 @@ import (
 
 type card struct {
 	grade        int
-	stacks       int
-	expires      int
 	enabledUntil int
 }
 
@@ -23,13 +21,8 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		sig.Action != combat.Heavy || ctx.Now() >= c.enabledUntil {
 		return
 	}
-	if ctx.Now() >= c.expires {
-		c.stacks = 0
-	}
-	c.stacks = min(c.stacks+1, 5)
-	c.expires = ctx.Now() + 12000
 	ctx.Buff(combat.Buff{
-		Key: "flighttrial.damage", Name: "飞行试验", Target: "team", DurationMS: 12000,
-		Element: "thunder", Damage: float64(c.stacks) * thunderDamagePercentPerStack[c.grade] / 100,
+		Key: "flighttrial.damage", Name: "飞行试验", Target: "team", PartnerOnly: true, Unique: true, DurationMS: 12000,
+		Element: "thunder", Damage: thunderDamagePercentPerStack[c.grade] / 100, MaxStacks: 5,
 	})
 }

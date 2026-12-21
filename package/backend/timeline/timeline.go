@@ -315,7 +315,7 @@ func (s *simulation) step(input Input) error {
 		if s.started {
 			// Active-target shields follow the new lead even when their entry skill is on cooldown.
 			for _, e := range s.buffs {
-				if e.grantsShield() && e.Target == "active" && e.applies(b) {
+				if e.grantsShield() && e.Target == "active" && e.affects(b, false) {
 					s.broadcast(combat.Signal{Kind: "shield", Slot: e.source.slot, TargetSlot: b.slot})
 				}
 			}

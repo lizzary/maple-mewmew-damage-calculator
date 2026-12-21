@@ -16,7 +16,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	// 雾气首击后减抗。逆向转化需要奇波自身受到持续伤害，木桩无法触发。
 	vulnerability := combat.ScalePercent(baseDarkVulnerabilityPercent, extraDarkVulnerabilityPer100AttackPercent[c.tier], extraDarkVulnerabilityCapPercent[c.tier], ctx.KiboBaseStats().Attack/100)
-	ctx.Buff(combat.Buff{Key: "baoxiangguai.dark", Name: "幽幽雾气", Target: "enemy", Element: "dark",
+	ctx.Buff(combat.Buff{Key: "baoxiangguai.dark", Name: "幽幽雾气", Target: "enemy", Unique: true, Element: "dark",
 		Vulnerability: vulnerability, DurationMS: vulnerabilityDurationMS})
 
 	// 所有接触同刻叠毒，爆发不增加层数。每秒只结算一组伤害和一次削韧。

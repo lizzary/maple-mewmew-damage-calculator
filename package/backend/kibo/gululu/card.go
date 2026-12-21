@@ -21,8 +21,8 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			return
 		}
 		vulnerability := combat.ScalePercent(baseDarkVulnerabilityPercent, extraDarkVulnerabilityPer100AttackPercent[c.tier], extraDarkVulnerabilityCapPercent[c.tier], ctx.KiboBaseStats().Attack/100)
-		ctx.Buff(combat.Buff{Key: "gululu.dark", Name: "菇噜噜噜", Target: "enemy", Element: "dark",
+		ctx.Buff(combat.Buff{Key: "gululu.dark", Name: "菇噜噜噜", Target: "enemy", Unique: true, Element: "dark",
 			Vulnerability: vulnerability, DurationMS: durationMS})
-		ctx.Buff(combat.Buff{Key: "gululu.slow", Name: "菇噜噜噜·减速", Target: "enemy", MoveSpeed: -slowPercent / 100.0, DurationMS: slowDurationMS})
+		ctx.Buff(combat.Buff{Key: "gululu.slow", Name: "菇噜噜噜·减速", Target: "enemy", Unique: true, MoveSpeed: -slowPercent / 100.0, DurationMS: slowDurationMS})
 	}
 }

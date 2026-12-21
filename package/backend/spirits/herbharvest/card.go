@@ -11,7 +11,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	ctx.Heal(combat.Heal{Name: "药草大丰收", RecipientHPFraction: maxHPHealPercent[c.grade] / 100})
 	ctx.Buff(combat.Buff{
-		Key: "herbharvest.critDamage", Name: "药草大丰收", Target: "team", DurationMS: 15000,
+		Key: "herbharvest.critDamage", Name: "药草大丰收", Target: "team", PartnerOnly: true, Unique: true, DurationMS: 15000,
 		CritDamage: critDamagePercent[c.grade] / 100,
 	})
 }

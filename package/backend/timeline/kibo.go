@@ -55,21 +55,9 @@ func (a *actor) performKibo() error {
 func (a *actor) KiboBaseStats() combat.Stats {
 	b := a.kiboStats
 	for _, e := range a.buffs {
-		if !e.Loadout || !e.affects(a, true) || e.Action != "" || e.Element != "" {
-			continue
+		if a.kiboLoadout(e) {
+			addKiboLoadout(&b, e.Buff)
 		}
-		b.AttackBonus += e.Attack
-		b.AttackFlat += e.AttackFlat
-		b.HPBonus += e.HPBonus
-		b.DefenseBonus += e.Defense
-		b.DefenseFlat += e.DefenseFlat
-		b.CritRate += e.CritRate
-		b.CritDamage += e.CritDamage
-		b.OverlimitCritRate += e.OverlimitCritRate
-		b.Overlimit += e.OverlimitFlat
-		b.EnergyRecharge += e.EnergyRecharge
-		b.AttackEnergyRecharge += e.AttackEnergyRecharge
-		b.AutoEnergyRecharge += e.AutoEnergyRecharge
 	}
 	return combat.Stats{
 		Attack: b.Attack*(1+b.AttackBonus) + b.AttackFlat, HP: b.HP*(1+b.HPBonus) + b.HPFlat,
@@ -78,6 +66,28 @@ func (a *actor) KiboBaseStats() combat.Stats {
 		EnergyPerSecond: b.EnergyPerSecond, EnergyRecharge: b.EnergyRecharge,
 		AttackEnergyRecharge: b.AttackEnergyRecharge, AutoEnergyRecharge: b.AutoEnergyRecharge,
 	}
+}
+
+// kiboLoadout says whether an effect is part of the kibo's loadout: a static bonus
+// to its base panel, such as a factor's unconditional attack, before any battle.
+func (a *actor) kiboLoadout(e *effect) bool {
+	return e.Loadout && e.affects(a, true) && e.Action == "" && e.Element == ""
+}
+
+// addKiboLoadout adds a loadout effect to the base panel it modifies.
+func addKiboLoadout(b *combat.Stats, e combat.Buff) {
+	b.AttackBonus += e.Attack
+	b.AttackFlat += e.AttackFlat
+	b.HPBonus += e.HPBonus
+	b.DefenseBonus += e.Defense
+	b.DefenseFlat += e.DefenseFlat
+	b.CritRate += e.CritRate
+	b.CritDamage += e.CritDamage
+	b.OverlimitCritRate += e.OverlimitCritRate
+	b.Overlimit += e.OverlimitFlat
+	b.EnergyRecharge += e.EnergyRecharge
+	b.AttackEnergyRecharge += e.AttackEnergyRecharge
+	b.AutoEnergyRecharge += e.AutoEnergyRecharge
 }
 
 func (a *actor) kiboSheet() Panel {
@@ -91,6 +101,9 @@ func (a *actor) kiboSheet() Panel {
 		hp += e.HPBonus
 		def += e.Defense
 		flat += e.DefenseFlat
+		if e.Shield > 0 {
+			p.Shield += e.Shield
+		}
 	}
 	p.MaxHP = b.HP * (1 + hp)
 	p.Defense = max(0, b.Defense*(1+def)+flat)
@@ -144,6 +157,7 @@ type KiboPanel struct {
 
 func (a *actor) kiboPanel() KiboPanel {
 	p := KiboPanel{HPFraction: a.kiboHP, Energy: a.kiboEnergy, MaxEnergy: a.kiboMaxEnergy}
+	p.CooldownReduction = a.cooldownReduction(true)
 	for _, e := range a.buffs {
 		if !e.KiboOnly || !e.applies(a) || e.Element != "" {
 			continue
@@ -167,7 +181,6 @@ func (a *actor) kiboPanel() KiboPanel {
 		p.Attack += e.Attack
 		p.DefenseFlat += e.DefenseFlat
 		p.MoveSpeed += e.MoveSpeed
-		p.CooldownReduction += e.CooldownReduction
 		p.EnergyRecharge += e.EnergyRecharge
 		p.CritRate += e.CritRate
 		p.CritDamage += e.CritDamage

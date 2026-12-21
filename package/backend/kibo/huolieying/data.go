@@ -15,6 +15,8 @@ import (
 const (
 	eagleEyeCritPercent  = 5.5
 	eagleEyeBreakPercent = 13
+	attackPercent        = 5 // 540005
+	attackDurationMS     = 16_000
 	fireMarks            = 1
 )
 
@@ -68,6 +70,8 @@ var Definition = combat.NewKibo(combat.Gear{
 	Skills: map[string][]float64{
 		"maxFireDamagePercent":       {1628.9, 1954.7, 2442.9, 2932, 3257.8},
 		"fireMarks":                  {fireMarks},
+		"kiboAttackPercent":          {attackPercent},
+		"attackDurationMs":           {attackDurationMS},
 		"kiboCritRatePercent":        {eagleEyeCritPercent},
 		"kiboBreakEfficiencyPercent": {eagleEyeBreakPercent},
 	},

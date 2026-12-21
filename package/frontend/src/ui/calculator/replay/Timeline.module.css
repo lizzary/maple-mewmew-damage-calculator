@@ -93,6 +93,23 @@
   font-size: var(--fs-11);
 }
 
+/* Which copy of an effect a row is, when copies run side by side. */
+.copyTag {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  margin-left: auto;
+  padding: 0 3px;
+  border-radius: var(--r-1);
+  background: var(--paper-2);
+  color: var(--ink-3);
+  font-size: var(--fs-11);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
 /* A kibo's lane hangs from its partner's: its portrait on the same centre line as theirs,
    its name lined up with their name, and a stem of their colour from ring to ring. */
 .kiboLabel {

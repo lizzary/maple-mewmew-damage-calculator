@@ -32,7 +32,9 @@ export const session = createStore({
   run: idleRun(0),
   // itemColumns: 1 or 2 columns in the equipment pickers; null leaves it to the screen.
   // timeAxis: the timeline every time is read on, 'dungeon' or 'global' (see timeAxis.js).
-  prefs: { autoRun: false, noticeSeen: false, itemColumns: null, timeAxis: DEFAULT_AXIS },
+  // skillDetails / tuningDetails: whether the 角色 page opens every skill's and every tuning
+  // node's description; both start folded.
+  prefs: { autoRun: false, noticeSeen: false, itemColumns: null, timeAxis: DEFAULT_AXIS, skillDetails: false, tuningDetails: false },
   // Saved teams that would not load; the interface says the configuration has expired.
   loadFailures: 0,
 });
@@ -576,6 +578,16 @@ export const prefActions = {
   setTimeAxis: (timeAxis) => {
     if (!AXES.includes(timeAxis)) return;
     session.set((s) => ({ ...s, prefs: { ...s.prefs, timeAxis } }));
+    persist();
+  },
+  /** Open (true) or fold every skill description on the 角色 page from now on. */
+  setSkillDetails: (open) => {
+    session.set((s) => ({ ...s, prefs: { ...s.prefs, skillDetails: Boolean(open) } }));
+    persist();
+  },
+  /** Open (true) or fold every tuning node's description from now on. */
+  setTuningDetails: (open) => {
+    session.set((s) => ({ ...s, prefs: { ...s.prefs, tuningDetails: Boolean(open) } }));
     persist();
   },
 };

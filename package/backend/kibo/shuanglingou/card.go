@@ -19,7 +19,7 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		if sig.Action != combat.Kibo || sig.KiboContact != 1 || sig.Damage <= 0 {
 			return
 		}
-		ctx.Buff(combat.Buff{Key: "shuanglingou.ice", Name: "霜灵寒域", Target: "enemy", Element: "ice",
+		ctx.Buff(combat.Buff{Key: "shuanglingou.ice", Name: "霜灵寒域", Target: "enemy", Unique: true, Element: "ice",
 			Vulnerability: iceVulnerabilityPercent / 100.0, DurationMS: durationMS})
 	}
 }

@@ -19,7 +19,7 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			Defense: kiboDefensePercent / 100.0})
 	case "kibo":
 		defense := combat.ScalePercent(baseDefensePercent, extraDefensePer100DefensePercent[c.tier], extraDefenseCapPercent[c.tier], ctx.KiboBaseStats().Defense/100)
-		ctx.Buff(combat.Buff{Key: "rongyanqiu.defense", Name: "炽火陨星", Target: "team",
+		ctx.Buff(combat.Buff{Key: "rongyanqiu.defense", Name: "炽火陨星", Target: "team", Unique: true,
 			Defense: defense, DurationMS: durationMS})
 	}
 }

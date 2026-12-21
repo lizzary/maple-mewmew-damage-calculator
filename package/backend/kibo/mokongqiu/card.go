@@ -14,6 +14,6 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	ctx.Heal(combat.Heal{Name: "摩空速运", Action: combat.Kibo, IncludeKibo: true, Amount: ctx.KiboStats().HP * healKiboMaxHPPercent[c.tier] / 100})
 	overlimit := combat.ScalePercent(baseOverlimitPercent, overlimitPer100OverlimitPercent[c.tier], extraOverlimitCap[c.tier], ctx.KiboBaseStats().Overlimit/100)
-	ctx.Buff(combat.Buff{Key: "mokongqiu.overlimit", Name: "摩空速运", Target: "team", Overlimit: overlimit, DurationMS: overlimitDurationMS})
+	ctx.Buff(combat.Buff{Key: "mokongqiu.overlimit", Name: "摩空速运", Target: "team", Unique: true, Overlimit: overlimit, DurationMS: overlimitDurationMS})
 	combat.BuffPair(ctx, combat.Buff{Key: "mokongqiu.windPressure", Name: "风压", Element: "wind", Damage: windDamagePercent / 100.0, DurationMS: windDurationMS})
 }

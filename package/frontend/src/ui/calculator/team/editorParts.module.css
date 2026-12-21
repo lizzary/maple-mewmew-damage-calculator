@@ -129,3 +129,53 @@
   font-size: var(--fs-13);
 }
 
+/* A section's description switch: quiet until pressed. */
+.details {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--r-2);
+  color: var(--ink-3);
+  font-size: var(--fs-13);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+
+.details:hover {
+  color: var(--ink-1);
+  box-shadow: inset 0 0 0 1px var(--line-3);
+}
+
+.details:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.detailsOn,
+.detailsOn:hover {
+  background: var(--maple-100);
+  color: var(--maple-700);
+  box-shadow: inset 0 0 0 1px var(--maple-300);
+}
+
+/* A skill level is read, not set. */
+.level {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.levelPrefix {
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.levelValue {
+  font-size: var(--fs-18);
+  line-height: 1.2;
+  color: var(--ink-1);
+}

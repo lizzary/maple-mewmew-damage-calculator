@@ -22,7 +22,7 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		}
 	case "kibo":
 		defense := combat.ScalePercent(baseDefensePercent, defensePer1000HPPercent[c.tier], extraDefenseCap[c.tier], ctx.KiboBaseStats().HP/1000)
-		ctx.Buff(combat.Buff{Key: "zuanshanxi.defense", Name: "钻山猛击", Target: "team", Defense: defense, DurationMS: defenseDurationMS})
-		ctx.Buff(combat.Buff{Key: "zuanshanxi.taunt", Name: "钻山猛击·嘲讽", Target: "enemy", DurationMS: tauntDurationMS})
+		ctx.Buff(combat.Buff{Key: "zuanshanxi.defense", Name: "钻山猛击", Target: "team", Unique: true, Defense: defense, DurationMS: defenseDurationMS})
+		ctx.Buff(combat.Buff{Key: "zuanshanxi.taunt", Name: "钻山猛击·嘲讽", Target: "enemy", Unique: true, DurationMS: tauntDurationMS})
 	}
 }

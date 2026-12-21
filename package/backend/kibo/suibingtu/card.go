@@ -18,7 +18,7 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		ctx.Buff(combat.Buff{Key: "suibingtu.entry", Name: "机灵可爱", Target: "self", KiboOnly: true,
 			Attack: entryPercent / 100.0, BreakEfficiency: entryPercent / 100.0, DurationMS: durationMS})
 	case "kibo":
-		ctx.Buff(combat.Buff{Key: "suibingtu.break", Name: "架势破坏效率提高·大", Target: "team", OwnerElement: "ice",
+		ctx.Buff(combat.Buff{Key: "suibingtu.break", Name: "架势破坏效率提高·大", Target: "team", Unique: true, OwnerElement: "ice",
 			BreakEfficiency: breakEfficiencyPercent / 100.0, DurationMS: durationMS})
 		ctx.AddMarks("ice", 1)
 	}

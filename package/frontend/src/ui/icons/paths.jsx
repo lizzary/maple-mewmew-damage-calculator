@@ -196,6 +196,16 @@ export const ICONS = {
     </>
   ),
   list: <path d="M9 6.5h10.5M9 12h10.5M9 17.5h10.5M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />,
+  // Lines of text, the last one short: a description to open or fold.
+  notes: <path d="M5 6.5h14M5 11.5h14M5 16.5h8.5" />,
+  // Bars rising in steps: a number that grows with the level.
+  levels: (
+    <>
+      <rect {...solid} x="3.6" y="13.6" width="4.6" height="6.4" rx="1.2" />
+      <rect {...solid} x="9.7" y="9" width="4.6" height="11" rx="1.2" />
+      <rect {...solid} x="15.8" y="4" width="4.6" height="16" rx="1.2" />
+    </>
+  ),
   // A list laid out in one column, or in two.
   columnsOne: (
     <>
@@ -331,6 +341,14 @@ export const ICONS = {
       <path {...soft} d="M10.5 4c.7 4.4 2.1 5.8 6.5 6.5-4.4.7-5.8 2.1-6.5 6.5-.7-4.4-2.1-5.8-6.5-6.5 4.4-.7 5.8-2.1 6.5-6.5z" />
       <path d="M10.5 4c.7 4.4 2.1 5.8 6.5 6.5-4.4.7-5.8 2.1-6.5 6.5-.7-4.4-2.1-5.8-6.5-6.5 4.4-.7 5.8-2.1 6.5-6.5z" />
       <path d="M18 15.5c.3 1.6.9 2.2 2.5 2.5-1.6.3-2.2.9-2.5 2.5-.3-1.6-.9-2.2-2.5-2.5 1.6-.3 2.2-.9 2.5-2.5z" />
+    </>
+  ),
+  // A spark inside a ring that is always on: a passive skill.
+  passive: (
+    <>
+      <circle cx="12" cy="12" r="8.4" strokeDasharray="2.1 2.5" />
+      <path {...soft} d="M12 7.4l1.35 3.25L16.6 12l-3.25 1.35L12 16.6l-1.35-3.25L7.4 12l3.25-1.35z" />
+      <path d="M12 7.4l1.35 3.25L16.6 12l-3.25 1.35L12 16.6l-1.35-3.25L7.4 12l3.25-1.35z" />
     </>
   ),
   // ---------------------------------------------------------------- stats

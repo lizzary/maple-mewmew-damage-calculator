@@ -200,7 +200,7 @@ func (a *actor) panel() Panel {
 	efficiency, taken, elemental := a.toughnessBonuses(false, a.def.Element, "")
 	p.BreakEfficiency = efficiency
 	p.BreakTaken = taken + elemental + taken*elemental
-	p.CooldownReduction = a.stats.CooldownReduction
+	p.CooldownReduction = a.cooldownReduction(false)
 	for _, e := range a.buffs {
 		if !e.affects(a, false) {
 			continue

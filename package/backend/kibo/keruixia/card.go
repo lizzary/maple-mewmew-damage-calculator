@@ -30,16 +30,35 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	hp := ctx.KiboBaseStats().HP
-	ctx.Buff(combat.Buff{Key: "keruixia.field", Name: "丰收领域", Target: "team", DurationMS: ticks * tickMS,
+	const fieldKey = "keruixia.field"
+	field := combat.Buff{Key: fieldKey, Name: "丰收领域", Target: "active", Unique: true,
 		Attack:  combat.ScalePercent(baseAttackPercent, attackPer1000HP[c.tier], extraAttackCap[c.tier], hp/1000),
-		Defense: combat.ScalePercent(baseDefensePercent, defensePer1000HP[c.tier], extraDefenseCap[c.tier], hp/1000)})
+		Defense: combat.ScalePercent(baseDefensePercent, defensePer1000HP[c.tier], extraDefenseCap[c.tier], hp/1000)}
+	// 500537001 同一施放者重放会撤销旧领域。不同领域的 004、009 在每次检查时
+	// 遇到已有的同名攻防就跳过，上一份到期后只补上本领域剩余的时间。
+	ctx.RemoveBuff(fieldKey)
+	ctx.RemoveBuff(fieldKey + ".kibo")
+	applyField := func(ctx combat.Context, remaining int) {
+		if remaining <= 0 || ctx.HasActiveBuff(fieldKey) {
+			return
+		}
+		// 区域掩码 16805130 同时包含在场角色和奇波，离开范围时清除子效果。
+		b := field
+		b.DurationMS = remaining * tickMS
+		ctx.Buff(b)
+		b.Key += ".kibo"
+		b.KiboOnly = true
+		ctx.Buff(b)
+	}
+	applyField(ctx, ticks)
 	amount := hp * healPercent[c.tier] / 100
 	c.field++
 	current := c.field
 	for tick := 1; tick <= ticks; tick++ {
 		ctx.After(tick*tickMS, func(ctx combat.Context) {
 			if c.field == current {
-				ctx.Heal(combat.Heal{Name: "丰收领域", Action: combat.Kibo, Amount: amount})
+				applyField(ctx, ticks-tick)
+				ctx.Heal(combat.Heal{Name: "丰收领域", Action: combat.Kibo, TargetSlot: ctx.ActiveMember().Slot(), IncludeKibo: true, Amount: amount})
 			}
 		})
 	}

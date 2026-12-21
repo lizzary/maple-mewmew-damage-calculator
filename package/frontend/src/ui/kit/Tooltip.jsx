@@ -6,10 +6,12 @@ const OPEN_DELAY = 320;
 const LONG_PRESS = 420;
 
 /**
- * Hover / focus tooltip, opened by a long press on touch screens.
- * The child must accept a ref and DOM event handlers.
+ * Hover / focus tooltip. On touch screens it opens by a long press (`touch="press"`), by a
+ * tap that also closes it again (`touch="tap"`, for things that do nothing else when tapped),
+ * or not at all (`touch="none"`, for a control a tap already uses). `tone="paper"` draws a
+ * light card for longer, richer content. The child must accept a ref and DOM event handlers.
  */
-export function Tooltip({ content, side = 'top', children, disabled = false, delay = OPEN_DELAY }) {
+export function Tooltip({ content, side = 'top', children, disabled = false, delay = OPEN_DELAY, tone = 'ink', touch = 'press' }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const anchor = useRef(null);
@@ -37,6 +39,15 @@ export function Tooltip({ content, side = 'top', children, disabled = false, del
     window.addEventListener('scroll', close, true);
     return () => window.removeEventListener('scroll', close, true);
   }, [open]);
+  // A tapped tooltip stays until the next tap somewhere else.
+  useEffect(() => {
+    if (!open || touch !== 'tap') return undefined;
+    const away = (e) => {
+      if (!anchor.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away, true);
+    return () => document.removeEventListener('pointerdown', away, true);
+  }, [open, touch]);
 
   useLayoutEffect(() => {
     if (!open || !anchor.current || !tip.current) return;
@@ -67,16 +78,20 @@ export function Tooltip({ content, side = 'top', children, disabled = false, del
     },
     onPointerLeave: (e) => {
       children.props.onPointerLeave?.(e);
-      hide();
+      if (e.pointerType === 'mouse' || touch !== 'tap') hide();
     },
     onPointerDown: (e) => {
       children.props.onPointerDown?.(e);
       if (e.pointerType === 'mouse') hide();
-      else show(LONG_PRESS);
+      else if (touch === 'press') show(LONG_PRESS);
     },
     onPointerUp: (e) => {
       children.props.onPointerUp?.(e);
-      if (e.pointerType !== 'mouse') {
+      if (e.pointerType === 'mouse') return;
+      if (touch === 'tap') {
+        if (open) hide();
+        else show(0);
+      } else if (touch === 'press') {
         clearTimeout(timer.current);
         if (open) setTimeout(hide, 1400);
       }
@@ -89,6 +104,10 @@ export function Tooltip({ content, side = 'top', children, disabled = false, del
       children.props.onBlur?.(e);
       hide();
     },
+    onKeyDown: (e) => {
+      children.props.onKeyDown?.(e);
+      if (e.key === 'Escape' && open) hide();
+    },
   });
 
   return (
@@ -100,7 +119,7 @@ export function Tooltip({ content, side = 'top', children, disabled = false, del
             ref={tip}
             id={id}
             role="tooltip"
-            className={`${styles.tip} ${pos ? styles[pos.place] : ''}`}
+            className={`${styles.tip} ${tone === 'paper' ? styles.paper : ''} ${pos ? styles[pos.place] : ''}`}
             style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden', top: 0, left: 0 }}
           >
             {content}

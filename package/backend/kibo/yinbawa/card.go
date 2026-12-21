@@ -1,12 +1,8 @@
 package yinbawa
 
-import (
-	"maple/combat"
-	"maple/kibo/factor"
-)
+import "maple/combat"
 
 type card struct {
-	performer   factor.Stacks
 	tier        int
 	performance int
 }
@@ -20,11 +16,10 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	ctx.AddMarks("wind", 1)
-	// 场上友方取施放瞬间的主控，本模型中即音霸蛙的携带者。
-	stacks := c.performer.Add(ctx.Now(), performerMaxStacks, performerDurationMS)
+	// 510131301 分别注入全体角色和奇波，510131302 允许两份独立计时的加攻。
 	ctx.Buff(combat.Buff{
-		Key: "yinbawa.performer", Name: "音霸蛙·演奏家", Target: "self",
-		Attack: stacks * performerAttackPercent / 100, DurationMS: performerDurationMS,
+		Key: "yinbawa.performer", Name: "音霸蛙·演奏家", Target: "team", Unique: true,
+		Coexist: true, MaxStacks: performerMaxStacks, Attack: performerAttackPercent / 100.0, DurationMS: performerDurationMS,
 	})
 	// 同一只音霸蛙重新开始演奏时，以新节拍为准。
 	c.performance++
@@ -42,9 +37,9 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			if c.performance != current {
 				return
 			}
-			ctx.Heal(combat.Heal{Name: "风暴音域", Action: combat.Kibo, Amount: ctx.KiboStats().HP * healPercent[c.tier] / 100})
+			ctx.Heal(combat.Heal{Name: "风暴音域", Action: combat.Kibo, IncludeKibo: true, Amount: ctx.KiboStats().HP * healPercent[c.tier] / 100})
 			if tick == songTicks {
-				ctx.Heal(combat.Heal{Name: "风暴音域·结束", Action: combat.Kibo, Amount: ctx.KiboStats().HP * finalHealPercent[c.tier] / 100})
+				ctx.Heal(combat.Heal{Name: "风暴音域·结束", Action: combat.Kibo, IncludeKibo: true, Amount: ctx.KiboStats().HP * finalHealPercent[c.tier] / 100})
 			}
 		})
 	}

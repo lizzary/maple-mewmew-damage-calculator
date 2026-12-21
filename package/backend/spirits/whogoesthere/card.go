@@ -11,7 +11,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	c.readyAt = ctx.Now() + triggerIntervalMS
 	ctx.Buff(combat.Buff{
-		Key: "whogoesthere.overlimit", Name: "来者何人", Target: "team", DurationMS: 12000,
+		Key: "whogoesthere.overlimit", Name: "来者何人", Target: "team", PartnerOnly: true, Unique: true, DurationMS: 12000,
 		Overlimit: overlimitPercent[c.grade] / 100,
 	})
 }

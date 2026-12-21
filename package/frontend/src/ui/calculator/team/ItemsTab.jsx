@@ -9,6 +9,7 @@ import { Segmented } from '../../kit/Segmented.jsx';
 import { Stars } from '../../kit/Stars.jsx';
 import { Button } from '../../kit/Button.jsx';
 import { ItemPortrait } from '../../kit/Portrait.jsx';
+import { Tooltip } from '../../kit/Tooltip.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { ElementIcon } from '../../icons/ElementIcon.jsx';
 import { Block, FilterChips } from './editorParts.jsx';
@@ -192,14 +193,52 @@ function ColumnsToggle({ value }) {
 
 /**
  * A group of pieces under a heading. In two columns, a group of one piece takes half a
- * row, so sets with one piece for the slot sit side by side.
+ * row, so sets with one piece for the slot sit side by side. Given `peek`, the heading
+ * shows it on hover, focus or a tap: what a set gives.
  */
-function PickGroup({ title, count, children }) {
+function PickGroup({ title, count, peek, children }) {
   return (
     <div className={`${styles.pickGroup} ${count === 1 ? styles.pickLone : ''}`}>
-      <div className={styles.pickSet}>{title}</div>
+      <div className={styles.pickSet}>
+        {peek ? (
+          <Tooltip tone="paper" touch="tap" delay={200} content={peek}>
+            <span className={styles.pickSetName} tabIndex={0}>
+              {title}
+              <Icon name="info" size={11} className={styles.pickSetInfo} />
+            </span>
+          </Tooltip>
+        ) : (
+          title
+        )}
+      </div>
       {children}
     </div>
+  );
+}
+
+/** What a set gives at two and at four pieces, as the glossary words it; none it has no words for. */
+function setTiers(name) {
+  return [
+    { label: t('editor.twoPiece'), text: tOr(`glossary.set.${name}.two`, '') },
+    { label: t('editor.fourPiece'), text: tOr(`glossary.set.${name}.four`, '') },
+  ].filter((tier) => tier.text);
+}
+
+/** A set's bonuses, read from its heading in the piece pickers. */
+function SetPeek({ name, tiers }) {
+  return (
+    <span className={styles.setPeek}>
+      <span className={styles.setPeekName}>
+        <Icon name="set" size={14} />
+        {name}
+      </span>
+      {tiers.map((tier) => (
+        <span key={tier.label} className={styles.setPeekTier}>
+          <span className={styles.piece}>{tier.label}</span>
+          <span>{tier.text}</span>
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -252,8 +291,9 @@ function ItemPicker({ slot, position, member, catalog, columns, onDone }) {
       {setsByWorn(member, catalog).map((set) => {
         const items = set.bySlot[slot];
         if (!items?.length) return null;
+        const tiers = setTiers(set.name);
         return (
-          <PickGroup key={set.name} title={set.name} count={items.length}>
+          <PickGroup key={set.name} title={set.name} count={items.length} peek={tiers.length > 0 && <SetPeek name={set.name} tiers={tiers} />}>
             {items.map((item) => {
               const main = Object.entries(item.main).filter(([, v]) => v)[0];
               return (

@@ -30,8 +30,9 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 				if c.cast != cast {
 					return
 				}
-				ctx.Buff(combat.Buff{Key: "lanyinhua.wind", Name: "飞绒漫舞", Target: "team", Element: "wind",
-					Damage: float64(min(tick, maxStacks)) * windPerStack, DurationMS: durationMS})
+				// 500125001 按受益者累计，同一风场的后续跳和其他风场共用三层。
+				ctx.Buff(combat.Buff{Key: "lanyinhua.wind", Name: "飞绒漫舞", Target: "team", TargetSlot: ctx.ActiveMember().Slot(), Element: "wind",
+					Unique: true, MaxStacks: maxStacks, Damage: windPerStack, DurationMS: durationMS})
 			})
 		}
 	}

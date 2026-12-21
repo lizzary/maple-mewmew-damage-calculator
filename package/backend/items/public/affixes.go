@@ -15,10 +15,8 @@ type namedAffix struct {
 }
 
 type affixes struct {
-	effects      []namedAffix
-	heavyStacks  int
-	damageStacks int
-	critStacks   combat.CritStacks
+	effects    []namedAffix
+	critStacks combat.CritStacks
 }
 
 // ApplyAffixes resolves same-name contributions across the wearer's weapon and armor.
@@ -113,14 +111,8 @@ func (a *affixes) OnEvent(ctx combat.Context, sig combat.Signal) {
 		case "cast":
 			if effect.name == "超限·重锋" && sig.Action == combat.Heavy {
 				b := effect.buff()
-				if !ctx.HasBuff(b.Key) {
-					a.heavyStacks = 0
-				}
-				a.heavyStacks = min(4, a.heavyStacks+1)
-				b.DurationMS, b.OverlimitFlat = 15000, effect.first*float64(a.heavyStacks)
-				if a.heavyStacks == 4 {
-					b.OverlimitCritRate = effect.second
-				}
+				b.Stacks = min(4, ctx.BuffStacks(b.Key)+1)
+				b.DurationMS, b.OverlimitFlat = 15000, effect.first*float64(b.Stacks)
 				ctx.Buff(b)
 			}
 		case "hit":
@@ -134,11 +126,8 @@ func (a *affixes) OnEvent(ctx combat.Context, sig combat.Signal) {
 				}
 				b := effect.buff()
 				b.Key += ".damage" // the flat ATK buff remains permanent
-				if !ctx.HasBuff(b.Key) {
-					a.damageStacks = 0
-				}
-				a.damageStacks = min(10, a.damageStacks+1)
-				b.Damage, b.DurationMS = .012*float64(a.damageStacks), 15000
+				b.Stacks = min(10, ctx.BuffStacks(b.Key)+1)
+				b.Damage, b.DurationMS = .012*float64(b.Stacks), 15000
 				ctx.Buff(b)
 			case "超限强度":
 				if sig.Overlimit {
@@ -164,6 +153,22 @@ func (a *affixes) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 }
 
+// 199999178 每秒检查 199999177 是否满四层。原生计时要求严格超过阈值，
+// 在毫秒轴上取 1、1001、2001…；199999179 是独立的 Block 效果，存续期间不刷新。
+func watchHeavyCrit(ctx combat.Context, crit combat.Buff) {
+	strength := crit.Key
+	crit.Key += ".crit"
+	crit.Name += "·会心率"
+	var check func(combat.Context)
+	check = func(ctx combat.Context) {
+		if ctx.BuffStacks(strength) == 4 && !ctx.HasBuff(crit.Key) {
+			ctx.Buff(crit)
+		}
+		ctx.After(1000, check)
+	}
+	ctx.After(1, check)
+}
+
 func (e namedAffix) buff() combat.Buff {
 	return combat.Buff{Key: "item.affix." + e.name, Name: e.name, Target: "self"}
 }
@@ -171,6 +176,10 @@ func (e namedAffix) buff() combat.Buff {
 func (e namedAffix) equip(ctx combat.Context) {
 	b := e.buff()
 	switch e.name {
+	case "超限·重锋":
+		b.DurationMS, b.OverlimitCritRate = 15000, e.second
+		watchHeavyCrit(ctx, b)
+		return
 	case "累势":
 		b.Loadout, b.AttackFlat = true, e.first
 	case "凶蚀":

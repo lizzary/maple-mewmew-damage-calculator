@@ -1,26 +1,30 @@
 import { useState } from 'react';
 import { t } from '../../../i18n/index.js';
-import { factorChoices, kiboFieldValue, kiboSkillLevel } from '../../../data/catalog.js';
-import { elementLabel, gearSkillLabel } from '../../../data/labels.js';
+import { factorChoices, kiboSkillLevel } from '../../../data/catalog.js';
+import { kiboSignature, kiboTraits } from '../../../data/descriptions.js';
+import { elementLabel } from '../../../data/labels.js';
 import { isTopPotential } from '../../../data/team.js';
 import { trim } from '../../../data/format.js';
 import { teamActions } from '../../../bridge/session.js';
+import { useSkillTexts } from '../../../bridge/descriptions.js';
 import { LevelRuler } from '../../kit/LevelRuler.jsx';
 import { Segmented } from '../../kit/Segmented.jsx';
 import { Button } from '../../kit/Button.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { Chip, SearchField } from '../../kit/Bits.jsx';
+import { Tooltip } from '../../kit/Tooltip.jsx';
+import { Icon } from '../../icons/Icon.jsx';
 import { ElementIcon } from '../../icons/ElementIcon.jsx';
-import { Block, EmptyNote } from './editorParts.jsx';
+import { Block, EmptyNote, SkillLevel } from './editorParts.jsx';
 import { FactorPicker } from './Factor.jsx';
 import { KiboPotential } from './Potential.jsx';
-import { gearValueText } from './values.js';
+import { SkillCard, SkillText } from './SkillText.jsx';
 import { ROMAN } from './quality.js';
 import styles from './GearTabs.module.css';
 
 export function KiboTab({ position, member, catalog }) {
+  const texts = useSkillTexts();
   const kibo = member.kibo && catalog.kiboById[member.kibo.id];
-  const level = kibo ? kiboSkillLevel(kibo, member.kibo.sourceLevel, member.kibo.skillLevel) : 1;
   return (
     <>
       {kibo ? (
@@ -39,17 +43,15 @@ export function KiboTab({ position, member, catalog }) {
               <span className={styles.currentMeta}>
                 <Chip tone="maple">{kibo.rarity}</Chip>
                 <KiboElements kibo={kibo} />
-                <Chip tone="sky">
-                  {t('editor.activeSkill')} · {kibo.activeSkill}
-                </Chip>
-                {kibo.cooldown != null && <Chip icon="clock">{t('editor.cooldown', { n: trim(kibo.cooldown / 1000, 1) })}</Chip>}
               </span>
-              <span className={styles.traits}>
-                {t('editor.traits')}
-                {kibo.traits.map((trait) => (
-                  <span key={trait}>{trait}</span>
-                ))}
-              </span>
+              {kibo.traits.length > 0 && (
+                <span className={styles.traits}>
+                  {t('editor.traits')}
+                  {kiboTraits(kibo, texts).map((trait) => (
+                    <Trait key={trait.name} trait={trait} />
+                  ))}
+                </span>
+              )}
             </div>
           </div>
           <LevelRuler values={kibo.levels} value={member.kibo.level} onChange={(lv) => teamActions.updateKibo(position, { level: lv })} label={t('editor.level')} format={(v) => `Lv.${v}`} accent="var(--el-wind)" />
@@ -73,14 +75,7 @@ export function KiboTab({ position, member, catalog }) {
               options={[{ value: 0, label: `${t('editor.skillAuto')} · Lv.${kiboSkillLevel(kibo, member.kibo.sourceLevel)}` }, ...[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `Lv.${n}` }))]}
             />
           </div>
-          <ul className={styles.values}>
-            {Object.keys(kibo.skills).map((key) => (
-              <li key={key}>
-                <span>{gearSkillLabel(key, kibo.id).label}</span>
-                <strong>{gearValueText(key, kiboFieldValue(kibo, key, level, member.kibo.level))}</strong>
-              </li>
-            ))}
-          </ul>
+          <Signature kibo={kibo} build={member.kibo} catalog={catalog} texts={texts} />
         </Block>
       ) : (
         <EmptyNote>{t('common.none')}</EmptyNote>
@@ -104,6 +99,62 @@ export function KiboTab({ position, member, catalog }) {
         <KiboPicker position={position} member={member} catalog={catalog} />
       </Block>
     </>
+  );
+}
+
+/**
+ * The signature move (特技) the kibo casts on the player's input: its cooldown, the skill
+ * level it is read at and what it does there. Numbers that follow the kibo's panel come
+ * out with the panel the potential section shows.
+ */
+function Signature({ kibo, build, catalog, texts }) {
+  const signature = kiboSignature(kibo, build, catalog, texts);
+  return (
+    <SkillCard
+      icon="kibo"
+      kind={t('editor.activeSkill')}
+      name={signature.name}
+      accent={kibo.element}
+      meta={
+        <>
+          {signature.cooldown != null && (
+            <span className={styles.cooldown}>
+              <Icon name="clock" size={14} />
+              {t('editor.cooldown', { n: trim(signature.cooldown / 1000, 1) })}
+            </span>
+          )}
+          <SkillLevel level={signature.level} />
+        </>
+      }
+    >
+      {signature.description && <SkillText description={signature.description} />}
+    </SkillCard>
+  );
+}
+
+/** A trait's name; what it does shows on hover, focus or a tap. */
+function Trait({ trait }) {
+  const name = (
+    <span className={styles.trait} tabIndex={trait.description ? 0 : undefined}>
+      {trait.name}
+      {trait.description && <Icon name="info" size={12} className={styles.traitInfo} />}
+    </span>
+  );
+  if (!trait.description) return name;
+  return (
+    <Tooltip
+      tone="paper"
+      touch="tap"
+      delay={200}
+      content={
+        <span className={styles.traitPeek}>
+          <strong>{trait.name}</strong>
+          <SkillText description={trait.description} />
+        </span>
+      }
+    >
+      {name}
+    </Tooltip>
   );
 }
 

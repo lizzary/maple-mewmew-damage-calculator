@@ -27,14 +27,21 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	if sig.Kind == "kibo" {
-		ctx.Buff(combat.Buff{Key: "manyinhua.shield", Name: "蔓音回响·护盾", Target: "team",
-			Shield: ctx.KiboStats().HP * shieldMaxHPPercent[c.tier] / 100, DurationMS: shieldDurationMS})
+		// 50004802 的每次友方接触把 500048003 和 500048019 发给当时在场的角色及奇波。
+		// 保留起手授盾和首个完整间隔后开始治疗的时点。
+		shield := func(ctx combat.Context, slot int, hp float64) {
+			ctx.Buff(combat.Buff{Key: "manyinhua.shield", Name: "蔓音回响·护盾", Target: "team", TargetSlot: slot, Unique: true,
+				Shield: hp * shieldMaxHPPercent[c.tier] / 100, DurationMS: shieldDurationMS})
+		}
+		shield(ctx, ctx.ActiveMember().Slot(), ctx.KiboStats().HP)
 		c.cast++
 		cast := c.cast
 		for tick := 1; tick <= ticks; tick++ {
 			ctx.After(tick*tickMS, func(ctx combat.Context) {
 				if c.cast == cast {
-					ctx.Heal(combat.Heal{Name: "蔓音回响", Action: combat.Kibo, IncludeKibo: true, Amount: ctx.KiboStats().HP * healPerTickMaxHPPercent[c.tier] / 100})
+					slot, hp := ctx.ActiveMember().Slot(), ctx.KiboStats().HP
+					ctx.Heal(combat.Heal{Name: "蔓音回响", Action: combat.Kibo, TargetSlot: slot, IncludeKibo: true, Amount: hp * healPerTickMaxHPPercent[c.tier] / 100})
+					shield(ctx, slot, hp)
 				}
 			})
 		}

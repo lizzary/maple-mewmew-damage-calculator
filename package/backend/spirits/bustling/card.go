@@ -12,5 +12,5 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Kind != "markGain" || sig.Count <= 0 || !ctx.Active() {
 		return
 	}
-	ctx.Buff(combat.Buff{Key: "bustling." + sig.Element, Name: "热火朝天·全队攻击", Target: "team", DurationMS: 24000, Attack: attackPercentPerElement[c.grade] / 100})
+	ctx.Buff(combat.Buff{Key: "bustling." + sig.Element, Name: "热火朝天·全队攻击", Target: "team", PartnerOnly: true, Unique: true, DurationMS: 24000, Attack: attackPercentPerElement[c.grade] / 100})
 }

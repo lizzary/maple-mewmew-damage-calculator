@@ -20,7 +20,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	case "markGain":
 		if sig.Element == "wind" && sig.Count > 0 && ctx.Now() < c.guardUntil && ctx.Now() >= c.windReady {
 			c.windReady = ctx.Now() + windIntervalMS
-			ctx.Buff(combat.Buff{Key: "desserttime.attack", Name: "甜点时光", Target: "team", DurationMS: 16000, Attack: teamAttackPercent[c.grade] / 100})
+			ctx.Buff(combat.Buff{Key: "desserttime.attack", Name: "甜点时光", Target: "team", PartnerOnly: true, Unique: true, DurationMS: 16000, Attack: teamAttackPercent[c.grade] / 100})
 		}
 	}
 }

@@ -1,24 +1,30 @@
 import { useState } from 'react';
 import { t } from '../../../i18n/index.js';
-import { ROLES, SPIRIT_FIELDS, tierValue } from '../../../data/catalog.js';
-import { gearSkillLabel, roleLabel } from '../../../data/labels.js';
+import { ROLES, SPIRIT_FIELDS } from '../../../data/catalog.js';
+import { spiritPassive } from '../../../data/descriptions.js';
+import { roleLabel } from '../../../data/labels.js';
 import { spiritPassiveActive } from '../../../data/team.js';
 import { teamActions } from '../../../bridge/session.js';
+import { useSkillTexts } from '../../../bridge/descriptions.js';
 import { LevelRuler } from '../../kit/LevelRuler.jsx';
 import { Stars } from '../../kit/Stars.jsx';
 import { Button } from '../../kit/Button.jsx';
-import { Chip, SearchField } from '../../kit/Bits.jsx';
+import { SearchField } from '../../kit/Bits.jsx';
+import { Tooltip } from '../../kit/Tooltip.jsx';
 import { SpiritPortrait } from '../../kit/Portrait.jsx';
 import { Icon } from '../../icons/Icon.jsx';
 import { RoleIcon } from '../../icons/ElementIcon.jsx';
-import { Block, FilterChips, Moving, StatGrid, EmptyNote } from './editorParts.jsx';
-import { gearValueText, statRows } from './values.js';
+import { Block, FilterChips, StatGrid, EmptyNote } from './editorParts.jsx';
+import { SkillCard, SkillText } from './SkillText.jsx';
+import { statRows } from './values.js';
 import styles from './GearTabs.module.css';
 
 export function SpiritTab({ position, member, catalog }) {
+  const texts = useSkillTexts();
   const spirit = member.spirit && catalog.spirit[member.spirit.id];
   const character = catalog.character[member.id];
-  const passive = spiritPassiveActive(member, catalog);
+  const active = spiritPassiveActive(member, catalog);
+  const passive = spirit && spiritPassive(spirit, member.spirit.stars, texts);
   return (
     <>
       {spirit ? (
@@ -34,42 +40,22 @@ export function SpiritTab({ position, member, catalog }) {
             <SpiritPortrait spirit={spirit} size={56} />
             <div className={styles.currentText}>
               <span className={styles.currentName}>{spirit.name}</span>
-              <span className={styles.currentMeta}>
-                <Chip tone={spirit.rarity === '金色' ? 'maple' : 'berry'}>{spirit.rarity}</Chip>
-                <Chip tone={passive ? 'good' : 'warn'} icon={passive ? 'check' : 'warning'}>
-                  {passive ? t('editor.passiveOn') : t('editor.passiveOff')}
-                </Chip>
-                <span className={styles.role}>
-                  {spirit.role ? <RoleIcon role={spirit.role} size={13} /> : null}
-                  {roleLabel(spirit.role)}
-                </span>
-              </span>
+              <PassiveState characterRole={character.role} spiritRole={spirit.role} active={active} />
             </div>
           </div>
           <LevelRuler values={spirit.levels} value={member.spirit.level} onChange={(level) => teamActions.updateSpirit(position, { level })} label={t('editor.level')} format={(v) => `Lv.${v}`} accent="var(--el-thunder)" />
           <StatGrid rows={statRows(spirit.panels[member.spirit.level], SPIRIT_FIELDS)} columns={3} />
-          {spirit.maxStars > 1 && (
-            <div className={styles.controlRow}>
-              <span className={styles.controlLabel}>{t('editor.stars')}</span>
-              <Stars value={member.spirit.stars} min={1} max={spirit.maxStars} onChange={(stars) => teamActions.setSpiritStars(position, stars)} label={t('editor.stars')} />
-            </div>
-          )}
-          {Object.keys(spirit.skills).length > 0 && (
-            <ul className={styles.values}>
-              {Object.entries(spirit.skills).map(([key, values]) => {
-                // Each passive value has one entry per star.
-                const value = tierValue(values, member.spirit.stars);
-                return (
-                  <li key={key}>
-                    <span>{gearSkillLabel(key).label}</span>
-                    <strong>
-                      <Moving value={value}>{gearValueText(key, value)}</Moving>
-                    </strong>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {/* Stars raise only the passive's numbers, so they sit on its card. */}
+          <SkillCard
+            icon="passive"
+            kind={t('editor.passive')}
+            name={passive.name !== spirit.name ? passive.name : null}
+            accent="thunder"
+            muted={!active}
+            meta={spirit.maxStars > 1 && <Stars value={member.spirit.stars} min={1} max={spirit.maxStars} onChange={(stars) => teamActions.setSpiritStars(position, stars)} label={t('editor.stars')} size={17} />}
+          >
+            {passive.description && <SkillText description={passive.description} unit="star" muted={!active} />}
+          </SkillCard>
         </Block>
       ) : (
         <EmptyNote>{t('common.none')}</EmptyNote>
@@ -78,6 +64,28 @@ export function SpiritTab({ position, member, catalog }) {
         <SpiritPicker position={position} member={member} catalog={catalog} characterRole={character.role} />
       </Block>
     </>
+  );
+}
+
+/**
+ * Whether the spirit's passive works for this character, said quietly: the class it asks
+ * for ("通用" when any will do) after a small status light, lit while it works, a hollow
+ * ring when the classes differ and only the spirit's stats count. Hover or tap says which.
+ */
+function PassiveState({ characterRole, spiritRole, active }) {
+  const explain = !spiritRole
+    ? t('editor.passiveUniversal')
+    : active
+      ? t('editor.passiveFits', { role: roleLabel(characterRole) })
+      : t('editor.passiveMismatch', { need: roleLabel(spiritRole), role: roleLabel(characterRole) });
+  return (
+    <Tooltip tone="paper" touch="tap" delay={220} content={explain}>
+      <span className={`${styles.passiveState} ${active ? '' : styles.passiveOff}`} tabIndex={0} role="img" aria-label={explain}>
+        <span className={styles.stateLight} aria-hidden="true" />
+        {spiritRole && <RoleIcon role={spiritRole} size={13} />}
+        {roleLabel(spiritRole)}
+      </span>
+    </Tooltip>
   );
 }
 

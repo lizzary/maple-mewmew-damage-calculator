@@ -35,15 +35,19 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		}
 	}
 
-	// 三次砸地同刻生成烟雾，相同来源只覆盖一次。后两次砸地可享受首段留下的烟雾。
+	// 木桩模型把三次砸地合并到收招，后两段可享受第一段留下的烟雾。
 	if sig.Action != combat.Kibo || sig.KiboContact != 1 {
 		return
 	}
-	ctx.Buff(combat.Buff{Key: "suanniao.smoke", Name: "充分入味", Target: "enemy",
-		Vulnerability: vulnerabilityPercent / 100.0, DurationMS: smokeDurationMS})
-	ctx.Buff(combat.Buff{Key: "suanniao.break", Name: "充分入味", Target: "team",
-		BreakEfficiency: breakEfficiencyPercent / 100.0, DurationMS: smokeDurationMS})
-	bonus := combat.ScalePercent(breakEfficiencyPercent, extraBreakPer100BreakPowerPercent[c.tier], extraBreakCapPercent[c.tier], ctx.KiboBaseStats().BreakPower/100) - breakEfficiencyPercent/100.0
-	ctx.Buff(combat.Buff{Key: "suanniao.extra", Name: "充分入味", Target: "self", KiboOnly: true,
-		BreakEfficiency: bonus, DurationMS: smokeDurationMS})
+	// 500897006 的公式 2060 对每个接触者均读取施放者的基础破韧值。
+	bonus := combat.ScalePercent(breakEfficiencyPercent, extraBreakPer100BreakPowerPercent[c.tier], extraBreakCapPercent[c.tier], ctx.KiboBaseStats().BreakPower/100)
+	for delay := 0; delay < smokeDurationMS; delay += smokeRepeatMS {
+		ctx.After(delay, func(ctx combat.Context) {
+			// 500897001–4 分敌我阵营检测。只让本次接触时在场的角色和搭档获得增益。
+			ctx.Buff(combat.Buff{Key: "suanniao.smoke", Name: "充分入味", Target: "enemy", Unique: true, MaxStacks: 1,
+				Vulnerability: vulnerabilityPercent / 100.0, DurationMS: smokeEffectMS})
+			ctx.Buff(combat.Buff{Key: "suanniao.break", Name: "充分入味", Target: "team", Unique: true, MaxStacks: 1,
+				TargetSlot: ctx.ActiveMember().Slot(), BreakEfficiency: bonus, DurationMS: smokeEffectMS})
+		})
+	}
 }

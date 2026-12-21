@@ -22,7 +22,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			return
 		}
 		c.debuffed = true
-		ctx.Buff(combat.Buff{Key: "tingyushou.vulnerability", Name: "受到伤害提高·大", Target: "enemy",
+		ctx.Buff(combat.Buff{Key: "tingyushou.vulnerability", Name: "受到伤害提高·大", Target: "enemy", Unique: true,
 			Vulnerability: vulnerabilityPercent / 100.0, DurationMS: durationMS})
 	}
 }

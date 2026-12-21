@@ -1,6 +1,8 @@
 // Pieces shared by the loadout editor tabs.
 import { useState } from 'react';
+import { t } from '../../../i18n/index.js';
 import { useIsMobile } from '../../../bridge/ui.js';
+import { Icon } from '../../icons/Icon.jsx';
 import styles from './editorParts.module.css';
 
 export function Block({ title, aside, children, className = '' }) {
@@ -81,6 +83,26 @@ export function Moving({ value, children, className = '' }) {
     <span key={value} className={`${styles.moving} ${moved ? styles[moved] : ''} ${className}`}>
       {children ?? value}
     </span>
+  );
+}
+
+/** A skill level something else sets (the rank, the source stage): read only, it rises or settles as that moves it. */
+export function SkillLevel({ level }) {
+  return (
+    <span className={styles.level}>
+      <span className={styles.levelPrefix}>Lv.</span>
+      <Moving value={level} className={styles.levelValue} />
+    </span>
+  );
+}
+
+/** Opens or folds a section's descriptions; pressed while they are open. */
+export function DetailsToggle({ open, onChange }) {
+  return (
+    <button type="button" className={`${styles.details} ${open ? styles.detailsOn : ''}`} aria-pressed={open} onClick={() => onChange(!open)} title={open ? t('skill.hideDetails') : t('skill.showDetails')}>
+      <Icon name="notes" size={15} />
+      <span>{t('skill.details')}</span>
+    </button>
   );
 }
 

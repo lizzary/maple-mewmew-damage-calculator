@@ -23,7 +23,7 @@ func (a *actor) grantBuff(b combat.Buff, clock combat.Clock) {
 	e := a.putEffect(b, 0, clock, nil)
 	if e.grantsShield() {
 		for _, member := range a.actors {
-			if e.applies(member) {
+			if e.affects(member, false) {
 				a.broadcast(combat.Signal{Kind: "shield", Slot: a.slot, TargetSlot: member.slot, Action: a.resolvingAction})
 			}
 		}
@@ -47,20 +47,24 @@ func (a *actor) RemoveBuff(key string) {
 }
 func (a *actor) putEffect(b combat.Buff, lingerSlot int, clock combat.Clock, periodic *periodicState) *effect {
 	s := a.simulation
-	for i, e := range s.buffs {
-		if e.Key == b.Key && (e.source == a || b.Unique && e.Unique) && e.lingerSlot == lingerSlot && e.TargetSlot == b.TargetSlot {
-			if b.Unique && b.DurationMS == 0 && e.DurationMS == 0 {
-				return e
-			}
-			if e.periodic != periodic {
-				e.cancelPeriodic()
-			}
-			s.endRecord(e, "replace")
-			s.buffs = slices.Delete(s.buffs, i, i+1)
-			break
+	source := a
+	var previous combat.Buff
+	if i := a.replaceIndex(b, lingerSlot); i >= 0 {
+		e := s.buffs[i]
+		if b.Unique && b.MaxStacks == 0 && b.DurationMS == 0 && e.DurationMS == 0 {
+			return e
 		}
+		if b.MaxStacks > 0 && !b.Coexist {
+			previous, source = e.Buff, e.source
+		}
+		if e.periodic != periodic {
+			e.cancelPeriodic()
+		}
+		s.endRecord(e, "replace")
+		s.buffs = slices.Delete(s.buffs, i, i+1)
 	}
-	e := &effect{Buff: b, source: a, lingerSlot: lingerSlot, periodic: periodic}
+	b = b.StackOn(previous)
+	e := &effect{Buff: b, source: source, lingerSlot: lingerSlot, periodic: periodic}
 	s.startRecord(e)
 	s.buffs = append(s.buffs, e)
 	e.emit("buffStart")
@@ -79,6 +83,32 @@ func (a *actor) putEffect(b combat.Buff, lingerSlot int, clock combat.Clock, per
 		})
 	}
 	return e
+}
+
+func (a *actor) replaceIndex(b combat.Buff, lingerSlot int) int {
+	if b.Coexist && b.MaxStacks == 0 {
+		return -1
+	}
+	oldest, count := -1, 0
+	for i, e := range a.buffs {
+		if e.Key != b.Key || e.lingerSlot != lingerSlot || e.TargetSlot != b.TargetSlot {
+			continue
+		}
+		if e.source != a && !(b.Unique && e.Unique) {
+			continue
+		}
+		if !b.Coexist {
+			return i
+		}
+		if oldest < 0 {
+			oldest = i
+		}
+		count++
+		if count >= b.MaxStacks {
+			return oldest
+		}
+	}
+	return -1
 }
 func (e *effect) emit(kind string) {
 	a := e.source
@@ -187,12 +217,23 @@ func (a *actor) HasActiveBuff(key string) bool {
 }
 
 func (a *actor) HasBuff(key string) bool {
+	return a.activeEffect(key) != nil
+}
+
+func (a *actor) BuffStacks(key string) int {
+	if e := a.activeEffect(key); e != nil {
+		return e.Stacks
+	}
+	return 0
+}
+
+func (a *actor) activeEffect(key string) *effect {
 	for _, e := range a.buffs {
 		if e.Key == key && e.applies(a) {
-			return true
+			return e
 		}
 	}
-	return false
+	return nil
 }
 func (a *actor) BaseOverlimit() float64 {
 	base := a.stats.Overlimit

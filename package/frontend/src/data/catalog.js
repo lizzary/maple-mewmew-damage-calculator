@@ -222,6 +222,8 @@ export function buildCatalog(raw) {
       // is chosen, and at most one flash factor.
       initialCandidates: k.initialCandidates ?? [],
       flashCandidates: k.flashCandidates ?? [],
+      // What each of those factors adds to the kibo's panel, by ID (none from an older backend).
+      factorBonuses: { initial: raw.kiboLoadout?.[k.id]?.initial ?? {}, flash: raw.kiboLoadout?.[k.id]?.flash ?? {} },
       portrait: kiboPortrait(k.id),
     }))
     .sort((a, b) => b.stars - a.stars || collator.compare(a.name, b.name));
@@ -322,38 +324,52 @@ export function potentialTier(tiers, grade) {
 const NEUTRAL_TIER = { multiplier: 1, critRate: 0 };
 
 /**
- * A kibo's own panel (KIBO_STAT_FIELDS) at a level, source stage and potential, as the
- * backend builds it before any factor or effect (combat.Gear.KiboStats): each potential
- * dimension scales the level's stat at single precision, like the game, or adds critical
- * rate; then the source stage adds its flat stats. `potential` holds the grades below the
- * top ({attack: 'F'}); null when the kibo has no panel at that level.
+ * What a kibo's innate and flash factor add to its panel, as the catalog's `kiboLoadout`
+ * lists them (the backend's loadout effects): fractions of the white health, attack and
+ * defence (hpBonus, attackBonus, defenseBonus), flat attack, defence and overlimit, and rates.
  */
-export function kiboStats(kibo, { level, sourceLevel = 0, potential = null }, tiers) {
+export function factorBonus(kibo, { initial = null, flash = null } = {}) {
+  const parts = [kibo.factorBonuses?.initial?.[initial], kibo.factorBonuses?.flash?.[flash]].filter(Boolean);
+  const sum = (field) => parts.reduce((total, part) => total + (part[field] ?? 0), 0);
+  return {
+    hpBonus: sum('hpBonus'),
+    attackBonus: sum('attackBonus'),
+    attackFlat: sum('attackFlat'),
+    defenseBonus: sum('defenseBonus'),
+    defenseFlat: sum('defenseFlat'),
+    overlimit: sum('overlimit'),
+    critRate: sum('critRate'),
+    critDamage: sum('critDamage'),
+    overlimitCritRate: sum('overlimitCritRate'),
+  };
+}
+
+/**
+ * A kibo's own panel (KIBO_STAT_FIELDS) as configured, the base the backend reads before any
+ * battle (KiboBaseStats): each potential dimension scales the level's stat at single
+ * precision, like the game, or adds critical rate; the factors' bonuses raise the white
+ * health, attack and defence by their fractions; the source stage's flat stats and the
+ * factors' flat ones come on top. `build` is the kibo as configured: `potential` holds the
+ * grades below the top ({attack: 'F'}), `initial` and `flash` its factors (left out, none
+ * count). Null when the kibo has no panel at that level.
+ */
+export function kiboStats(kibo, { level, sourceLevel = 0, potential = null, initial = null, flash = null }, tiers) {
   const base = kibo.panels[level];
   if (!base) return null;
   const tier = (field) => potentialTier(tiers, potential?.[field]) ?? NEUTRAL_TIER;
   const scale = (field) => Math.fround(Math.fround(base[field] ?? 0) * tier(field).multiplier);
-  const stats = {
-    hp: scale('hp'),
-    attack: scale('attack'),
-    defense: scale('defense'),
-    breakPower: scale('breakPower'),
-    overlimit: scale('overlimit'),
-    critRate: (base.critRate ?? 0) + tier('critRate').critRate,
-    critDamage: base.critDamage ?? 0,
-    overlimitCritRate: base.overlimitCritRate ?? 0,
+  const source = sourceBonusAt(kibo, sourceLevel);
+  const bonus = factorBonus(kibo, { initial, flash });
+  return {
+    hp: scale('hp') * (1 + bonus.hpBonus) + source.hp,
+    attack: scale('attack') * (1 + bonus.attackBonus) + source.attack + bonus.attackFlat,
+    defense: scale('defense') * (1 + bonus.defenseBonus) + source.defense + bonus.defenseFlat,
+    breakPower: scale('breakPower') + source.breakPower,
+    overlimit: scale('overlimit') + source.overlimit + bonus.overlimit,
+    critRate: (base.critRate ?? 0) + tier('critRate').critRate + source.critRate + bonus.critRate,
+    critDamage: (base.critDamage ?? 0) + bonus.critDamage,
+    overlimitCritRate: (base.overlimitCritRate ?? 0) + source.overlimitCritRate + bonus.overlimitCritRate,
   };
-  const bonus = sourceLevel > 0 ? kibo.sourceBonuses[sourceLevel] : null;
-  if (bonus) {
-    stats.hp += bonus.hpFlat ?? 0;
-    stats.attack += bonus.attackFlat ?? 0;
-    stats.defense += bonus.defenseFlat ?? 0;
-    stats.breakPower += bonus.breakPower ?? 0;
-    stats.overlimit += bonus.overlimit ?? 0;
-    stats.critRate += bonus.critRate ?? 0;
-    stats.overlimitCritRate += bonus.overlimitCritRate ?? 0;
-  }
-  return stats;
 }
 
 /**

@@ -818,6 +818,8 @@ export default {
   target: {
     self: '自身',
     team: '全队',
+    // A team effect that reaches the characters but not their kibo.
+    teamCharacters: '全队角色',
     active: '在场角色',
     enemy: '敌方',
   },

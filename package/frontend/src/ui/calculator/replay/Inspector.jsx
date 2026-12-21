@@ -17,9 +17,9 @@ const PERCENT = new Set(['critRate', 'critDamage', 'overlimitCritRate', 'damageB
 /** Fields the backend leaves out of a panel while they are zero. */
 const WHEN_SET = new Set(['attackEnergyRecharge', 'autoEnergyRecharge']);
 
-/** A kibo's own sheet: its key stats first, then the rest while they are set. */
+/** A kibo's own sheet: its key stats first, then the rest while they are set (a shield only while it has one). */
 const KIBO_KEY_STATS = ['attack', 'critRate', 'critDamage', 'overlimit'];
-const KIBO_MORE_STATS = ['overlimitCritRate', 'breakPower', 'damageBonus', 'elementalBonus', 'penetration', 'breakEfficiency', 'energyRecharge', 'attackEnergyRecharge', 'autoEnergyRecharge', 'maxHp', 'defense'];
+const KIBO_MORE_STATS = ['overlimitCritRate', 'breakPower', 'damageBonus', 'elementalBonus', 'penetration', 'breakEfficiency', 'energyRecharge', 'attackEnergyRecharge', 'autoEnergyRecharge', 'maxHp', 'shield', 'defense'];
 /** A kibo's own recharge rates start from a few hundredths of a percent, so they keep two decimals. */
 const KIBO_FINE = new Set(['energyRecharge', 'attackEnergyRecharge', 'autoEnergyRecharge']);
 

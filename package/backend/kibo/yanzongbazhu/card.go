@@ -23,7 +23,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	if sig.Action == combat.Kibo && !c.debuffed {
 		c.debuffed = true
-		ctx.Buff(combat.Buff{Key: "yanzongbazhu.breakTaken", Name: "架势被破坏效率提高·大", Target: "enemy", BreakTaken: breakTakenPercent / 100.0, DurationMS: durationMS})
+		ctx.Buff(combat.Buff{Key: "yanzongbazhu.breakTaken", Name: "架势被破坏效率提高·大", Target: "enemy", Unique: true, BreakTaken: breakTakenPercent / 100.0, DurationMS: durationMS})
 	}
 
 	if c.random == nil {

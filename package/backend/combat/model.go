@@ -200,7 +200,11 @@ const (
 )
 
 type Buff struct {
-	Unique                                   bool // one shared instance across sources, refreshed by key
+	Unique                                   bool    // sources share the same instance or coexistence limit
+	Coexist                                  bool    // each application expires independently, even from the same source
+	Stacks                                   int     // current count, or incoming layers (default 1) with MaxStacks
+	MaxStacks                                int     // engine-managed cap for per-layer modifiers or coexisting instances
+	ShieldCap                                float64 // shared shield limit from the initial caster
 	Requires                                 TargetCondition
 	Status                                   TargetCondition // enemy status supplied while this effect is active
 	Key, Name                                string
@@ -209,8 +213,8 @@ type Buff struct {
 	TargetSlot                               int    // when set, only this team member receives the effect
 	KiboOnly                                 bool
 	BossOnly                                 bool
-	PartnerOnly                              bool    // applies to the paired character, not its kibo
-	HPBonus, MoveSpeed, CooldownReduction    float64 // fractions for the kibo's own stats
+	PartnerOnly                              bool    // characters only, including when Target is team
+	HPBonus, MoveSpeed, CooldownReduction    float64 // fractions
 	DefenseFlat                              float64 // flat defense change on the recipient
 	ElementalVulnerability                   float64 // all-element resistance loss, not general vulnerability
 	HealingBonus, HealingReceived            float64 // outgoing and incoming healing modifiers
@@ -241,6 +245,35 @@ type Buff struct {
 	Shield                                   float64 // shield HP per recipient
 	LingerMS                                 int     // active-target buff retained after leaving the field
 }
+
+// StackOn merges a per-layer grant with an existing aggregate. The first
+// application supplies the per-layer values even when a different caster
+// or grade contributes the next layer. Callers pass a zero Buff on expiry.
+func (b Buff) StackOn(previous Buff) Buff {
+	if b.MaxStacks <= 0 || b.Coexist {
+		return b
+	}
+	count := min(b.MaxStacks, previous.Stacks+max(1, b.Stacks))
+	scale := float64(count)
+	if previous.Stacks > 0 {
+		scale /= float64(previous.Stacks)
+		previous.DurationMS = b.DurationMS
+		b = previous
+	}
+	b.Stacks = count
+	b.Attack *= scale
+	b.Damage *= scale
+	b.Overlimit *= scale
+	b.Vulnerability *= scale
+	b.DefenseReduction *= scale
+	b.BreakEfficiency *= scale
+	b.Shield *= scale
+	if b.ShieldCap > 0 {
+		b.Shield = min(b.ShieldCap, b.Shield)
+	}
+	return b
+}
+
 type Context interface {
 	Now() int // effect time, the same clock as Buff, After and AtExpiry
 	TimeMS(Clock) int
@@ -278,6 +311,7 @@ type Context interface {
 	ApplyResource(key string)     // apply the owner's energy and toughness table for an extra hit
 	Buff(Buff)
 	HasBuff(key string) bool
+	BuffStacks(key string) int     // recorded layers of an applicable effect, zero when absent
 	HasActiveBuff(key string) bool // includes effects inherited by the current lead
 	RemoveBuff(key string)         // remove this source's effect
 	After(ms int, callback func(Context))

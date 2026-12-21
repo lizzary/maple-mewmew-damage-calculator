@@ -11,7 +11,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	if sig.Action == combat.Kibo && sig.KiboContact == 1 && sig.Damage > 0 {
-		ctx.Buff(combat.Buff{Key: "zhongyanti.earth", Name: "震袭连踏", Target: "enemy", Element: "earth",
+		ctx.Buff(combat.Buff{Key: "zhongyanti.earth", Name: "震袭连踏", Target: "enemy", Unique: true, Element: "earth",
 			BreakTaken: earthBreakTakenPercent / 100.0, DurationMS: durationMS})
 	}
 	if sig.CritChance <= 0 {

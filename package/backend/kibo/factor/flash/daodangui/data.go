@@ -15,7 +15,7 @@ const (
 
 var Definition = combat.FlashFactor{
 	ID: ID, Name: name, New: newCard,
-	Description: "每 10 秒随机降低敌人 480 点防御、降低 260 点攻击或使其受到的全属性伤害提高 10%，持续 16 秒。",
+	Description: "每 10 秒随机降低敌人 480 点防御、降低 260 点攻击或使其受到的全属性伤害提高 10%，持续 16 秒。减防同名刷新，减攻和易伤可叠加、独立计时。",
 	Values: map[string]float64{
 		"intervalMs":                    intervalMS,
 		"durationMs":                    durationMS,

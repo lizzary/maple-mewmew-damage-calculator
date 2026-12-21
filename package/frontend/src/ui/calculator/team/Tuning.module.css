@@ -30,7 +30,8 @@
   transition:
     background-color var(--t-slow) var(--ease-out) var(--stagger),
     border-color var(--t-slow) var(--ease-out) var(--stagger),
-    box-shadow var(--t-fast) var(--ease-out);
+    box-shadow var(--t-fast) var(--ease-out),
+    row-gap var(--t-slow) var(--ease-out);
 }
 
 button.node:hover {
@@ -72,12 +73,46 @@ button.node:active {
   transition: color var(--t-base) var(--ease-out) var(--stagger);
 }
 
-.text {
+/* What the node does, under its name; it folds away with the descriptions. */
+.fold {
   grid-column: 2;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--t-slow) var(--ease-out), opacity var(--t-base) var(--ease-out);
+}
+
+.text {
+  min-height: 0;
+  overflow: hidden;
   font-size: var(--fs-12);
   line-height: 1.65;
   color: var(--ink-3);
   transition: color var(--t-base) var(--ease-out) var(--stagger);
+}
+
+.folded .node {
+  row-gap: 0;
+}
+
+.folded .fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+/* A folded node's description, in a card over it. */
+.peek {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  line-height: 1.65;
+}
+
+.peek strong {
+  font-weight: 400;
+  font-size: var(--fs-13);
+  color: var(--ink-1);
 }
 
 /* Tuned. */

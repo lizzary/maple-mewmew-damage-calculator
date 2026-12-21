@@ -3,6 +3,7 @@ import { t } from '../i18n/index.js';
 import { useCatalog, useLoadFailures, usePrefs, start, prefActions } from '../bridge/session.js';
 import { useRoute } from '../bridge/router.js';
 import { useLanguage } from '../bridge/ui.js';
+import { prefetchSkillTexts } from '../bridge/descriptions.js';
 import { Header } from './shell/Header.jsx';
 import { NoticeDialog } from './shell/NoticeDialog.jsx';
 import { LoadState } from './shell/LoadState.jsx';
@@ -21,6 +22,12 @@ export function App() {
   const { page } = useRoute();
   const loadFailures = useLoadFailures();
   const reported = useRef(0);
+
+  // The loadout editor's skill descriptions load once the page has settled.
+  const ready = catalog.status === 'ready';
+  useEffect(() => {
+    if (ready) prefetchSkillTexts();
+  }, [ready]);
 
   // A saved team that would not load, the last one at start-up or a run from the history.
   useEffect(() => {

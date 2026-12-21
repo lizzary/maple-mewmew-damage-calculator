@@ -5,10 +5,7 @@ import (
 	"maple/kibo/factor"
 )
 
-type card struct {
-	marks   int
-	erosion factor.Stacks
-}
+type card struct{ marks int }
 
 func newCard(int) combat.Attachment { return &card{} }
 
@@ -33,19 +30,19 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			return
 		}
 		if sig.Action == combat.Kibo && sig.KiboContact == 1 {
-			ctx.Buff(combat.Buff{Key: "yuguimian.break", Name: "狱火一闪", Target: "enemy", Element: "dark",
+			ctx.Buff(combat.Buff{Key: "yuguimian.break", Name: "狱火一闪", Target: "enemy", Unique: true, Element: "dark",
 				BreakTaken: darkBreakTakenPercent / 100.0, DurationMS: durationMS})
 		}
-		c.erode(ctx)
+		erode(ctx)
 	}
 }
 
-func (c *card) erode(ctx combat.Context) {
-	stacks := c.erosion.Add(ctx.Now(), erosionMaxStacks, erosionDurationMS)
+func erode(ctx combat.Context) {
+	// 510160902 仅在自身叠层，510160903 和 510160904 在受击目标上跨来源叠层。
 	ctx.Buff(combat.Buff{Key: "yuguimian.attack", Name: "暗焰侵蚀", Target: "self", KiboOnly: true,
-		Attack: stacks * kiboAttackPerStackPercent / 100, DurationMS: erosionDurationMS})
+		MaxStacks: erosionMaxStacks, Attack: kiboAttackPerStackPercent / 100.0, DurationMS: erosionDurationMS})
 	for _, element := range []string{"dark", "fire"} {
-		ctx.Buff(combat.Buff{Key: "yuguimian." + element, Name: "暗焰侵蚀", Target: "enemy", Element: element,
-			Vulnerability: stacks * vulnerabilityPerStackPercent / 100, DurationMS: erosionDurationMS})
+		ctx.Buff(combat.Buff{Key: "yuguimian." + element, Name: "暗焰侵蚀", Target: "enemy", Element: element, Unique: true,
+			MaxStacks: erosionMaxStacks, Vulnerability: vulnerabilityPerStackPercent / 100.0, DurationMS: erosionDurationMS})
 	}
 }

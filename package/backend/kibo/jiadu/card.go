@@ -2,13 +2,17 @@ package jiadu
 
 import "maple/combat"
 
-type card struct{ tier int }
+type card struct{ tier, fieldUntil int }
 
 func newCard(level int) combat.Attachment {
-	return card{tier: level - 1}
+	return &card{tier: level - 1}
 }
 
-func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
+func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+	if sig.Kind == "enterField" && ctx.Now() < c.fieldUntil {
+		c.protect(ctx)
+		return
+	}
 	if sig.Slot != ctx.Slot() {
 		return
 	}
@@ -22,8 +26,19 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			ctx.Buff(combat.Buff{Key: "kibo.fur." + element, Name: "厚实毛发", Target: "self", KiboOnly: true, Element: element, Reduction: reduction})
 		}
 	case "kibo":
-		defense := combat.ScalePercent(baseDefensePercent, extraDefensePer100DefensePercent[c.tier], extraDefenseCapPercent[c.tier], ctx.KiboBaseStats().Defense/100)
-		ctx.Buff(combat.Buff{Key: "jiadu.defense", Name: "援护之域", Target: "team", Defense: defense, DurationMS: durationMS})
+		c.fieldUntil = ctx.Now() + durationMS
+		c.protect(ctx)
 		ctx.AddMarks("earth", earthMarks)
 	}
+}
+
+func (c *card) protect(ctx combat.Context) {
+	// 500134021 接触在场角色和奇波。500134003 阻止重复施加，离场仍保留原期限。
+	const key = "jiadu.defense"
+	receiver := ctx.ActiveMember()
+	if receiver.HasBuff(key) {
+		return
+	}
+	defense := combat.ScalePercent(baseDefensePercent, extraDefensePer100DefensePercent[c.tier], extraDefenseCapPercent[c.tier], ctx.KiboBaseStats().Defense/100)
+	ctx.Buff(combat.Buff{Key: key, Name: "援护之域", Target: "team", TargetSlot: receiver.Slot(), Unique: true, Defense: defense, DurationMS: durationMS})
 }

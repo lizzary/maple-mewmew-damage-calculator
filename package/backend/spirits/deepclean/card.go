@@ -20,7 +20,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		})
 	case combat.Q:
 		ctx.Buff(combat.Buff{
-			Key: "deepclean.critRate", Name: "彻底清理！·全队暴击率", Target: "team",
+			Key: "deepclean.critRate", Name: "彻底清理！·全队暴击率", Target: "team", PartnerOnly: true, Unique: true,
 			DurationMS: durationMS, CritRate: critPercent[c.grade] / 100,
 		})
 	}

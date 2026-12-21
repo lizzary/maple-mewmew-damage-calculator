@@ -22,7 +22,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	if sig.Action == combat.Kibo && sig.KiboContact == 1 {
 		vulnerability := combat.ScalePercent(baseDarkVulnerabilityPercent, extraDarkVulnerabilityPer100OverlimitPercent[c.tier], extraDarkVulnerabilityCapPercent[c.tier], ctx.KiboBaseStats().Overlimit/100)
-		ctx.Buff(combat.Buff{Key: "yemaoxiao.dark", Name: "暗影下压", Target: "enemy", Element: "dark",
+		ctx.Buff(combat.Buff{Key: "yemaoxiao.dark", Name: "暗影下压", Target: "enemy", Unique: true, Element: "dark",
 			Vulnerability: vulnerability, DurationMS: durationMS})
 	}
 	if c.random == nil {

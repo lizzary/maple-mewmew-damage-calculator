@@ -13,6 +13,7 @@ import (
 
 const (
 	blastName              = "疾风圣羽·引爆"
+	featherCount           = 9
 	critPercent            = 5
 	windDamagePercent      = 9
 	selfPenetrationPercent = 18
@@ -46,7 +47,7 @@ var Definition = combat.NewKibo(combat.Gear{
 	KiboElement: "wind", KiboSecondary: "light", CastDurationMS: combat.FramesMS(284),
 	// 九支羽毛各直击一次，引爆时每支三段。
 	Signature: []combat.KiboHit{
-		{Name: "疾风圣羽·羽毛", Count: 9, Percent: featherDamagePercent, ToughnessRatio: 0.323},
+		{Name: "疾风圣羽·羽毛", Count: featherCount, Percent: featherDamagePercent, ToughnessRatio: 0.323},
 		{Name: blastName, Count: 27, Percent: []float64{84, 100.8, 125.9, 151.1, 167.9}, ToughnessRatio: 0.072},
 	},
 	OrdinarySkills: []combat.KiboSkillTiming{

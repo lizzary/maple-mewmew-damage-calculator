@@ -26,12 +26,56 @@
   gap: 6px;
 }
 
-.role {
+/*
+ * Whether a spirit's passive works for the character: the class it asks for after a small
+ * status light, lit while it works, a hollow ring in the warning colour when it does not.
+ */
+.passiveState {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  align-self: flex-start;
+  gap: 5px;
+  padding-right: 2px;
+  border-radius: var(--r-1);
   font-size: var(--fs-12);
   color: var(--ink-2);
+  cursor: help;
+  transition: color var(--t-fast) var(--ease-out);
+}
+
+.passiveState:hover,
+.passiveState[aria-describedby] {
+  color: var(--ink-1);
+}
+
+.passiveState:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.stateLight {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 0 1px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 14%, transparent);
+  transition: background-color var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out);
+}
+
+.passiveOff {
+  color: color-mix(in srgb, var(--warn) 60%, var(--ink-2));
+}
+
+.passiveOff:hover,
+.passiveOff[aria-describedby] {
+  color: var(--warn);
+}
+
+.passiveOff .stateLight {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--warn);
 }
 
 .traits {
@@ -43,11 +87,58 @@
   color: var(--ink-3);
 }
 
-.traits span {
-  color: var(--ink-1);
-  padding: 1px 6px;
+/* A kibo trait: its name, and what it does on hover, focus or a tap. */
+.trait {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px 1px 7px;
   border-radius: var(--r-1);
   background: var(--paper-2);
+  color: var(--ink-1);
+  cursor: help;
+  transition: background-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+
+.trait:hover,
+.trait[aria-describedby] {
+  background: var(--maple-100);
+  box-shadow: inset 0 0 0 1px var(--maple-200);
+}
+
+.trait:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.traitInfo {
+  color: var(--ink-4);
+  transition: color var(--t-fast) var(--ease-out);
+}
+
+.trait:hover .traitInfo,
+.trait[aria-describedby] .traitInfo {
+  color: var(--maple-600);
+}
+
+.traitPeek {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.traitPeek strong {
+  font-weight: 400;
+  color: var(--ink-1);
+}
+
+/* The signature move's cooldown, beside its level. */
+.cooldown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
 }
 
 .elementChip {
@@ -57,36 +148,6 @@
 /* The second element a kibo counts as having reads quieter than its own. */
 .secondaryElement {
   color: var(--ink-3);
-}
-
-.values {
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--r-3);
-  border: 1px solid var(--line-1);
-  overflow: hidden;
-}
-
-.values li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  font-size: var(--fs-13);
-  color: var(--ink-2);
-  background: var(--paper-0);
-}
-
-.values li + li {
-  border-top: 1px solid var(--line-1);
-}
-
-.values strong {
-  font-weight: 500;
-  color: var(--ink-1);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .controlRow {
@@ -458,6 +519,61 @@
   padding: 2px 8px;
   font-size: var(--fs-12);
   color: var(--ink-3);
+}
+
+/* A set's name: hover, focus or tap it for what the set gives. */
+.pickSetName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -1px -4px;
+  padding: 1px 4px;
+  border-radius: var(--r-1);
+  cursor: help;
+  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+
+.pickSetName:hover,
+.pickSetName[aria-describedby] {
+  color: var(--ink-1);
+  background: var(--paper-2);
+}
+
+.pickSetName:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.pickSetInfo {
+  color: var(--ink-4);
+  transition: color var(--t-fast) var(--ease-out);
+}
+
+.pickSetName:hover .pickSetInfo,
+.pickSetName[aria-describedby] .pickSetInfo {
+  color: var(--maple-600);
+}
+
+.setPeek {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.setPeekName {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--maple-700);
+}
+
+.setPeekTier {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  font-size: var(--fs-12);
+  line-height: 1.6;
+  color: var(--ink-2);
 }
 
 .pickRow {

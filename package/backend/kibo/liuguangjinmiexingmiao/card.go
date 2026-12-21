@@ -8,10 +8,7 @@ import (
 	"maple/kibo/factor"
 )
 
-type card struct {
-	startMS, spentPeriod int
-	embers               factor.Stacks
-}
+type card struct{ startMS, spentPeriod int }
 
 func newCard(int) combat.Attachment { return &card{} }
 
@@ -43,9 +40,8 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		}
 	case "hit":
 		if sig.Action == combat.Kibo && sig.Name == boltName && factor.OwnDamage(ctx, sig) {
-			stacks := c.embers.Add(ctx.Now(), maxStacks, durationMS)
 			ctx.Buff(combat.Buff{Key: "liuguangjinmiexingmiao.embers", Name: "烬灭", Target: "enemy",
-				DefenseReduction: stacks * defenseReductionPercent / 100, DurationMS: durationMS})
+				Unique: true, MaxStacks: maxStacks, DefenseReduction: defenseReductionPercent / 100.0, DurationMS: durationMS})
 		}
 	}
 }

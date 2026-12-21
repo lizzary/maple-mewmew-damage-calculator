@@ -18,7 +18,7 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 			return
 		}
 		if ctx.ConsumeMarks("wood", woodMarksConsumed) > 0 {
-			ctx.Buff(combat.Buff{Key: "manlingou.bind", Name: "束缚", Target: "enemy", DurationMS: bindDurationMS})
+			ctx.Buff(combat.Buff{Key: "manlingou.bind", Name: "束缚", Target: "enemy", Unique: true, DurationMS: bindDurationMS})
 		}
 	}
 }

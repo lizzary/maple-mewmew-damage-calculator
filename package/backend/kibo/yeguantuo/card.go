@@ -21,6 +21,6 @@ func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		}
 	case "kibo":
 		// 仅受击后回复；木桩不会主动攻击。
-		ctx.Buff(combat.Buff{Key: "yeguantuo.taunt", Name: "治愈守护·嘲讽", Target: "enemy", DurationMS: durationMS})
+		ctx.Buff(combat.Buff{Key: "yeguantuo.taunt", Name: "治愈守护·嘲讽", Target: "enemy", Unique: true, DurationMS: durationMS})
 	}
 }

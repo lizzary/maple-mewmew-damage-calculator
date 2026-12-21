@@ -21,12 +21,16 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 
 func (c *card) tick(ctx combat.Context) {
 	b := combat.Buff{Name: name, Target: "enemy", DurationMS: durationMS}
+	// 533802003 按目标覆盖（3），533802004 和 533802002 每次独立生效（1）。
 	switch c.random.Intn(3) {
 	case 0:
+		b.Unique = true
 		b.Key, b.DefenseFlat = key+".defense", defenseFlat
 	case 1:
+		b.Coexist = true
 		b.Key, b.AttackFlat = key+".attack", attackFlat
 	case 2:
+		b.Coexist = true
 		b.Key, b.ElementalVulnerability = key+".resistance", elementalVulnerabilityPercent/100.0
 	}
 	ctx.Buff(b)

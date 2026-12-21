@@ -10,7 +10,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Kind != "kibo" || sig.Slot != ctx.Slot() {
 		return
 	}
-	ctx.Buff(combat.Buff{Key: "jingjingying.shield", Name: "晶萤之舞·护盾", Target: "team", Shield: ctx.KiboStats().HP * shieldKiboMaxHPPercent / 100, DurationMS: shieldDurationMS})
+	ctx.Buff(combat.Buff{Key: "jingjingying.shield", Name: "晶萤之舞·护盾", Target: "team", Unique: true, Shield: ctx.KiboStats().HP * shieldKiboMaxHPPercent / 100, DurationMS: shieldDurationMS})
 	ctx.AddMarks("light", lightMarks)
 	ctx.Heal(combat.Heal{Name: "治愈微光", Kibo: true, IncludeKibo: true, Amount: ctx.KiboStats().Attack * traitHealKiboAttackPercent / 100})
 

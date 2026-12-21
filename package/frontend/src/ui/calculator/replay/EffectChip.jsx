@@ -58,7 +58,7 @@ export function EffectDetails({ effect, replay, now }) {
         </div>
       )}
       <div className={styles.detailsMeta}>
-        {t('replay.effectTarget')} {recipient ? recipient.name : targetLabel(effect.target)}
+        {t('replay.effectTarget')} {recipient ? recipient.name : effect.partnerOnly && effect.target === 'team' ? t('glossary.target.teamCharacters') : targetLabel(effect.target)}
         {effect.ownerElement ? ` · ${elementLabel(effect.ownerElement)}` : ''}
         {' · '}
         {effect.duration > 0 ? t('common.seconds', { n: trim(effect.duration / 1000, 1) }) : t('replay.permanent')}

@@ -26,7 +26,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	}
 	switch sig.Kind {
 	case "equip":
-		ctx.Buff(combat.Buff{Key: "dianjutang.conductivity", Name: "导电体", Target: "team", OwnerElement: "thunder",
+		ctx.Buff(combat.Buff{Key: "dianjutang.conductivity", Name: "导电体", Target: "team", Unique: true, OwnerElement: "thunder",
 			Element: "thunder", Damage: conductivityPercent / 100.0})
 	case "kibo":
 		if ctx.HasElement("thunder") {

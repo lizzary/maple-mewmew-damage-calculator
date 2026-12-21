@@ -15,6 +15,7 @@ const (
 	flowerOverlimitPercent   = 13
 	flowerCritDamagePercent  = -10
 	baseThunderDamagePercent = 1.5
+	maxStacks                = 3 // 500166010
 	thunderMarks             = 1
 	durationMS               = 16_000
 )

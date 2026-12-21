@@ -13,7 +13,7 @@ const (
 
 var Definition = combat.Factor{
 	ID: ID, Name: name, New: newCard,
-	Description: "自身造成伤害时，有5%概率使敌方防御力降低17%，持续10秒。",
+	Description: "自身造成伤害时，有5%概率使敌方防御力降低17%，持续10秒。同名效果不叠加，再次触发刷新持续时间。",
 	Values: map[string]float64{
 		"chancePercent":           chancePercent,
 		"defenseReductionPercent": defenseReductionPercent,

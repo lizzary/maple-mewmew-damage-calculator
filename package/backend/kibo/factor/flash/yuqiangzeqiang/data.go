@@ -11,7 +11,7 @@ const (
 
 var Definition = combat.FlashFactor{
 	ID: ID, Name: name, New: newCard,
-	Description: "自身对首领造成的伤害 +25%。",
+	Description: "搭档角色对首领造成的伤害 +25%。",
 	Values: map[string]float64{
 		"damagePercent": damagePercent,
 	},

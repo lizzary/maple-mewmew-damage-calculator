@@ -2,11 +2,11 @@ package yulinxuanlong
 
 import "maple/combat"
 
-type card struct{ stacks, expires int }
+type card struct{}
 
-func newCard(int) combat.Attachment { return &card{} }
+func newCard(int) combat.Attachment { return card{} }
 
-func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
+func (card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Slot != ctx.Slot() {
 		return
 	}
@@ -18,27 +18,23 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		ctx.AddMarks("ice", iceMarks)
 	case "hit":
 		if sig.Kibo && sig.Damage > 0 {
-			c.chill(ctx)
+			chill(ctx)
 		}
 	}
 }
 
-func (c *card) chill(ctx combat.Context) {
-	if ctx.Now() >= c.expires {
-		c.stacks = 0
-	}
-	c.stacks = min(maxStacks, c.stacks+1)
-	c.expires = ctx.Now() + durationMS
+func chill(ctx combat.Context) {
+	const key = "yulinxuanlong.chill"
 	// 原生公式对负的抗性变化取最小值。转成正的易伤后取较大值。
 	perStack := max(extraIceVulnerabilityCapPercent, baseIceVulnerabilityPercent+extraIceVulnerabilityPer100OverlimitPercent*ctx.KiboBaseStats().Overlimit/100) / 100
-	ctx.Buff(combat.Buff{Key: "yulinxuanlong.chill", Name: "寒冰威压", Target: "enemy", Element: "ice",
-		Vulnerability: float64(c.stacks) * perStack, DurationMS: durationMS})
+	ctx.Buff(combat.Buff{Key: key, Name: "寒冰威压", Target: "enemy", Element: "ice", Unique: true,
+		MaxStacks: maxStacks, Vulnerability: perStack, DurationMS: durationMS})
 
 	// 冰冻间隔属于目标，换人或第二只玉鳞玄龙不能绕过。
 	const cooldown = "yulinxuanlong.freezeCooldown"
-	if c.stacks == maxStacks && !ctx.HasBuff(cooldown) {
-		ctx.Buff(combat.Buff{Key: cooldown, Name: "极寒王威·冰冻冷却", Target: "enemy", DurationMS: freezeCooldownMS})
-		ctx.Buff(combat.Buff{Key: "yulinxuanlong.freeze", Name: "冰冻", Target: "enemy",
+	if ctx.BuffStacks(key) == maxStacks && !ctx.HasBuff(cooldown) {
+		ctx.Buff(combat.Buff{Key: cooldown, Name: "极寒王威·冰冻冷却", Target: "enemy", Unique: true, DurationMS: freezeCooldownMS})
+		ctx.Buff(combat.Buff{Key: "yulinxuanlong.freeze", Name: "冰冻", Target: "enemy", Unique: true,
 			Status: combat.FrozenTarget, DurationMS: freezeDurationMS})
 	}
 }

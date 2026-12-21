@@ -11,8 +11,8 @@ func grantPassive(ctx combat.Context, b combat.Buff) {
 	ctx.Buff(b)
 }
 
-// OnEquip applies permanent kibo bonuses. A team aura with the same key is
-// shared across sources, but signature-only and general bonuses have distinct keys.
+// OnEquip applies permanent kibo bonuses unless the partner is specified.
+// Team auras share a single instance across sources.
 type OnEquip []combat.Buff
 
 func (effects OnEquip) OnEvent(ctx combat.Context, sig combat.Signal) {
@@ -23,10 +23,10 @@ func (effects OnEquip) OnEvent(ctx combat.Context, sig combat.Signal) {
 		if b.BossOnly && !ctx.TargetState().Boss {
 			continue
 		}
-		if b.Target == "team" && ctx.HasBuff(b.Key) {
-			continue
+		if b.Target == "team" {
+			b.Unique = true
 		}
-		b.KiboOnly = true
+		b.KiboOnly = !b.PartnerOnly
 		grantPassive(ctx, b)
 	}
 }

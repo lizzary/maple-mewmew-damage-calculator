@@ -1,27 +1,19 @@
 import { useMemo, useState } from 'react';
 import { t } from '../../../i18n/index.js';
-import { ELEMENTS, RANK_FIELDS, ROLES, ascensionAt } from '../../../data/catalog.js';
-import { elementLabel, roleLabel, statLabel } from '../../../data/labels.js';
-import { memberSkills } from '../../../data/team.js';
-import { teamActions } from '../../../bridge/session.js';
+import { ELEMENTS, ROLES } from '../../../data/catalog.js';
+import { characterSkills } from '../../../data/descriptions.js';
+import { elementLabel, roleLabel } from '../../../data/labels.js';
+import { teamActions, prefActions, usePrefs } from '../../../bridge/session.js';
+import { useSkillTexts } from '../../../bridge/descriptions.js';
 import { LevelRuler } from '../../kit/LevelRuler.jsx';
 import { Segmented } from '../../kit/Segmented.jsx';
 import { Portrait } from '../../kit/Portrait.jsx';
 import { SearchField } from '../../kit/Bits.jsx';
 import { ElementIcon, RoleIcon } from '../../icons/ElementIcon.jsx';
-import { Block, FilterChips, Moving, StatGrid } from './editorParts.jsx';
+import { Block, DetailsToggle, FilterChips, SkillLevel } from './editorParts.jsx';
+import { SkillCard, SkillText } from './SkillText.jsx';
 import { TuningNodes } from './Tuning.jsx';
-import { rankIncrement } from './values.js';
 import styles from './CharacterTab.module.css';
-
-const SKILL_NAME = {
-  light: (c) => c.normalAttack,
-  heavy: (c) => c.actions.heavy,
-  e: (c) => c.actions.e,
-  q: (c) => c.actions.q,
-  entry: (c) => c.actions.entry,
-  exit: (c) => c.actions.exit,
-};
 
 export function CharacterTab({ position, member, catalog, team }) {
   const character = member && catalog.character[member.id];
@@ -32,20 +24,10 @@ export function CharacterTab({ position, member, catalog, team }) {
           <Block title={t('editor.level')}>
             <LevelRuler values={character.levels} value={member.level} onChange={(level) => teamActions.setLevel(position, level)} label={t('editor.level')} format={(v) => `Lv.${v}`} accent={`var(--slot-${position + 1})`} />
           </Block>
-          <Rank position={position} member={member} character={character} />
-          <Block title={t('editor.skills')}>
-            <div className={styles.skills}>
-              {memberSkills(member, character).map(({ key, level }) => (
-                <div key={key} className={styles.skill}>
-                  <div className={styles.skillText}>
-                    <span className={styles.skillKind}>{t(`glossary.skill.${key}`)}</span>
-                    <span className={styles.skillName}>{SKILL_NAME[key]?.(character) ?? ''}</span>
-                  </div>
-                  <SkillLevel level={level} />
-                </div>
-              ))}
-            </div>
+          <Block title={t('editor.rank')}>
+            <LevelRuler values={character.ranks} value={member.ascension} onChange={(rank) => teamActions.setAscension(position, rank)} label={t('editor.rank')} format={(v) => t('editor.rankValue', { n: v })} accent="var(--bell)" />
           </Block>
+          <Skills member={member} character={character} />
           {character.tunings.length > 0 && <Tuning position={position} member={member} character={character} />}
         </>
       )}
@@ -56,49 +38,87 @@ export function CharacterTab({ position, member, catalog, team }) {
   );
 }
 
-/** The rank (临阶) ruler, with the base stats the rank adds. */
-function Rank({ position, member, character }) {
-  const entry = ascensionAt(character, member.ascension);
+// The calculator's skill a group goes by, as a glyph and a kind.
+const SKILL_ICON = { light: 'light', e: 'e', q: 'q', entry: 'entry', exit: 'exit', passive: 'passive' };
+const kindOf = (skill) => (skill.group === 'normal' ? t('glossary.skillGroup.normal') : t(`glossary.skill.${skill.key}`));
+
+/**
+ * The skills as the game groups them, each at the level the rank sets, and the passive.
+ * The heading's switch opens or folds every description; a skill's own head opens or folds
+ * just that one until the switch is used again.
+ */
+function Skills({ member, character }) {
+  const texts = useSkillTexts();
+  const open = Boolean(usePrefs().skillDetails);
+  // Skills opened or folded on their own, against the switch.
+  const [flipped, setFlipped] = useState(() => new Set());
+  const skills = characterSkills(character, member.ascension, texts);
+  const flip = (group) =>
+    setFlipped((set) => {
+      const next = new Set(set);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
   return (
-    <Block title={t('editor.rank')}>
-      <LevelRuler values={character.ranks} value={member.ascension} onChange={(rank) => teamActions.setAscension(position, rank)} label={t('editor.rank')} format={(v) => t('editor.rankValue', { n: v })} accent="var(--bell)" />
-      <StatGrid rows={RANK_FIELDS.map((field) => ({ key: field, label: statLabel(field), value: rankIncrement(field, entry[field]) }))} columns={4} />
+    <Block
+      title={t('editor.skills')}
+      aside={
+        <DetailsToggle
+          open={open}
+          onChange={(next) => {
+            setFlipped(new Set());
+            prefActions.setSkillDetails(next);
+          }}
+        />
+      }
+    >
+      <div className={styles.skills}>
+        {skills.map((skill) => (
+          <SkillCard
+            key={skill.group}
+            icon={SKILL_ICON[skill.key]}
+            kind={kindOf(skill)}
+            name={skill.name}
+            meta={skill.level != null ? <SkillLevel level={skill.level} /> : null}
+            accent={character.element}
+            open={Boolean(skill.description) && open !== flipped.has(skill.group)}
+            onToggle={skill.description ? () => flip(skill.group) : undefined}
+          >
+            <SkillText description={skill.description} />
+          </SkillCard>
+        ))}
+      </div>
     </Block>
   );
 }
 
 /**
- * The tuning (定弦): the number in the heading picks it directly, and so does each node,
- * which also says what it adds.
+ * The tuning (定弦): the number in the heading picks it directly, and so does each node.
+ * The heading's switch shows or folds what each node does.
  */
 function Tuning({ position, member, character }) {
   const set = (tuning) => teamActions.setTuning(position, tuning);
+  const details = Boolean(usePrefs().tuningDetails);
   return (
     <Block
       title={t('editor.tuning')}
       aside={
-        <Segmented
-          size="sm"
-          value={member.tuning}
-          onChange={set}
-          ariaLabel={t('editor.tuning')}
-          className={styles.tuningPicker}
-          options={[0, ...character.tunings.map((node) => node.level)].map((n) => ({ value: n, label: n }))}
-        />
+        <>
+          <DetailsToggle open={details} onChange={prefActions.setTuningDetails} />
+          <Segmented
+            size="sm"
+            value={member.tuning}
+            onChange={set}
+            ariaLabel={t('editor.tuning')}
+            className={styles.tuningPicker}
+            options={[0, ...character.tunings.map((node) => node.level)].map((n) => ({ value: n, label: n }))}
+          />
+        </>
       }
     >
-      <TuningNodes nodes={character.tunings} value={member.tuning} onChange={set} />
+      <TuningNodes nodes={character.tunings} value={member.tuning} onChange={set} details={details} />
     </Block>
-  );
-}
-
-/** A skill level the rank sets: read only, and it rises or settles as the rank moves it. */
-function SkillLevel({ level }) {
-  return (
-    <span className={styles.level}>
-      <span className={styles.levelPrefix}>Lv.</span>
-      <Moving value={level} className={styles.levelValue} />
-    </span>
   );
 }
 

@@ -9,7 +9,7 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 		return
 	}
 	ctx.Buff(combat.Buff{
-		Key: "kungfu.attack", Name: "功夫是这样的！", Target: "team", DurationMS: 12000,
+		Key: "kungfu.attack", Name: "功夫是这样的！", Target: "team", PartnerOnly: true, Unique: true, DurationMS: 12000,
 		Attack: teamAttackPercent[c.grade] / 100,
 	})
 }

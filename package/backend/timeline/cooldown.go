@@ -44,7 +44,20 @@ func (a *actor) SetCooldown(key string, ms int) {
 }
 
 func (a *actor) kiboCooldownMS(ms int) int {
-	return int(math.Round(float64(ms) * max(0, 1-a.kiboPanel().CooldownReduction)))
+	return int(math.Round(float64(ms) * max(0, 1-a.cooldownReduction(true))))
+}
+
+func (a *actor) cooldownReduction(kibo bool) float64 {
+	var rate float64
+	if !kibo {
+		rate = a.stats.CooldownReduction
+	}
+	for _, e := range a.buffs {
+		if e.CooldownReduction != 0 && e.Target != "enemy" && e.Action == "" && e.Element == "" && e.affects(a, kibo) {
+			rate += e.CooldownReduction
+		}
+	}
+	return rate
 }
 
 func (a *actor) SetRemainingSkillCooldown(ms int) {
@@ -59,7 +72,7 @@ func (a *actor) SetRemainingSkillCooldown(ms int) {
 }
 
 func (a *actor) SkillCooldownMS(ms int) int {
-	return int(math.Round(float64(ms) * max(0, 1-a.stats.CooldownReduction)))
+	return int(math.Round(float64(ms) * max(0, 1-a.cooldownReduction(false))))
 }
 
 func (a *actor) ReduceTeamSkillCooldown(ms int) {
