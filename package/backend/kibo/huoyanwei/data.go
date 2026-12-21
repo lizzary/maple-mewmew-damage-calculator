@@ -46,9 +46,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		// 触碰屏障即可引爆。按单桩全中处理，场地物件只反击一次。
 		{Name: "反击爆炸", Percent: counterFireDamagePercent, ToughnessRatio: 0.646},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 127, CooldownMS: 17_000, Priority: 3, GCDMS: 2_000, SelfGroup: 3, SelfMS: 13_000, PublicMS: 2_000}, // 501023
+		{Frames: 115, CooldownMS: 10_000, Priority: 2, GCDMS: 2_000, SelfGroup: 2, SelfMS: 8_000, PublicMS: 2_000},  // 501005
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"岩甲"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.3335, Attack: 0.5387, Defense: 2.317, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.1374, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.3335, Attack: 0.5387, Defense: 2.317, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.1374, CritDamage: 1.5,
+		EnergyPerSecond: 0.1124, AutoEnergyRecharge: 0.0003, AttackEnergyRecharge: 0.0003,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

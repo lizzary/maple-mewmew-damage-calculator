@@ -57,7 +57,10 @@ var Definition = combat.NewKibo(combat.Gear{
 	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"温暖绒毛"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.8558, Attack: 1.0075, Defense: 1.2637, BreakPower: 1.5, Overlimit: 0.5888, CritRate: 0.2698, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.8558, Attack: 1.0075, Defense: 1.2637, BreakPower: 1.5, Overlimit: 0.5888, CritRate: 0.2698, CritDamage: 1.5,
+		EnergyPerSecond: 0.1869, AutoEnergyRecharge: 0.0005, AttackEnergyRecharge: 0.0005,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

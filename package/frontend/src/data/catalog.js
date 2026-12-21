@@ -195,6 +195,9 @@ export function buildCatalog(raw) {
       activeSkill: k.activeSkill,
       // Each member's kibo starts this cooldown when its skill is cast; null from a backend without one.
       cooldown: k.cooldownMs ?? null,
+      // Its energy gauge, apart from its partner's: the skill needs it full and empties it. Null
+      // from a backend without kibo energy. How fast it refills is in the panels (energyPerSecond).
+      maxEnergy: k.kiboMaxEnergy ?? null,
       // The signature move (特技) runs this long beside its partner and lands every hit at its end.
       castDuration: k.castDurationMs ?? 0,
       timeStops: windowsOf(k.timeStopWindowsMs),

@@ -13,6 +13,7 @@ func NewKibo(g Gear, newCard func(int) Attachment) Gear {
 	// Omitted source uses stage I. Stage II raises stats, III–VI also raise the skill.
 	g.SkillLevelBySource = []int{1, 1, 1, 2, 3, 4, 5}
 	g.CooldownMS = g.EffectiveKiboCooldownMS()
+	g.KiboMaxEnergy = g.EffectiveKiboMaxEnergy()
 	g.New = func(b GearBuild) (Attachment, error) {
 		if err := b.Potential.Validate(); err != nil {
 			return nil, err

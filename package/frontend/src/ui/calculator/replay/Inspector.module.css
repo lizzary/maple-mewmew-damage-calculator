@@ -121,6 +121,13 @@
   color: var(--sky-600);
 }
 
+/* The kibo's name row with its energy gauge just under it, held a little closer than the meters above. */
+.kiboBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
 /* The kibo beside its partner: its name and the damage it has dealt so far. */
 .kibo {
   display: grid;

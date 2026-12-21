@@ -42,9 +42,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	ID: "feixinque", Name: "飞信雀", Rarity: "4星",
 	ActiveSkill: "医疗快递", CooldownMS: 24_000, JointStrike: jointStrike,
 	KiboElement: "wind", CastDurationMS: combat.FramesMS(195),
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 90, CooldownMS: 10_000, Priority: 3, GCDMS: 2_000, SelfGroup: 2, SelfMS: 10_000, PublicMS: 2_000}, // 504031
+		{Frames: 94, CooldownMS: 4_000, Priority: 2, GCDMS: 2_000, SelfGroup: 1, SelfMS: 4_000, PublicMS: 2_000},   // 504081
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"暖绒绒"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.2485, Attack: 0.6386, Defense: 1.7433, BreakPower: 1, Overlimit: 0.5224, CritRate: 0.1325, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.2485, Attack: 0.6386, Defense: 1.7433, BreakPower: 1, Overlimit: 0.5224, CritRate: 0.1325, CritDamage: 1.5,
+		EnergyPerSecond: 0.1067, AutoEnergyRecharge: 0.0005, AttackEnergyRecharge: 0.0005,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

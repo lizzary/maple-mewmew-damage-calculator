@@ -46,7 +46,10 @@ var Definition = combat.NewKibo(combat.Gear{
 	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"聪慧眼神"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.7661, Attack: 0.9553, Defense: 0.963, BreakPower: 2, Overlimit: 0.6198, CritRate: 0.2443, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.7661, Attack: 0.9553, Defense: 0.963, BreakPower: 2, Overlimit: 0.6198, CritRate: 0.2443, CritDamage: 1.5,
+		EnergyPerSecond: 0.1124, AutoEnergyRecharge: 0.0002, AttackEnergyRecharge: 0.0002,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

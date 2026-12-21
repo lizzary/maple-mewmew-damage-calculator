@@ -47,6 +47,8 @@ func (a *actor) performJointStrike() error {
 	}
 	start := a.now
 	launch := start + skill.PreparationMS
+	// 角色允许输入后，奇波的合击动作仍可能挡住轻击或 E 发来的响应通知。
+	a.interruptOrdinary(max(start+duration, launch+combat.FramesMS(a.kibo.JointStrikeFrames)), launch)
 	a.advance(launch)
 	a.SetCooldown(string(combat.JointStrike), skill.CooldownMS)
 	name := "星结合击·" + skill.Name
@@ -67,7 +69,7 @@ func (a *actor) performJointStrike() error {
 	a.advance(launch + heroMS)
 	level := a.def.Ascensions[a.build.Ascension].SkillLevels["e"]
 	a.resolvingAction = combat.JointStrike
-	a.autoResource = combat.Resource{EnergyGain: hit.EnergyGain}
+	a.autoResource = combat.Resource{EnergyGain: hit.EnergyGain, KiboEnergyGain: hit.KiboEnergyGain}
 	a.Hit(combat.Hit{Name: "星结合击", Element: hit.Element, NoElementTag: hit.NoElementTag,
 		Ratio: progression.Ratio(hit.BasePercent, level), BreakRemaining: true})
 	a.resolvingAction = ""

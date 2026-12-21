@@ -46,9 +46,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	Signature: []combat.KiboHit{
 		{Percent: windDamagePercent, ToughnessRatio: 1.616},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 94, CooldownMS: 4_000, Priority: 4, GCDMS: 2_000, SelfGroup: 1, SelfMS: 4_000, PublicMS: 2_000},    // 504051
+		{Frames: 174, CooldownMS: 17_000, Priority: 5, GCDMS: 2_000, SelfGroup: 3, SelfMS: 17_000, PublicMS: 2_000}, // 504073
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"鹰眼"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.655, Attack: 1.3548, Defense: 0.4788, BreakPower: 1, Overlimit: 0.5888, CritRate: 0.4072, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.655, Attack: 1.3548, Defense: 0.4788, BreakPower: 1, Overlimit: 0.5888, CritRate: 0.4072, CritDamage: 1.5,
+		EnergyPerSecond: 0.1067, AutoEnergyRecharge: 0.0003, AttackEnergyRecharge: 0.0003,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

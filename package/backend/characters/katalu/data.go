@@ -70,7 +70,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 108005125
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, KiboEnergyGain: 6.5, AttackFrames: 50}, // 108005125
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -86,17 +86,17 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		// 第三段的 108005097/128 是两击火伤，108005094 是四击地伤。重击 102/104 均为火。
-		"light1":     {EnergyGain: 1.0598, ToughnessRatio: 2 * .1333, Hits: 2, Element: "fire"},
-		"light2":     {EnergyGain: 1.7495, ToughnessRatio: 5 * .0866, Hits: 5, Element: "fire"},
-		"light3":     {EnergyGain: .34 * 2, ToughnessRatio: 2 * .0861, Hits: 2, Element: "fire"},
-		"lightEarth": {EnergyGain: .34 * 4, ToughnessRatio: 4 * .0861, Hits: 4},
-		"heavy":      {EnergyGain: 4, ToughnessRatio: 8 * .125, Hits: 8, Element: "fire"},
-		"e":          {EnergyGain: 6 * .3499, ToughnessRatio: 6 * .0865, Hits: 6},
-		"eMiddle":    {EnergyGain: 4 * .3499, ToughnessRatio: 4 * .0865, Hits: 4},
-		"eTail":      {EnergyGain: 3 * .3499, ToughnessRatio: 3 * .0865, Hits: 3},
+		"light1":     {EnergyGain: 1.0598, KiboEnergyGain: 2 * 2.0799, ToughnessRatio: 2 * .1333, Hits: 2, Element: "fire"},
+		"light2":     {EnergyGain: 1.7495, KiboEnergyGain: 5 * 1.35, ToughnessRatio: 5 * .0866, Hits: 5, Element: "fire"},
+		"light3":     {EnergyGain: .34 * 2, KiboEnergyGain: 2 * 1.34, ToughnessRatio: 2 * .0861, Hits: 2, Element: "fire"},
+		"lightEarth": {EnergyGain: .34 * 4, KiboEnergyGain: 4 * 1.34, ToughnessRatio: 4 * .0861, Hits: 4},
+		"heavy":      {EnergyGain: 4, KiboEnergyGain: 8 * 1.95, ToughnessRatio: 8 * .125, Hits: 8, Element: "fire"},
+		"e":          {EnergyGain: 6 * .3499, KiboEnergyGain: 6 * 1.35, ToughnessRatio: 6 * .0865, Hits: 6},
+		"eMiddle":    {EnergyGain: 4 * .3499, KiboEnergyGain: 4 * 1.35, ToughnessRatio: 4 * .0865, Hits: 4},
+		"eTail":      {EnergyGain: 3 * .3499, KiboEnergyGain: 3 * 1.35, ToughnessRatio: 3 * .0865, Hits: 3},
 		"q":          {ToughnessRatio: 4 * .30, Hits: 4},
 		"qTail":      {ToughnessRatio: 3 * .30, Hits: 3},
-		"exit":       {EnergyGain: 2.01, ToughnessRatio: 3 * .1666, Hits: 3},
+		"exit":       {EnergyGain: 2.01, KiboEnergyGain: 3 * 2.5999, ToughnessRatio: 3 * .1666, Hits: 3},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

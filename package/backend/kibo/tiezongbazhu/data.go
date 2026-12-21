@@ -48,9 +48,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "霸主奔袭·雷电", Percent: thunderBoltDamagePercent, ToughnessRatio: 0.202},
 		{Name: "霸主奔袭·冲刺", Count: 5, Percent: thunderBoltDamagePercent, ToughnessRatio: 0.202},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 190, CooldownMS: 17_000, InitialCooldownMS: 8_000, Priority: 3, GCDMS: 2_000, SelfGroup: 3, SelfMS: 6_800, PublicMS: 2_000}, // 507033
+		{Frames: 135, CooldownMS: 10_000, Priority: 2, GCDMS: 2_000, SelfGroup: 2, SelfMS: 4_000, PublicMS: 2_000},                           // 507042
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"元素之角"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.7893, Attack: 1.2889, Defense: 0.7482, BreakPower: 1.5, Overlimit: 0.9173, CritRate: 0.275, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.7893, Attack: 1.2889, Defense: 0.7482, BreakPower: 1.5, Overlimit: 0.9173, CritRate: 0.275, CritDamage: 1.5,
+		EnergyPerSecond: 0.1577, AutoEnergyRecharge: 0.0006, AttackEnergyRecharge: 0.0006,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},

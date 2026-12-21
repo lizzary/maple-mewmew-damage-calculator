@@ -52,7 +52,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		stage := c.stage%3 + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("坚盾乱打·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{9, 7, 7}[stage-1]
+		return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(lightFrames[stage-1]), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.stage = stage
 			ctx.Hit(combat.Hit{Name: name + "·火", Element: "fire", Ratio: c.ratio(key, action)})
 			ctx.ApplyResource(key)
@@ -72,7 +73,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("掩身冲锋冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "掩身冲锋", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "掩身冲锋", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 17, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "掩身冲锋", Flat: ctx.Defense() * c.ratio("e", action)})
 			ctx.ApplyResource("e")

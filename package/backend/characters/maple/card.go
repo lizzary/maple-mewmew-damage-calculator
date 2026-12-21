@@ -91,7 +91,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.lightStage%len(lightBase) + 1
 		name := fmt.Sprintf("星喵舞步·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{3, 3, 0, 3}[stage-1]
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.lightStage = stage
 			c.hit(ctx, name, progression.Ratio(lightBase[stage-1], c.skillLevels["light"]))
 		}}, nil
@@ -150,7 +151,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 func (c *card) spin(ctx combat.Context) (combat.Plan, error) {
 	hadCombo := ctx.HasBuff(comboKey)
 	if ctx.Now() < c.secondSpinUntil {
-		return combat.Plan{Name: "闪亮旋风·第二段", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(secondSpinFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "闪亮旋风·第二段", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(secondSpinFrames), KiboResponseFrame: combat.Missing, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			c.secondSpinUntil = 0
 			// 原生动作有七次命中，每次都可以触发一次喵喵连击。

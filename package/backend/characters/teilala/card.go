@@ -40,7 +40,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage%len(lightParts) + 1
 		name := fmt.Sprintf("狼行焰影·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: combat.FramesMS(lightFrames[stage-1]), ResourceKey: fmt.Sprintf("light%d", stage), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{9, 7, 7, 9, 29}[stage-1]
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(lightFrames[stage-1]), ResourceKey: fmt.Sprintf("light%d", stage), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.stage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightParts[stage-1], c.levels["light"])})
 			if stage == 5 {
@@ -77,7 +78,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("跃空行枪冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "跃空行枪", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "跃空行枪", DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 17, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ctx.Hit(combat.Hit{Name: "跃空行枪", Ratio: c.ratio("e", action)})
 			ctx.AddMarks("fire", 1)

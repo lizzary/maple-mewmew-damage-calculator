@@ -9,6 +9,7 @@ import (
 const (
 	expiry = iota
 	tick
+	ordinaryDecision
 )
 
 // Each heap holds deadlines in its own clock. A new stop changes the mapping
@@ -106,6 +107,11 @@ func (s *scheduler) next(to int) (scheduled, bool) {
 		}
 		ev := t.queue[0]
 		ev.at = max(s.now, t.stops.deadline(ev.at))
+		// 输入窗口同毫秒先结算收招、回能和手动指令。自主出招留到
+		// 下一次推进，避免抢先开启与特技共享的冷却组。
+		if ev.priority == ordinaryDecision && ev.at == to {
+			continue
+		}
 		if queue == nil || ev.before(next) {
 			next, queue = ev, &t.queue
 		}
@@ -118,6 +124,9 @@ func (s *scheduler) next(to int) (scheduled, bool) {
 }
 
 func (s *simulation) advance(to int) {
+	if s.started && to > s.now && len(s.actors) > 0 {
+		s.actors[s.active].startOrdinaryAI()
+	}
 	s.capture()
 	for {
 		ev, ok := s.next(to)

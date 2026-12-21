@@ -69,7 +69,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.8299, AttackFrames: 85}, // 107002249
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.8299, KiboEnergyGain: 11.05, AttackFrames: 85}, // 107002249
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -85,13 +85,13 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	// 公测 3217420，10700201–04、10、12、13。快速重击与普通重击同为 107002224 七击。
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: 2 * .17, ToughnessRatio: 2 * .0416, Hits: 2},
-		"light2": {EnergyGain: 4 * .7799, ToughnessRatio: 4 * .1937, Hits: 4},
-		"light3": {EnergyGain: 11 * .2599, ToughnessRatio: 11 * .0659, Hits: 11},
-		"light4": {EnergyGain: 9 * .36, ToughnessRatio: 9 * .0888, Hits: 9},
-		"heavy":  {EnergyGain: 3.22, ToughnessRatio: .7994, Hits: 7},
+		"light1": {EnergyGain: 2 * .17, KiboEnergyGain: 2 * 0.6499, ToughnessRatio: 2 * .0416, Hits: 2},
+		"light2": {EnergyGain: 4 * .7799, KiboEnergyGain: 4 * 3.0199, ToughnessRatio: 4 * .1937, Hits: 4},
+		"light3": {EnergyGain: 11 * .2599, KiboEnergyGain: 11 * 1.0299, ToughnessRatio: 11 * .0659, Hits: 11},
+		"light4": {EnergyGain: 9 * .36, KiboEnergyGain: 9 * 1.3899, ToughnessRatio: 9 * .0888, Hits: 9},
+		"heavy":  {EnergyGain: 3.22, KiboEnergyGain: 7 * 1.7799, ToughnessRatio: .7994, Hits: 7},
 		// 浮茵 107002252 六发及各自子弹共十二击，另有 107002253 直击六次。
-		"e":    {EnergyGain: 18 * .27, ToughnessRatio: 18 * .0666, Hits: 18},
+		"e":    {EnergyGain: 18 * .27, KiboEnergyGain: 18 * 1.0399, ToughnessRatio: 18 * .0666, Hits: 18},
 		"q":    {ToughnessRatio: 1.8, Hits: 5},
 		"exit": {},
 	},

@@ -39,7 +39,10 @@ var Definition = combat.NewKibo(combat.Gear{
 	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"资深猎手"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.4651, Attack: 1.304, Defense: 0.4536, BreakPower: 1, Overlimit: 1.1866, CritRate: 0.3093, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.4651, Attack: 1.304, Defense: 0.4536, BreakPower: 1, Overlimit: 1.1866, CritRate: 0.3093, CritDamage: 1.5,
+		EnergyPerSecond: 0.1011, AutoEnergyRecharge: 0.0004, AttackEnergyRecharge: 0.0004,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

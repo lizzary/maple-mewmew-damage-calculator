@@ -457,8 +457,18 @@ export function stateAt(replay, t, frameIndex = frameIndexAt(replay, t)) {
       damage: m.damage,
       kiboDamage: m.kiboDamage ?? 0,
       panel: m.panel,
-      // The kibo's own sheet at this moment: its panel for a hit of its element and its break power.
-      kibo: m.kibo?.panel ? { panel: m.kibo.panel, breakPower: m.kibo.breakPower ?? 0, hpFraction: m.kibo.hpFraction ?? 1 } : null,
+      // The kibo's own sheet at this moment: its panel for a hit of its element, its break power
+      // and its energy, out of a full gauge (`maxEnergy`). Results saved before a kibo's
+      // signature move needed energy have no gauge: both are null there.
+      kibo: m.kibo?.panel
+        ? {
+            panel: m.kibo.panel,
+            breakPower: m.kibo.breakPower ?? 0,
+            hpFraction: m.kibo.hpFraction ?? 1,
+            energy: m.kibo.maxEnergy ? (m.kibo.energy ?? 0) : null,
+            maxEnergy: m.kibo.maxEnergy || null,
+          }
+        : null,
       cooldowns: Object.entries(m.cooldowns ?? {}).map(([key, cd]) => ({ key, until: cd.untilMs, total: Math.max(1, cd.untilMs - cd.fromMs) })),
       effects: m.effects.map(effect).filter(Boolean),
     })),

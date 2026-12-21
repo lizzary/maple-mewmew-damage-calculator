@@ -74,14 +74,15 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 	case combat.Light:
 		if c.thrustReady {
 			// 两种起手都跳转到 19900101 子技能 1。199001075 归普攻，使用普攻等级。
-			return combat.Plan{Name: "跃动之星·突刺", ResourceKey: "thrust", DurationMS: combat.FramesMS(thrustFrames), Apply: func(ctx combat.Context) {
+			return combat.Plan{Name: "跃动之星·突刺", ResourceKey: "thrust", DurationMS: combat.FramesMS(thrustFrames), KiboResponseFrame: combat.Missing, Apply: func(ctx combat.Context) {
 				c.thrustReady, c.stage = false, 2
 				ctx.Hit(combat.Hit{Name: "跃动之星·突刺", Ratio: c.ratio("thrust", combat.Light)})
 			}}, nil
 		}
 		stage := c.stage%lightStages + 1
 		name := fmt.Sprintf("跃动之星·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{9, 8, 15, 9, 8}[stage-1]
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.stage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightParts[stage-1], c.levels["light"])})
 		}}, nil

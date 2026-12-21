@@ -138,7 +138,8 @@ func (b *setBonus) OnEvent(ctx combat.Context, sig combat.Signal) {
 			return
 		}
 		b.readyAt = ctx.Now() + 12000
-		buff.Target, buff.DurationMS, buff.EnergyRecharge = "team", 30000, .20
+		// 199999140 的触发目标 15（全体角色）不包括奇波。
+		buff.Target, buff.DurationMS, buff.EnergyRecharge, buff.PartnerOnly = "team", 30000, .20, true
 	default:
 		return
 	}

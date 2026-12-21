@@ -44,7 +44,10 @@ var Definition = combat.NewKibo(combat.Gear{
 	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"温暖绒毛", "聚能花纹"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.0492, Attack: 0.7406, Defense: 1.4504, BreakPower: 1, Overlimit: 1.3449, CritRate: 0.1575, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.0492, Attack: 0.7406, Defense: 1.4504, BreakPower: 1, Overlimit: 1.3449, CritRate: 0.1575, CritDamage: 1.5,
+		EnergyPerSecond: 0.1146, AutoEnergyRecharge: 0.0006, AttackEnergyRecharge: 0.0006,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},
@@ -57,6 +60,7 @@ var Definition = combat.NewKibo(combat.Gear{
 		"kiboAttackPerHitPercent": {attackPerHitPercent},
 		"maxAttackStacks":         {maxAttackStacks},
 		"kiboSkillDamagePercent":  {furSkillDamagePercent},
-		"kiboEnergyPerMarkGain":   {markEnergy},
+		"teamEnergyPerMark":       {markEnergy},
+		"kiboEnergyPerMarkGain":   {0},
 	},
 }, newCard)

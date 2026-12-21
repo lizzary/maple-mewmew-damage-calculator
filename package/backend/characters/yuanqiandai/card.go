@@ -110,7 +110,11 @@ func (c *card) light(ctx combat.Context) combat.Plan {
 	}
 	step := lightSteps[i]
 	name, key := "乱刀·断界·轻击"+step.label, "light"+step.suffix
-	return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(step.frames), Apply: func(ctx combat.Context) {
+	responseFrame := 1
+	if i == 0 {
+		responseFrame = 0
+	}
+	return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(step.frames), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 		ctx.RemoveBuff(thirdKey)
 		c.nextLight = (i + 1) % len(lightSteps)
 		// 同一动作终点按子技能顺序处理逐击与扣层，四弦只影响扣层后的命中。

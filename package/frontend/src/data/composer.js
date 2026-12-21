@@ -2,17 +2,25 @@
 import { t } from '../i18n/index.js';
 import { ACTIONS } from './sequence.js';
 import { jointStrikeMove } from './catalog.js';
-import { countdown, trim } from './format.js';
+import { countdown, floorTenth, trim } from './format.js';
 import { readTiming, timeAxes } from './timeAxis.js';
+
+/** A number as the backend prints it (Go's %g), exponent included: 49.25553894042969, 1.52587890625e-05. */
+const NUMBER = String.raw`-?\d+(?:\.\d+)?(?:e[-+]?\d+)?`;
+const ENERGY_SHORT = new RegExp(`能量不足（(${NUMBER})/(${NUMBER})）`, 'g');
 
 /**
  * A backend reason with its countdown in seconds: "闪亮旋风冷却还剩 22000 ms" and
  * "震地回响冷却中，还需 500 毫秒" read "… 22 秒" and "… 0.5 秒". Countdowns round up
- * to a tenth, so "切换角色冷却中，还需 83 毫秒" reads "… 0.1 秒", never 0.
+ * to a tenth, so "切换角色冷却中，还需 83 毫秒" reads "… 0.1 秒", never 0. Energy reads
+ * to a tenth, rounded down like the gauges: "星决能量不足（1.4178000000000004/100）" and
+ * "震地回响奇波能量不足（99.96/100）" read "（1.4/100）" and "（99.9/100）".
  */
 export function readableReason(reason) {
   if (!reason) return reason ?? null;
-  return reason.replace(/(\d+)\s*(?:毫秒|ms(?![A-Za-z]))/g, (_, ms) => t('common.seconds', { n: trim(countdown(Number(ms)), 1) }));
+  return reason
+    .replace(/(\d+)\s*(?:毫秒|ms(?![A-Za-z]))/g, (_, ms) => t('common.seconds', { n: trim(countdown(Number(ms)), 1) }))
+    .replace(ENERGY_SHORT, (_, have, full) => `能量不足（${trim(floorTenth(Number(have)), 1)}/${trim(Number(full), 1)}）`);
 }
 
 /**
@@ -87,6 +95,10 @@ export function composerModel(probe, request, sequence) {
             positions[i],
             {
               energy: m.energy,
+              // A kibo's signature move needs its own gauge full, apart from the 星决 energy;
+              // both null for a member without a kibo.
+              kiboEnergy: m.kiboMaxEnergy ? (m.kiboEnergy ?? 0) : null,
+              kiboMaxEnergy: m.kiboMaxEnergy || null,
               cooldowns: Object.fromEntries(
                 Object.entries(m.cooldowns ?? {}).map(([key, cd]) => [
                   key,

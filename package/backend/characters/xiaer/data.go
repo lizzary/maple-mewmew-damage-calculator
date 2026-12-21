@@ -84,7 +84,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.8999, AttackFrames: 55, Element: "light"}, // 109002176
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.8999, KiboEnergyGain: 7.4099, AttackFrames: 55, Element: "light"}, // 109002176
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -100,19 +100,19 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 560,
 	Resources: map[string]combat.Resource{
 		// 3217420 流水贯石的六段普攻。10900202 的两次 12% 和三次 14% 续接各占一次输入。
-		"light1": {EnergyGain: 2 * .33, ToughnessRatio: 2 * .0833, Hits: 2},
-		"light2": {EnergyGain: 2 * .4199, ToughnessRatio: 2 * .105, Hits: 2},
-		"light3": {EnergyGain: 3 * .4199, ToughnessRatio: 3 * .105, Hits: 3},
-		"light4": {EnergyGain: 2 * .6999, ToughnessRatio: 2 * .175, Hits: 2},
-		"light5": {EnergyGain: 5 * .37, ToughnessRatio: 5 * .0916, Hits: 5},
-		"light6": {EnergyGain: 9 * .2099, ToughnessRatio: 9 * .0537, Hits: 9},
+		"light1": {EnergyGain: 2 * .33, KiboEnergyGain: 2 * 1.2999, ToughnessRatio: 2 * .0833, Hits: 2},
+		"light2": {EnergyGain: 2 * .4199, KiboEnergyGain: 2 * 1.6399, ToughnessRatio: 2 * .105, Hits: 2},
+		"light3": {EnergyGain: 3 * .4199, KiboEnergyGain: 3 * 1.6399, ToughnessRatio: 3 * .105, Hits: 3},
+		"light4": {EnergyGain: 2 * .6999, KiboEnergyGain: 2 * 2.73, ToughnessRatio: 2 * .175, Hits: 2},
+		"light5": {EnergyGain: 5 * .37, KiboEnergyGain: 5 * 1.4299, ToughnessRatio: 5 * .0916, Hits: 5},
+		"light6": {EnergyGain: 9 * .2099, KiboEnergyGain: 9 * 0.8399, ToughnessRatio: 9 * .0537, Hits: 9},
 		// 重击的突刺、收尾各 5 击。投枪三档均为 6 击，另计一弦连击。
-		"heavy": {EnergyGain: 10 * .61, ToughnessRatio: 10 * .1516, Hits: 10, Element: "light"},
-		"spear": {EnergyGain: 6 * .6899, ToughnessRatio: 6 * .1716, Hits: 6, Element: "light"},
-		"combo": {EnergyGain: 5 * .31, ToughnessRatio: 5 * .0783, Hits: 5, Element: "light"},
-		"e":     {EnergyGain: 11 * .2599, ToughnessRatio: 11 * .0651, Hits: 11, Element: "light"},
+		"heavy": {EnergyGain: 10 * .61, KiboEnergyGain: 10 * 2.3699, ToughnessRatio: 10 * .1516, Hits: 10, Element: "light"},
+		"spear": {EnergyGain: 6 * .6899, KiboEnergyGain: 6 * 2.68, ToughnessRatio: 6 * .1716, Hits: 6, Element: "light"},
+		"combo": {EnergyGain: 5 * .31, KiboEnergyGain: 5 * 1.22, ToughnessRatio: 5 * .0783, Hits: 5, Element: "light"},
+		"e":     {EnergyGain: 11 * .2599, KiboEnergyGain: 11 * 1.0199, ToughnessRatio: 11 * .0651, Hits: 11, Element: "light"},
 		"q":     {ToughnessRatio: 11 * .1727, Hits: 11, Element: "light"},
-		"entry": {EnergyGain: 6 * .86, ToughnessRatio: 6 * .2138, Hits: 6, Element: "light"},
+		"entry": {EnergyGain: 6 * .86, KiboEnergyGain: 6 * 3.3399, ToughnessRatio: 6 * .2138, Hits: 6, Element: "light"},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

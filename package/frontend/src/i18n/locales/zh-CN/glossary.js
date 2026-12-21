@@ -321,6 +321,7 @@ export default {
   },
   resource: {
     energyGain: '回能',
+    kiboEnergyGain: '奇波回能',
     toughnessRatio: '削韧倍率',
     hits: '命中次数',
   },
@@ -791,7 +792,7 @@ export default {
   },
   // Effects of holding and bursting marks (timeline/reactions.go).
   mark: {
-    light: { hold: '普通命中触发「平和」，按每枚 1% 攻击打出光超限，全队共享 5 秒间隔', burst: '超限命中回能 0.3799、削韧倍率 9.37%，再附加一次 30% × 枚数 攻击的真实伤害' },
+    light: { hold: '普通命中触发「平和」，按每枚 1% 攻击打出光超限，全队共享 5 秒间隔', burst: '超限命中回能 0.3799，在场角色引爆时每只奇波回能 1.46；削韧倍率 9.37%，再附加一次 30% × 枚数 攻击的真实伤害' },
     wood: { hold: '超限会心率 +0.2%', burst: '全队超限强度 +0.6% × 枚数，持续 15 秒' },
     wind: { hold: '星决能量回复 +0.4%', burst: '施放者回复 0.3 × 枚数 点能量，不受能量回复加成影响' },
     fire: { hold: '攻击 +0.5%', burst: '6 秒内每秒一次火超限，每跳 10% × 枚数 攻击' },

@@ -77,13 +77,13 @@ var flurryHits = [...]int{2, 5, 5, 5, 5, 8}
 
 func flurryResource(hits int) combat.Resource {
 	n := float64(hits)
-	return combat.Resource{EnergyGain: n * .2199, ToughnessRatio: n * .0541, Hits: hits}
+	return combat.Resource{EnergyGain: n * .2199, KiboEnergyGain: n * 0.85, ToughnessRatio: n * .0541, Hits: hits}
 }
 
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 101007154
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, KiboEnergyGain: 6.5, AttackFrames: 50}, // 101007154
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -99,9 +99,9 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		// 10100701 首段自动衔接 10100702，分开结算 088 单击与 007/100 三击。
-		"light1":      {EnergyGain: .73, ToughnessRatio: .1833},
-		"light2":      {EnergyGain: 3 * .36, ToughnessRatio: 3 * .0888, Hits: 3},
-		"light3":      {EnergyGain: 1.07, ToughnessRatio: .2666},
+		"light1":      {EnergyGain: .73, KiboEnergyGain: 2.8599, ToughnessRatio: .1833},
+		"light2":      {EnergyGain: 3 * .36, KiboEnergyGain: 3 * 1.3899, ToughnessRatio: 3 * .0888, Hits: 3},
+		"light3":      {EnergyGain: 1.07, KiboEnergyGain: 4.1599, ToughnessRatio: .2666},
 		"flurry1":     flurryResource(flurryHits[0]),
 		"flurry2":     flurryResource(flurryHits[1]),
 		"flurry3":     flurryResource(flurryHits[2]),
@@ -109,12 +109,12 @@ var Definition = combat.Character{
 		"flurry5":     flurryResource(flurryHits[4]),
 		"flurry6":     flurryResource(flurryHits[5]),
 		"flurryHit":   flurryResource(1),
-		"heavy":       {EnergyGain: 4 * .36, ToughnessRatio: 4 * .0895, Hits: 4},
-		"heavyFollow": {EnergyGain: 5 * .5699, ToughnessRatio: 5 * .1433, Hits: 5},
+		"heavy":       {EnergyGain: 4 * .36, KiboEnergyGain: 4 * 1.3999, ToughnessRatio: 4 * .0895, Hits: 4},
+		"heavyFollow": {EnergyGain: 5 * .5699, KiboEnergyGain: 5 * 2.24, ToughnessRatio: 5 * .1433, Hits: 5},
 		// 下列三招按单击录入，在授予地印的节点切换削韧效率。
-		"eHit":    {EnergyGain: .7599, ToughnessRatio: .1888},
+		"eHit":    {EnergyGain: .7599, KiboEnergyGain: 2.95, ToughnessRatio: .1888},
 		"qHit":    {ToughnessRatio: .2981},
-		"exitHit": {EnergyGain: .31, ToughnessRatio: .077, Untagged: true}, // 101007101 仅 22、31。
+		"exitHit": {EnergyGain: .31, KiboEnergyGain: 1.2, ToughnessRatio: .077, Untagged: true}, // 101007101 仅 22、31。
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

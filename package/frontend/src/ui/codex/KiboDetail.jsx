@@ -37,6 +37,8 @@ export function KiboDetail({ kibo, catalog }) {
   const tiers = Math.max(1, ...tiered.map(([, v]) => v.length));
   const lowered = Boolean(build.potential);
   const sourceOptions = ROMAN.map((_, i) => ({ value: i, label: sourceLabel(i) }));
+  // What it refills by itself each second while its partner is on the field (the same at every level).
+  const regen = kibo.panels[build.level]?.energyPerSecond ?? 0;
 
   return (
     <div className={styles.detail}>
@@ -114,6 +116,8 @@ export function KiboDetail({ kibo, catalog }) {
         <div className={styles.moveMeta}>
           {kibo.castDuration > 0 && <Chip icon="clock">{t('codex.castFor', { n: secondsText(kibo.castDuration) })}</Chip>}
           {kibo.cooldown != null && <Chip>{t('editor.cooldown', { n: trim(kibo.cooldown / 1000, 1) })}</Chip>}
+          {kibo.maxEnergy != null && <Chip icon="energy">{t('codex.energyCost', { n: trim(kibo.maxEnergy, 1) })}</Chip>}
+          {regen > 0 && <Chip>{t('codex.energyRegen', { n: trim(regen, 4) })}</Chip>}
           {kibo.timeStops.map((stop) => (
             <Chip key={stop.start} icon="timeStop">
               {t('codex.stopAt', { from: secondsText(stop.start), to: secondsText(stop.end) })}

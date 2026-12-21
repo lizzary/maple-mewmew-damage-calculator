@@ -71,7 +71,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage % 3
 		name := fmt.Sprintf("疾风之箭·轻击%d", stage+1)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage+1), DurationMS: combat.FramesMS(lightFrames[stage]), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage+1), DurationMS: combat.FramesMS(lightFrames[stage]), KiboRepeatFrame: [...]int{0, 4, 0}[stage], Apply: func(ctx combat.Context) {
 			c.stage = stage + 1
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) * lightPortions[stage] / 111})
 			c.whisper(ctx, lightArrows[stage])
@@ -111,7 +111,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("穿流之舞冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "穿流之舞", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		// 滑铲第 3 帧切至 10700142，该轨第 8 帧广播搭档指令。
+		return combat.Plan{Name: "穿流之舞", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 3 + 8, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			// 木段四次等倍率命中；第一击消耗木印记后，盛放可提升后续命中的超限强度。
 			wood := c.ratio("e", action)

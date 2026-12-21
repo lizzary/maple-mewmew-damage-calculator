@@ -139,7 +139,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("女仆的问候礼冷却还剩 %d ms", ms)
 		}
-		return combat.Plan{Name: "女仆的问候礼", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "女仆的问候礼", DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 11, Apply: func(ctx combat.Context) {
 			c.lightStage, c.nextHeavy = 0, 2
 			if c.tuning >= 1 {
 				c.nextHeavy = 3 // 112001281 将 E 后的重击输入从分轨 10 切至 11。

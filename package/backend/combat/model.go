@@ -19,7 +19,8 @@ const (
 )
 
 type Stats struct {
-	HealingBonus         float64 `json:"healingBonus,omitempty"` // outgoing healing, before recipient bonuses
+	EnergyPerSecond      float64 `json:"energyPerSecond,omitempty"` // 110: 奇波搭档为主控时的每秒基础回复
+	HealingBonus         float64 `json:"healingBonus,omitempty"`    // outgoing healing, before recipient bonuses
 	CooldownReduction    float64 `json:"cooldownReduction,omitempty"`
 	EnergyRecharge       float64 `json:"energyRecharge,omitempty"`
 	AttackEnergyRecharge float64 `json:"attackEnergyRecharge,omitempty"`
@@ -63,11 +64,12 @@ type Character struct {
 // JointStrikeHit is the lead's slot 208 hit. Level follows E, but E-only
 // modifiers do not apply. AttackFrames is the first normal attack window.
 type JointStrikeHit struct {
-	NoElementTag bool    `json:"noElementTag,omitempty"`
-	BasePercent  float64 `json:"basePercent"`
-	EnergyGain   float64 `json:"energyGain"`
-	AttackFrames int     `json:"attackFrames"`
-	Element      string  `json:"element,omitempty"` // empty uses the lead's element
+	KiboEnergyGain float64 `json:"kiboEnergyGain"`
+	NoElementTag   bool    `json:"noElementTag,omitempty"`
+	BasePercent    float64 `json:"basePercent"`
+	EnergyGain     float64 `json:"energyGain"`
+	AttackFrames   int     `json:"attackFrames"`
+	Element        string  `json:"element,omitempty"` // empty uses the lead's element
 }
 
 // FavorabilityBonus holds the character's cumulative base stat gains at max favorability.
@@ -123,16 +125,18 @@ type Build struct {
 	Items         []GearBuild    `json:"items,omitempty"`
 }
 type GearBuild struct {
-	Potential   KiboPotential `json:"potential,omitzero"`
-	Initial     string        `json:"initial,omitempty"` // kibo only; defaults to its first configured candidate
-	Flash       string        `json:"flash,omitempty"`   // optional flash factor ID; kibo only
-	Quality     string        `json:"quality,omitempty"` // equipment craftsmanship; omitted defaults to 传奇
-	ID          string        `json:"id"`
-	Level       int           `json:"level"`
-	Tuning      int           `json:"tuning"`
-	Stars       int           `json:"stars,omitempty"`
-	SourceLevel int           `json:"sourceLevel,omitempty"`
-	SkillLevel  int           `json:"skillLevel,omitempty"`
+	InitialEnergy *float64      `json:"initialEnergy,omitempty"` // kibo only, omitted starts full
+	Regular       []string      `json:"regular,omitempty"`       // optional ordinary kibo factors
+	Potential     KiboPotential `json:"potential,omitzero"`
+	Initial       string        `json:"initial,omitempty"` // kibo only; defaults to its first configured candidate
+	Flash         string        `json:"flash,omitempty"`   // optional flash factor ID; kibo only
+	Quality       string        `json:"quality,omitempty"` // equipment craftsmanship; omitted defaults to 传奇
+	ID            string        `json:"id"`
+	Level         int           `json:"level"`
+	Tuning        int           `json:"tuning"`
+	Stars         int           `json:"stars,omitempty"`
+	SourceLevel   int           `json:"sourceLevel,omitempty"`
+	SkillLevel    int           `json:"skillLevel,omitempty"`
 }
 type Card interface {
 	// Plan checks start-time eligibility. Apply runs at the end of the action.
@@ -145,14 +149,16 @@ type Card interface {
 const ManualResource = "manual"
 
 type Plan struct {
-	Name        string
-	Healing     bool   // this cast includes an immediate or delayed character heal
-	Action      Action // optional actual action, e.g. a heavy attack derived from a light input
-	ResourceKey string
-	DurationMS  int
-	TimeStop    TimeStop // optional, relative to the start of this particular move
-	During      *Buff    // spans the action, expires before impact
-	Apply       func(Context)
+	KiboResponseFrame int // 轻击、E 通知搭档的起始帧，0 为起手，Missing 为无通知
+	KiboRepeatFrame   int // 同一动作内再次通知搭档的帧，0 为无重复
+	Name              string
+	Healing           bool   // this cast includes an immediate or delayed character heal
+	Action            Action // optional actual action, e.g. a heavy attack derived from a light input
+	ResourceKey       string
+	DurationMS        int
+	TimeStop          TimeStop // optional, relative to the start of this particular move
+	During            *Buff    // spans the action, expires before impact
+	Apply             func(Context)
 }
 type Hit struct {
 	Periodic           bool    // ongoing status damage, independent of a direct contact
@@ -173,12 +179,13 @@ type Hit struct {
 	DefensePenetration float64 // this hit only, 1 ignores all defense
 }
 type Resource struct {
-	EnergyGain     float64 `json:"energyGain"`         // total recoverSP across eligible hits, excluding direct grants
-	ToughnessRatio float64 `json:"toughnessRatio"`     // total across the contacts represented by this key
-	Hits           int     `json:"hits,omitempty"`     // equal contacts, default one
-	Element        string  `json:"element,omitempty"`  // empty uses owner's main element
-	Action         Action  `json:"action,omitempty"`   // explicit native tag, e.g. delayed or derived attacks
-	Untagged       bool    `json:"untagged,omitempty"` // independent proc, no action-specific efficiency
+	KiboEnergyGain float64 `json:"kiboEnergyGain,omitempty"` // 同一批有效接触的 petRecoverSP 合计
+	EnergyGain     float64 `json:"energyGain"`               // total recoverSP across eligible hits, excluding direct grants
+	ToughnessRatio float64 `json:"toughnessRatio"`           // total across the contacts represented by this key
+	Hits           int     `json:"hits,omitempty"`           // equal contacts, default one
+	Element        string  `json:"element,omitempty"`        // empty uses owner's main element
+	Action         Action  `json:"action,omitempty"`         // explicit native tag, e.g. delayed or derived attacks
+	Untagged       bool    `json:"untagged,omitempty"`       // independent proc, no action-specific efficiency
 }
 
 // TargetCondition distinguishes actual enemy statuses from marks or damage elements.
@@ -254,6 +261,9 @@ type Context interface {
 	KiboHPFraction() float64
 	SetKiboHPFraction(name string, fraction float64)
 	RestoreKiboEnergy(points, maxFraction float64)
+	RestoreFixedKiboEnergy(points, maxFraction float64)
+	RestoreFixedTeamKiboEnergy(element string, points float64)
+	TrackKiboSkillEnds(listener Attachment) // 仅为回能监听者推算普通技能收招
 	MaxHP() float64
 	BaseHP() float64
 	BaseAttack() float64 // loadout ATK for attribute conversions

@@ -51,9 +51,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	Signature: []combat.KiboHit{
 		{Name: "绯霞炽炎·火焰", Count: 9, Percent: flameDamagePercent, ToughnessRatio: 0.108},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 110, CooldownMS: 4_000, Priority: 1, GCDMS: 2_000, SelfGroup: 1, SelfMS: 3_000, PublicMS: 2_000},   // 501004
+		{Frames: 195, CooldownMS: 17_000, Priority: 3, GCDMS: 2_000, SelfGroup: 3, SelfMS: 17_000, PublicMS: 2_000}, // 504083
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"引火体质", "缘聚"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.1175, Attack: 0.9366, Defense: 1.9562, BreakPower: 1.5, Overlimit: 0.5719, CritRate: 0.1781, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.1175, Attack: 0.9366, Defense: 1.9562, BreakPower: 1.5, Overlimit: 0.5719, CritRate: 0.1781, CritDamage: 1.5,
+		EnergyPerSecond: 0.2046, AutoEnergyRecharge: 0.0005, AttackEnergyRecharge: 0.0005,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},

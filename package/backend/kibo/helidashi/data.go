@@ -49,7 +49,10 @@ var Definition = combat.NewKibo(combat.Gear{
 	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"驭水天赋"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.1444, Attack: 0.9102, Defense: 1.2843, BreakPower: 1.5, Overlimit: 0.5499, CritRate: 0.1731, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.1444, Attack: 0.9102, Defense: 1.2843, BreakPower: 1.5, Overlimit: 0.5499, CritRate: 0.1731, CritDamage: 1.5,
+		EnergyPerSecond: 0.1124, AutoEnergyRecharge: 0.0005, AttackEnergyRecharge: 0.0005,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

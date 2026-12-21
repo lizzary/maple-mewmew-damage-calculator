@@ -71,7 +71,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 600, EnergyGain: 2.17, AttackFrames: 50}, // 199003137
+	JointStrike: combat.JointStrikeHit{BasePercent: 600, EnergyGain: 2.17, KiboEnergyGain: 8.4499, AttackFrames: 50}, // 199003137
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -87,23 +87,23 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 770,
 	Resources: map[string]combat.Resource{
 		// 公测 19900301–05，第三段 049×2 + 208×3，第五段 051、052、209×4。
-		"light1": {EnergyGain: 2 * .3499, ToughnessRatio: 2 * .0875, Hits: 2},
-		"light2": {EnergyGain: 3 * .33, ToughnessRatio: 3 * .0833, Hits: 3},
-		"light3": {EnergyGain: 5 * .36, ToughnessRatio: 5 * .09, Hits: 5},
-		"light4": {EnergyGain: 2 * .5799, ToughnessRatio: 2 * .1458, Hits: 2},
-		"light5": {EnergyGain: 6 * .37, ToughnessRatio: 6 * .093, Hits: 6},
+		"light1": {EnergyGain: 2 * .3499, KiboEnergyGain: 2 * 1.37, ToughnessRatio: 2 * .0875, Hits: 2},
+		"light2": {EnergyGain: 3 * .33, KiboEnergyGain: 3 * 1.2999, ToughnessRatio: 3 * .0833, Hits: 3},
+		"light3": {EnergyGain: 5 * .36, KiboEnergyGain: 5 * 1.3999, ToughnessRatio: 5 * .09, Hits: 5},
+		"light4": {EnergyGain: 2 * .5799, KiboEnergyGain: 2 * 2.2799, ToughnessRatio: 2 * .1458, Hits: 2},
+		"light5": {EnergyGain: 6 * .37, KiboEnergyGain: 6 * 1.45, ToughnessRatio: 6 * .093, Hits: 6},
 		// 19900343 满蓄和 E/Q 派生共用 148、151、213×3。只有第二击改走 152。
-		"heavyHit":   {EnergyGain: 1.35, ToughnessRatio: .3366},
-		"heavyBreak": {EnergyGain: 1.35, ToughnessRatio: .9636},
-		"heavyTail":  {EnergyGain: 3 * 1.35, ToughnessRatio: 3 * .3366, Hits: 3},
-		"eFirst":     {EnergyGain: .8299, ToughnessRatio: .2083},
-		"eTail":      {EnergyGain: 4 * .8299, ToughnessRatio: 4 * .2083, Hits: 4},
+		"heavyHit":   {EnergyGain: 1.35, KiboEnergyGain: 5.25, ToughnessRatio: .3366},
+		"heavyBreak": {EnergyGain: 1.35, KiboEnergyGain: 5.25, ToughnessRatio: .9636},
+		"heavyTail":  {EnergyGain: 3 * 1.35, KiboEnergyGain: 3 * 5.25, ToughnessRatio: 3 * .3366, Hits: 3},
+		"eFirst":     {EnergyGain: .8299, KiboEnergyGain: 3.25, ToughnessRatio: .2083},
+		"eTail":      {EnergyGain: 4 * .8299, KiboEnergyGain: 4 * 3.25, ToughnessRatio: 4 * .2083, Hits: 4},
 		// 19900313 消耗 1–3 枚地印记均只替换首击 423 → 424 一次。
 		"q":          {ToughnessRatio: .2145},
 		"qBreak":     {ToughnessRatio: 3.0931},
 		"qTail":      {ToughnessRatio: 7 * .2145, Hits: 7},
-		"entryFirst": {EnergyGain: .79, ToughnessRatio: .1966},
-		"entryTail":  {EnergyGain: 4 * .79, ToughnessRatio: 4 * .1966, Hits: 4},
+		"entryFirst": {EnergyGain: .79, KiboEnergyGain: 3.0699, ToughnessRatio: .1966},
+		"entryTail":  {EnergyGain: 4 * .79, KiboEnergyGain: 4 * 3.0699, ToughnessRatio: 4 * .1966, Hits: 4},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

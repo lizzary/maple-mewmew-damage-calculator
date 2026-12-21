@@ -194,7 +194,7 @@ func (a *actor) panel() Panel {
 	p := a.hitPanel(combat.Hit{Element: a.def.Element}, "")
 	p.MaxHP = a.MaxHP()
 	p.Defense = a.Defense()
-	rates := a.energyRates()
+	rates := a.energyRates(false)
 	p.EnergyRecharge, p.AttackEnergyRecharge, p.AutoEnergyRecharge = rates.general, rates.attack, rates.auto
 	p.HealingBonus = a.stats.HealingBonus
 	efficiency, taken, elemental := a.toughnessBonuses(false, a.def.Element, "")

@@ -42,7 +42,10 @@ var Definition = combat.NewKibo(combat.Gear{
 	KiboElement: "wood", CastDurationMS: combat.FramesMS(105),
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"厚实毛发"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.0459, Attack: 0.4803, Defense: 2.4571, BreakPower: 1, Overlimit: 0.4674, CritRate: 0.1225, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.0459, Attack: 0.4803, Defense: 2.4571, BreakPower: 1, Overlimit: 0.4674, CritRate: 0.1225, CritDamage: 1.5,
+		EnergyPerSecond: 0.0955, AutoEnergyRecharge: 0.0002, AttackEnergyRecharge: 0.0002,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

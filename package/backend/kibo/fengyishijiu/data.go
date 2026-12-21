@@ -49,9 +49,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "疾风圣羽·羽毛", Count: 9, Percent: featherDamagePercent, ToughnessRatio: 0.323},
 		{Name: blastName, Count: 27, Percent: []float64{84, 100.8, 125.9, 151.1, 167.9}, ToughnessRatio: 0.072},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 110, CooldownMS: 26_000, Priority: 2, GCDMS: 2_000, SelfGroup: 4, SelfMS: 26_000, PublicMS: 2_000}, // 504033
+		{Frames: 94, CooldownMS: 4_000, Priority: 3, GCDMS: 2_000, SelfGroup: 1, SelfMS: 4_000, PublicMS: 2_000},    // 504071
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"风压", "天空领主"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.6929, Attack: 1.4463, Defense: 0.6197, BreakPower: 1, Overlimit: 0.6446, CritRate: 0.4347, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.6929, Attack: 1.4463, Defense: 0.6197, BreakPower: 1, Overlimit: 0.6446, CritRate: 0.4347, CritDamage: 1.5,
+		EnergyPerSecond: 0.1607, AutoEnergyRecharge: 0.0004, AttackEnergyRecharge: 0.0004,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

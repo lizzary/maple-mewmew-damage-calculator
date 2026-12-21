@@ -61,7 +61,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		if c.follow != "" {
 			origin := c.follow
-			return combat.Plan{Name: "哈库茵剑舞·追击", ResourceKey: "follow", DurationMS: combat.FramesMS(followFrames), Apply: func(ctx combat.Context) {
+			return combat.Plan{Name: "哈库茵剑舞·追击", ResourceKey: "follow", DurationMS: combat.FramesMS(followFrames), KiboResponseFrame: combat.Missing, Apply: func(ctx combat.Context) {
 				c.follow = ""
 				c.lightStage = 3
 				ctx.Hit(combat.Hit{Name: "哈库茵剑舞·追击", Ratio: c.ratio(string(origin)+"Follow", origin)})
@@ -72,7 +72,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		stage := c.lightStage%len(lightFrames) + 1
 		name := fmt.Sprintf("哈库茵剑舞·轻击%d", stage)
 		key := fmt.Sprintf("light%d", stage)
-		p := combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(lightFrames[stage-1])}
+		responseFrame := [...]int{0, 9, 0, 0, 0}[stage-1]
+		p := combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(lightFrames[stage-1]), KiboResponseFrame: responseFrame}
 		if c.tuning >= 1 && stage >= 4 {
 			p.During = &combat.Buff{Key: "moyin.poise", Name: "标记", Target: "self", Poise: 2}
 		}

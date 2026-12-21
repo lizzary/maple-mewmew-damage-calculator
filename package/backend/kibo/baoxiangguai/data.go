@@ -64,9 +64,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "幽幽雾气·爆发", Percent: extraDarkDamagePercent, ToughnessRatio: .242},
 		{Count: mistHits - hitsBeforeBurst, Percent: darkDamagePerTickPercent, ToughnessRatio: .125},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 115, CooldownMS: 5_000, Priority: 2, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000}, // 509006
+		{Frames: 119, CooldownMS: 3_000, Priority: 2, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000}, // 509001
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"逆向转化"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.765, Attack: 1.1786, Defense: 1.1352, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.2928, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.765, Attack: 1.1786, Defense: 1.1352, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.2928, CritDamage: 1.5,
+		EnergyPerSecond: 0.1391, AutoEnergyRecharge: 0, AttackEnergyRecharge: 0,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

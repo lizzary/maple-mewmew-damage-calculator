@@ -44,9 +44,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	ID: "jiadu", Name: "加杜", Rarity: "3星",
 	ActiveSkill: "援护之域", CooldownMS: 24_000, JointStrike: jointStrike,
 	KiboElement: "earth", CastDurationMS: combat.FramesMS(95),
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 101, CooldownMS: 10_000, Priority: 2, GCDMS: 2_000, SelfGroup: 2, SelfMS: 10_000, PublicMS: 2_000}, // 506052
+		{Frames: 101, CooldownMS: 10_000, Priority: 2, GCDMS: 2_000, SelfGroup: 2, SelfMS: 10_000, PublicMS: 2_000}, // 506062
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"厚实毛发"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.2929, Attack: 0.552, Defense: 1.8581, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.1275, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.2929, Attack: 0.552, Defense: 1.8581, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.1275, CritDamage: 1.5,
+		EnergyPerSecond: 0.1391, AutoEnergyRecharge: 0.0002, AttackEnergyRecharge: 0.0002,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

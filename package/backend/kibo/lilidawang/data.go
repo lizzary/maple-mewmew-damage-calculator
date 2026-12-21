@@ -44,9 +44,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	ID: "lilidawang", Name: "粒粒大王", Rarity: "5星",
 	ActiveSkill: "播种季节", CooldownMS: 30_000, JointStrike: jointStrike,
 	KiboElement: "wood", KiboSecondary: "earth", CastDurationMS: combat.FramesMS(275),
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 265, CooldownMS: 17_000, Priority: 3, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000},              // 505032
+		{Frames: 101, CooldownMS: 10_000, Priority: 2, GCDMS: 2_000, SelfGroup: 2, SelfMS: 10_000, PublicMS: 2_000}, // 506022
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"振奋谷粒"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.3335, Attack: 0.6625, Defense: 1.9498, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.1374, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.3335, Attack: 0.6625, Defense: 1.9498, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.1374, CritDamage: 1.5,
+		EnergyPerSecond: 0.5343, AutoEnergyRecharge: 0.0008, AttackEnergyRecharge: 0.0008,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

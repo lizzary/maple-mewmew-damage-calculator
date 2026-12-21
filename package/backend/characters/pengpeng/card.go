@@ -18,7 +18,7 @@ func (c *card) ratio(key string, a combat.Action) float64 {
 
 func (c *card) light() combat.Plan {
 	if c.stage == 0 || c.flurry == len(flurryHits) {
-		return combat.Plan{Name: "芃式截拳·轻击一二段", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(light12Frames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "芃式截拳·轻击一二段", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(light12Frames), KiboRepeatFrame: 6, Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 2, 0
 			ctx.Hit(combat.Hit{Name: "芃式截拳·轻击1", Ratio: c.ratio("light1", combat.Light)})
 			ctx.ApplyResource("light1")
@@ -110,11 +110,11 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("蛟龙戏珠冷却还剩 %d ms", ms)
 		}
-		frames := eFrames
+		frames, responseFrame := eFrames, 28
 		if c.empowered {
-			frames = empoweredEFrames
+			frames, responseFrame = empoweredEFrames, 0
 		}
-		return combat.Plan{Name: "蛟龙戏珠", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "蛟龙戏珠", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.stage, c.flurry = 0, 0
 			ratio := c.ratio("e", a)
 			if c.tuning >= 1 {

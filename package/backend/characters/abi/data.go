@@ -74,7 +74,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 1.7699, AttackFrames: 49}, // 107003199
+	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 1.7699, KiboEnergyGain: 6.8899, AttackFrames: 49}, // 107003199
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -90,26 +90,26 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 770,
 	Resources: map[string]combat.Resource{
 		// 3217420 阿比快打：普攻四段对应 10700301–04，末段含 252 和 132 两击。
-		"light1":    {EnergyGain: 3 * .34, ToughnessRatio: 3 * .0861, Hits: 3},
-		"light2":    {EnergyGain: 6 * .17, ToughnessRatio: 6 * .043, Hits: 6},
-		"light3":    {EnergyGain: 3 * .3899, ToughnessRatio: 3 * .0972, Hits: 3},
-		"light4":    {EnergyGain: 2 * .8799, ToughnessRatio: 2 * .2208, Hits: 2},
-		"heavy":     {EnergyGain: .61, ToughnessRatio: .152},
-		"heavyTail": {EnergyGain: 3 * .61, ToughnessRatio: 3 * .152, Hits: 3},
-		"heavy2":    {EnergyGain: 4 * .43, ToughnessRatio: 4 * .1083, Hits: 4},
+		"light1":    {EnergyGain: 3 * .34, KiboEnergyGain: 3 * 1.34, ToughnessRatio: 3 * .0861, Hits: 3},
+		"light2":    {EnergyGain: 6 * .17, KiboEnergyGain: 6 * 0.67, ToughnessRatio: 6 * .043, Hits: 6},
+		"light3":    {EnergyGain: 3 * .3899, KiboEnergyGain: 3 * 1.5199, ToughnessRatio: 3 * .0972, Hits: 3},
+		"light4":    {EnergyGain: 2 * .8799, KiboEnergyGain: 2 * 3.45, ToughnessRatio: 2 * .2208, Hits: 2},
+		"heavy":     {EnergyGain: .61, KiboEnergyGain: 2.3699, ToughnessRatio: .152},
+		"heavyTail": {EnergyGain: 3 * .61, KiboEnergyGain: 3 * 2.3699, ToughnessRatio: 3 * .152, Hits: 3},
+		"heavy2":    {EnergyGain: 4 * .43, KiboEnergyGain: 4 * 1.69, ToughnessRatio: 4 * .1083, Hits: 4},
 		// 17199194477010000 三型末组第 207 帧 190 消印，首击 125→423；
 		// 209/211/213 帧仍为 125。三型及 Q 的强化击保留 301、303 标签。
-		"heavy3a":      {EnergyGain: 10 * .43, ToughnessRatio: 10 * .1062, Hits: 10},
-		"heavy3b":      {EnergyGain: 6 * .43, ToughnessRatio: 6 * .1062, Hits: 6},
-		"heavy3c":      {EnergyGain: .43, ToughnessRatio: .1062},
-		"heavy3cBreak": {EnergyGain: .43, ToughnessRatio: 1.2177},
-		"heavy3Tail":   {EnergyGain: 3 * .43, ToughnessRatio: 3 * .1062, Hits: 3},
-		"e":            {EnergyGain: 9 * .46, ToughnessRatio: 9 * .1148, Hits: 9},
+		"heavy3a":      {EnergyGain: 10 * .43, KiboEnergyGain: 10 * 1.6599, ToughnessRatio: 10 * .1062, Hits: 10},
+		"heavy3b":      {EnergyGain: 6 * .43, KiboEnergyGain: 6 * 1.6599, ToughnessRatio: 6 * .1062, Hits: 6},
+		"heavy3c":      {EnergyGain: .43, KiboEnergyGain: 1.6599, ToughnessRatio: .1062},
+		"heavy3cBreak": {EnergyGain: .43, KiboEnergyGain: 1.6599, ToughnessRatio: 1.2177},
+		"heavy3Tail":   {EnergyGain: 3 * .43, KiboEnergyGain: 3 * 1.6599, ToughnessRatio: 3 * .1062, Hits: 3},
+		"e":            {EnergyGain: 9 * .46, KiboEnergyGain: 9 * 1.7899, ToughnessRatio: 9 * .1148, Hits: 9},
 		// 10700313 为 084×11 和终结一击（150 或 424）。
 		"q":           {ToughnessRatio: 11 * .184, Hits: 11},
 		"qFinal":      {ToughnessRatio: .184},
 		"qFinalBreak": {ToughnessRatio: 2.4356},
-		"entry":       {EnergyGain: 4 * .6299, ToughnessRatio: 4 * .1562, Hits: 4},
+		"entry":       {EnergyGain: 4 * .6299, KiboEnergyGain: 4 * 2.44, ToughnessRatio: 4 * .1562, Hits: 4},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

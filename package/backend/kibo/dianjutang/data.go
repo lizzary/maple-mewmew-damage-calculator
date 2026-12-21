@@ -50,9 +50,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "雷暴旋风·旋转挥砍", Count: 4, Percent: []float64{183, 219.6, 274.5, 329.5, 366.1}, ToughnessRatio: 0.162},
 		{Name: "雷暴旋风·终击", Percent: []float64{366.1, 439.3, 549.1, 658.9, 732.1}, ToughnessRatio: 0.323},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 110, CooldownMS: 4_000, Priority: 1, GCDMS: 2_000, SelfGroup: 1, SelfMS: 1_600, PublicMS: 2_000},                              // 507051
+		{Frames: 170, CooldownMS: 26_000, InitialCooldownMS: 13_000, Priority: 4, GCDMS: 2_000, SelfGroup: 4, SelfMS: 10_400, PublicMS: 2_000}, // 507014
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"快速充电", "导电体"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.6005, Attack: 1.4463, Defense: 0.5242, BreakPower: 1, Overlimit: 0.6446, CritRate: 0.4347, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.6005, Attack: 1.4463, Defense: 0.5242, BreakPower: 1, Overlimit: 0.6446, CritRate: 0.4347, CritDamage: 1.5,
+		EnergyPerSecond: 0.1169, AutoEnergyRecharge: 0.0003, AttackEnergyRecharge: 0.0003,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},

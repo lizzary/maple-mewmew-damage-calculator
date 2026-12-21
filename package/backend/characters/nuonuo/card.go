@@ -74,7 +74,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		stage := c.stage%5 + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("咻咻嘿咻·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{1, 14, 1, 1, 1}[stage-1]
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.stage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, action)})
 		}}, nil
@@ -84,7 +85,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("轰隆隆锤冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "轰隆隆锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "轰隆隆锤", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 32, Apply: func(ctx combat.Context) {
 			// 派生窗口无公开秒数，按紧接技能的下一次普攻处理。奇波瞬发保留派生。
 			c.stage, c.chargedFollowup = 0, true
 			ctx.Hit(combat.Hit{Name: "轰隆隆锤", Ratio: c.ratio("e", action)})

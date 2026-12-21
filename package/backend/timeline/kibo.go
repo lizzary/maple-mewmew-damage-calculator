@@ -19,9 +19,15 @@ func (a *actor) performKibo() error {
 	if ms := a.Cooldown("kibo"); ms > 0 {
 		return fmt.Errorf("%s冷却中，还需 %d 毫秒", p.Name, ms)
 	}
+	if a.kiboEnergy < a.kiboMaxEnergy {
+		return fmt.Errorf("%s奇波能量不足（%g/%g）", p.Name, a.kiboEnergy, a.kiboMaxEnergy)
+	}
 	if err := a.beginCast(p.DurationMS, p.TimeStop); err != nil {
 		return fmt.Errorf("%s: %w", p.Name, err)
 	}
+	a.interruptOrdinary(a.now+p.DurationMS, a.now)
+	// 施放信号可能立即授印并触发回能，须在广播前扣空。
+	a.kiboEnergy = 0
 	a.SetCooldown("kibo", a.kibo.EffectiveKiboCooldownMS())
 	end := a.now + p.DurationMS
 	a.pendingUntil = max(a.pendingUntil, end)
@@ -61,11 +67,16 @@ func (a *actor) KiboBaseStats() combat.Stats {
 		b.CritDamage += e.CritDamage
 		b.OverlimitCritRate += e.OverlimitCritRate
 		b.Overlimit += e.OverlimitFlat
+		b.EnergyRecharge += e.EnergyRecharge
+		b.AttackEnergyRecharge += e.AttackEnergyRecharge
+		b.AutoEnergyRecharge += e.AutoEnergyRecharge
 	}
 	return combat.Stats{
 		Attack: b.Attack*(1+b.AttackBonus) + b.AttackFlat, HP: b.HP*(1+b.HPBonus) + b.HPFlat,
 		Defense: b.Defense*(1+b.DefenseBonus) + b.DefenseFlat, CritRate: b.CritRate, CritDamage: b.CritDamage,
 		BreakPower: b.BreakPower, Overlimit: b.Overlimit, OverlimitCritRate: b.OverlimitCritRate,
+		EnergyPerSecond: b.EnergyPerSecond, EnergyRecharge: b.EnergyRecharge,
+		AttackEnergyRecharge: b.AttackEnergyRecharge, AutoEnergyRecharge: b.AutoEnergyRecharge,
 	}
 }
 
@@ -83,19 +94,27 @@ func (a *actor) kiboSheet() Panel {
 	}
 	p.MaxHP = b.HP * (1 + hp)
 	p.Defense = max(0, b.Defense*(1+def)+flat)
+	rates := a.energyRates(true)
+	p.EnergyRecharge, p.AttackEnergyRecharge, p.AutoEnergyRecharge = rates.general, rates.attack, rates.auto
 	return p
 }
 
 func (a *actor) KiboStats() combat.Stats {
 	p := a.kiboSheet()
-	return combat.Stats{HP: p.MaxHP, Defense: p.Defense, Attack: p.Attack, BreakPower: a.kiboStats.BreakPower, CritRate: p.CritRate, CritDamage: p.CritDamage, Overlimit: p.Overlimit, OverlimitCritRate: p.OverlimitCritRate}
+	return combat.Stats{
+		HP: p.MaxHP, Defense: p.Defense, Attack: p.Attack, BreakPower: a.kiboStats.BreakPower,
+		CritRate: p.CritRate, CritDamage: p.CritDamage, Overlimit: p.Overlimit, OverlimitCritRate: p.OverlimitCritRate,
+		EnergyPerSecond: a.kiboStats.EnergyPerSecond, EnergyRecharge: p.EnergyRecharge,
+		AttackEnergyRecharge: p.AttackEnergyRecharge, AutoEnergyRecharge: p.AutoEnergyRecharge,
+	}
 }
 
 // Keep the per-modifier breakdown alongside the actual stats.
 type KiboPanel struct {
 	Panel                 *Panel  `json:"panel,omitempty"`
 	BreakPower            float64 `json:"breakPower,omitempty"`
-	Energy                float64 `json:"energy,omitempty"`
+	Energy                float64 `json:"energy"`
+	MaxEnergy             float64 `json:"maxEnergy"`
 	Defense               float64 `json:"defense,omitempty"`
 	OverlimitCritRate     float64 `json:"overlimitCritRate,omitempty"`
 	OverlimitDamage       float64 `json:"overlimitDamage,omitempty"`
@@ -124,7 +143,7 @@ type KiboPanel struct {
 }
 
 func (a *actor) kiboPanel() KiboPanel {
-	p := KiboPanel{HPFraction: a.kiboHP, Energy: a.kiboEnergy}
+	p := KiboPanel{HPFraction: a.kiboHP, Energy: a.kiboEnergy, MaxEnergy: a.kiboMaxEnergy}
 	for _, e := range a.buffs {
 		if !e.KiboOnly || !e.applies(a) || e.Element != "" {
 			continue
@@ -163,18 +182,13 @@ func (a *actor) kiboPanel() KiboPanel {
 	if a.kibo.Levels != nil {
 		sheet := a.kiboSheet()
 		p.BreakPower = a.kiboStats.BreakPower
-		sheet.EnergyRecharge, sheet.CooldownReduction, sheet.HealingBonus = p.EnergyRecharge, p.CooldownReduction, p.HealingBonus
+		sheet.CooldownReduction, sheet.HealingBonus = p.CooldownReduction, p.HealingBonus
 		eff, taken, elemental := a.toughnessBonuses(true, a.kibo.KiboElement, "")
 		sheet.BreakEfficiency = eff
 		sheet.BreakTaken = taken + elemental + taken*elemental
 		p.Panel = &sheet
 	}
 	return p
-}
-
-func (a *actor) RestoreKiboEnergy(points, maxFraction float64) {
-	gain := (points + a.kiboMaxEnergy*maxFraction) * (1 + a.kiboPanel().EnergyRecharge)
-	a.kiboEnergy = min(a.kiboMaxEnergy, a.kiboEnergy+max(0, gain))
 }
 
 func (a *actor) KiboHPFraction() float64 { return a.kiboHP }

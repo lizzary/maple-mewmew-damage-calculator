@@ -178,7 +178,7 @@ func (a *actor) hit(h combat.Hit, source *Panel) {
 		toughness = roundToughness(h.Toughness * a.toughnessFactor(h.Kibo, h.Element, action))
 	}
 	if !h.Kibo && !h.True && !h.Overlimit {
-		a.recoverOnHit(a.autoResource.EnergyGain)
+		a.recoverOnHit(a.autoResource)
 		toughness += a.resourceToughness(a.autoResource)
 		a.autoResource = combat.Resource{}
 	}
@@ -272,7 +272,7 @@ func (a *actor) resource(key string) combat.Resource {
 	if !ok {
 		return combat.Resource{}
 	}
-	if !a.warned[key] && (r.EnergyGain == combat.Missing || r.ToughnessRatio == combat.Missing || a.def.BreakPower == combat.Missing && r.ToughnessRatio > 0) {
+	if !a.warned[key] && (r.EnergyGain == combat.Missing || r.KiboEnergyGain == combat.Missing || r.ToughnessRatio == combat.Missing || a.def.BreakPower == combat.Missing && r.ToughnessRatio > 0) {
 		a.result.Warnings = append(a.result.Warnings, fmt.Sprintf("%s 的 %s 回能或削韧资料不全，缺失项按 0 计算", a.def.Name, key))
 		a.warned[key] = true
 	}
@@ -281,7 +281,7 @@ func (a *actor) resource(key string) combat.Resource {
 
 func (a *actor) ApplyResource(key string) {
 	r := a.resource(key)
-	a.recoverOnHit(r.EnergyGain)
+	a.recoverOnHit(r)
 	if points := a.resourceToughness(r); points > 0 {
 		a.takeDamage(0, points)
 	}

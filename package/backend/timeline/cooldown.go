@@ -28,15 +28,23 @@ func (a *actor) Cooldown(key string) int {
 }
 
 func (a *actor) SetCooldown(key string, ms int) {
+	if key == combat.KiboSkill && ms == 0 && a.ordinary != nil {
+		clear(a.ordinary.ready)
+		a.scheduleOrdinaryAI(a.now)
+	}
 	switch key {
 	case "e":
 		ms = a.SkillCooldownMS(ms)
 	case "kibo", combat.KiboSkill, string(combat.JointStrike):
 		// Attribute 115 is a negative cooldown modifier, not an energy rate.
-		ms = int(math.Round(float64(ms) * max(0, 1-a.kiboPanel().CooldownReduction)))
+		ms = a.kiboCooldownMS(ms)
 	}
 	now := a.TimeMS(combat.BattleClock)
 	a.cooldowns[key] = Cooldown{FromMS: now, UntilMS: now + ms}
+}
+
+func (a *actor) kiboCooldownMS(ms int) int {
+	return int(math.Round(float64(ms) * max(0, 1-a.kiboPanel().CooldownReduction)))
 }
 
 func (a *actor) SetRemainingSkillCooldown(ms int) {

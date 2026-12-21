@@ -86,10 +86,10 @@ func (a *actor) burstOnce(element string, marks int, kibo bool) {
 		// mark count. Neither the true damage (996) nor 平和 (951) has one.
 		if kibo {
 			hit.ToughnessRatio = .0937
-			a.RestoreKiboEnergy(.3799, 0)
+			a.recoverKiboOnHit(.3799, 1)
 		} else {
 			hit.Toughness = .0937 * a.scaledBreakPower()
-			a.recoverOnHit(.3799) // 997: one recoverSP per explosion, not per mark
+			a.recoverOnHit(combat.Resource{EnergyGain: .3799, KiboEnergyGain: 1.46})
 		}
 	}
 	a.Hit(hit)
@@ -98,7 +98,7 @@ func (a *actor) burstOnce(element string, marks int, kibo bool) {
 	case "wind":
 		// Fixed recovery is independent of recharge.
 		if kibo {
-			a.kiboEnergy = min(a.kiboMaxEnergy, a.kiboEnergy+0.3*n)
+			a.RestoreFixedKiboEnergy(.3*n, 0)
 		} else {
 			a.RestoreFixedEnergy(0.3 * n)
 		}

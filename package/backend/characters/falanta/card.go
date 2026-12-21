@@ -128,7 +128,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 			} else if guaranteed {
 				frames = guaranteedChaseFrames[stage-1]
 			}
-			return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
+			responseFrame := [...]int{0, combat.Missing, combat.Missing}[stage-1]
+			return combat.Plan{Name: name, ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(frames), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 				c.wings(ctx)
 				ratio := c.ratio(key, action)
 				if c.tuning >= 1 {
@@ -156,7 +157,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		stage := c.lightStage%len(lightFrames) + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("疾风投羽·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{0, 12, 0, 0}[stage-1]
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.lightStage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio("light", action) * lightStageRatio[stage-1] / 263})
 			c.openChase(ctx, action)
@@ -170,7 +172,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("斩彻裂空冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "斩彻裂空", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "斩彻裂空", DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 11, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ctx.Hit(combat.Hit{Name: "斩彻裂空", Ratio: c.ratio("e", action)})
 			ctx.AddMarks("wind", 2)

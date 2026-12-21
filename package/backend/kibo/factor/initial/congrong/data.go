@@ -12,7 +12,7 @@ const (
 
 var Definition = combat.Factor{
 	ID: ID, Name: name, New: newCard,
-	Description: "自身每20秒获得8点能量。",
+	Description: "开战首帧及此后每20秒，自身固定获得8点能量。",
 	Values: map[string]float64{
 		"energy":     energy,
 		"intervalMs": intervalMS,

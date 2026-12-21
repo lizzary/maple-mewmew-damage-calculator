@@ -47,9 +47,17 @@ var Definition = combat.NewKibo(combat.Gear{
 	Signature: []combat.KiboHit{
 		{Count: hitCount, Percent: []float64{309.3, 371.1, 463.9, 556.7, 618.5}, ToughnessRatio: 0.404},
 	},
+	JointStrikeFrames: 95, // 50000715
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 80, CooldownMS: 1_000, Response: combat.Light}, // 501052
+		{Frames: 80, CooldownMS: 6_000, Response: combat.E},     // 501065
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"能量体"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.9548, Attack: 0.7786, Defense: 1.5048, BreakPower: 1, Overlimit: 0.4399, CritRate: 0.148, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.9548, Attack: 0.7786, Defense: 1.5048, BreakPower: 1, Overlimit: 0.4399, CritRate: 0.148, CritDamage: 1.5,
+		EnergyPerSecond: 0.1574, AutoEnergyRecharge: 0.0002, AttackEnergyRecharge: 0.0002,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},

@@ -30,13 +30,19 @@ func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	c.performance++
 	current := c.performance
 	for tick := 1; tick <= songTicks; tick++ {
+		// 50037001 主轨 14/74/134/194/254 帧分别注入 500370000，
+		// 角色（3）和奇波（4）按各自风属性筛选，与周期治疗分开计时。
+		ctx.AfterOn(combat.GlobalClock, combat.FramesMS(14+(tick-1)*60), func(ctx combat.Context) {
+			if c.performance == current {
+				ctx.RestoreFixedTeamEnergy("wind", energyPercent[c.tier])
+				ctx.RestoreFixedTeamKiboEnergy("wind", energyPercent[c.tier])
+			}
+		})
 		ctx.After(tick*songIntervalMS, func(ctx combat.Context) {
 			if c.performance != current {
 				return
 			}
 			ctx.Heal(combat.Heal{Name: "风暴音域", Action: combat.Kibo, Amount: ctx.KiboStats().HP * healPercent[c.tier] / 100})
-			// 直接回复每名风属性队员，不受增幅，也不向其他队员转发。
-			ctx.RestoreFixedTeamEnergy("wind", energyPercent[c.tier])
 			if tick == songTicks {
 				ctx.Heal(combat.Heal{Name: "风暴音域·结束", Action: combat.Kibo, Amount: ctx.KiboStats().HP * finalHealPercent[c.tier] / 100})
 			}

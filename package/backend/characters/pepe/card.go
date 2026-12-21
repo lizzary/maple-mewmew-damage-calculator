@@ -71,16 +71,18 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		}}, nil
 	case combat.E, combat.Q:
 		var stop combat.TimeStop
+		responseFrame := 11
 		name, key := "聚阴纳阳", "e"
 		frames := eFrames
 		if a == combat.Q {
 			name, key = "佩佩元气弹", "q"
 			frames = qFrames
 			stop = qTimeStop
+			responseFrame = combat.Missing
 		} else if ctx.Cooldown("e") > 0 {
 			return combat.Plan{}, fmt.Errorf("聚阴纳阳冷却还剩 %d ms", ctx.Cooldown("e"))
 		}
-		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), TimeStop: stop, ResourceKey: combat.ManualResource, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), TimeStop: stop, ResourceKey: combat.ManualResource, KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.lightStage, c.heavyStage = 0, 0
 			ratio := c.ratio(key, a)
 			if a == combat.Q {

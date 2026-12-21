@@ -50,6 +50,12 @@ export function seconds(ms, digits = 1) {
  */
 export const countdown = (ms) => Math.ceil(Math.max(0, ms) / 100) / 10;
 
+/**
+ * Energy rounded down to a tenth: 99.96 is not yet the full gauge a 星决技 or a kibo's
+ * signature move needs, so it never reads 100.
+ */
+export const floorTenth = (energy) => Math.floor(energy * 10 + 1e-6) / 10;
+
 /** Milliseconds as a clock: 0:07.50. */
 export function clock(ms) {
   const total = Math.max(0, Math.round(ms));

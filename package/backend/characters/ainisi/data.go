@@ -73,7 +73,7 @@ var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
 	// 112002053 的伤害属性为光，但标签为 22、37、311，不匹配折光表皮的 38。
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.17, AttackFrames: 65, NoElementTag: true},
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.17, KiboEnergyGain: 8.4499, AttackFrames: 65, NoElementTag: true},
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -89,12 +89,12 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		// 112002000/002/008 按发射槽全中，重击 078/116、E 首击和分裂弹、Q 105 分别逐发取整。
-		"light1": {EnergyGain: .36, ToughnessRatio: 2 * .0458, Hits: 2},
-		"light2": {EnergyGain: .84, ToughnessRatio: 3 * .0694, Hits: 3},
-		"light3": {EnergyGain: 3.3593, ToughnessRatio: 7 * .1202, Hits: 7},
-		"heavy":  {EnergyGain: 2.16, ToughnessRatio: 3 * .1805, Hits: 3},
-		"heavy2": {EnergyGain: 3.3586, ToughnessRatio: 14 * .0595, Hits: 14},
-		"e":      {EnergyGain: 1.85, ToughnessRatio: 5 * .0916, Hits: 5},
+		"light1": {EnergyGain: .36, KiboEnergyGain: 2 * 0.72, ToughnessRatio: 2 * .0458, Hits: 2},
+		"light2": {EnergyGain: .84, KiboEnergyGain: 3 * 1.08, ToughnessRatio: 3 * .0694, Hits: 3},
+		"light3": {EnergyGain: 3.3593, KiboEnergyGain: 7 * 1.8799, ToughnessRatio: 7 * .1202, Hits: 7},
+		"heavy":  {EnergyGain: 2.16, KiboEnergyGain: 3 * 2.8199, ToughnessRatio: 3 * .1805, Hits: 3},
+		"heavy2": {EnergyGain: 3.3586, KiboEnergyGain: 14 * 0.93, ToughnessRatio: 14 * .0595, Hits: 14},
+		"e":      {EnergyGain: 1.85, KiboEnergyGain: 5 * 1.4299, ToughnessRatio: 5 * .0916, Hits: 5},
 		"q":      {ToughnessRatio: 8 * .1802, Hits: 8},
 		"exit":   {},
 	},

@@ -312,6 +312,11 @@
   transition: stroke-dasharray var(--t-slow) var(--ease-out);
 }
 
+/* The kibo's own energy, in the berry of its button. */
+.a-kibo .ringFill {
+  stroke: var(--berry-500);
+}
+
 .chargeRing circle {
   fill: none;
   stroke: var(--maple-500);

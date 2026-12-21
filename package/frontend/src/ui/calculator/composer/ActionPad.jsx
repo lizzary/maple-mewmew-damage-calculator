@@ -60,7 +60,11 @@ export function ActionPad({ team, catalog, model, ready, active, onInsert, shake
     const cd = cursorMember?.cooldowns?.[key];
     return cd && cd.remaining > 0 ? { sweep: cd.remaining / cd.total, sweepText: t('composer.cooldown', { s: secs(cd.remaining) }) } : null;
   };
+  // Q and the kibo skill each need a full gauge of their own, 星决 energy or the kibo's; the ring shows how full.
+  const gauge = (value, full) => ({ ring: value / full, ringText: value < full ? t('composer.energy', { v: Math.floor(value) }) : null });
   const energy = cursorMember?.energy ?? 100;
+  const kiboFull = cursorMember?.kiboMaxEnergy ?? 100;
+  const kiboEnergy = cursorMember?.kiboEnergy ?? kiboFull;
   // Once the battle is on, a switch puts the whole team on one cooldown; each member on the bench shows it.
   const switchCooldown = model?.cursor?.switchCooldown;
 
@@ -114,8 +118,9 @@ export function ActionPad({ team, catalog, model, ready, active, onInsert, shake
         <LightButton state={actionState('light')} heavy={actionState('heavy')} onInsert={press} shake={shake} compact={compact} />
         <PadButton action="heavy" state={actionState('heavy')} onInsert={press} shake={shake} compact={compact} />
         <PadButton action="e" state={actionState('e')} onInsert={press} shake={shake} compact={compact} {...cooldown('e')} />
-        <PadButton action="q" state={actionState('q')} onInsert={press} shake={shake} compact={compact} ring={energy / 100} ringText={energy < 100 ? t('composer.energy', { v: Math.floor(energy) }) : null} />
-        <PadButton action="kibo" state={actionState('kibo')} onInsert={press} shake={shake} compact={compact} note={kibo ? null : t('composer.noKibo')} {...(kibo ? cooldown('kibo') : null)} />
+        <PadButton action="q" state={actionState('q')} onInsert={press} shake={shake} compact={compact} {...gauge(energy, 100)} />
+        {/* The cooldown is checked first, so its countdown reads before the energy still to come. */}
+        <PadButton action="kibo" state={actionState('kibo')} onInsert={press} shake={shake} compact={compact} note={kibo ? null : t('composer.noKibo')} {...(kibo ? { ...gauge(kiboEnergy, kiboFull), ...cooldown('kibo') } : null)} />
         <AnimatePresence initial={false}>
           {jointStrike && <JointStrikeButton key="jointStrike" state={actionState('jointStrike')} onInsert={press} shake={shake} compact={compact} {...cooldown('jointStrike')} />}
         </AnimatePresence>

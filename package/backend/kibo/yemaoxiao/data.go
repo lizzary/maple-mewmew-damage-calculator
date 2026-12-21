@@ -58,7 +58,10 @@ var Definition = combat.NewKibo(combat.Gear{
 	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{clawName},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.8208, Attack: 1.2246, Defense: 0.7841, BreakPower: 1.5, Overlimit: 0.5224, CritRate: 0.3042, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.8208, Attack: 1.2246, Defense: 0.7841, BreakPower: 1.5, Overlimit: 0.5224, CritRate: 0.3042, CritDamage: 1.5,
+		EnergyPerSecond: 0.1869, AutoEnergyRecharge: 0.0008, AttackEnergyRecharge: 0.0008,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

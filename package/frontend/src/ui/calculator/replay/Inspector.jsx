@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { t, tOr } from '../../../i18n/index.js';
 import { stateAt } from '../../../data/replay.js';
-import { number, percent } from '../../../data/format.js';
+import { floorTenth, number, percent } from '../../../data/format.js';
 import { panelLabel } from '../../../data/labels.js';
 import { usePlayback } from '../../../bridge/playback.js';
 import { Portrait } from '../../kit/Portrait.jsx';
@@ -19,11 +19,13 @@ const WHEN_SET = new Set(['attackEnergyRecharge', 'autoEnergyRecharge']);
 
 /** A kibo's own sheet: its key stats first, then the rest while they are set. */
 const KIBO_KEY_STATS = ['attack', 'critRate', 'critDamage', 'overlimit'];
-const KIBO_MORE_STATS = ['overlimitCritRate', 'breakPower', 'damageBonus', 'elementalBonus', 'penetration', 'breakEfficiency', 'maxHp', 'defense'];
+const KIBO_MORE_STATS = ['overlimitCritRate', 'breakPower', 'damageBonus', 'elementalBonus', 'penetration', 'breakEfficiency', 'energyRecharge', 'attackEnergyRecharge', 'autoEnergyRecharge', 'maxHp', 'defense'];
+/** A kibo's own recharge rates start from a few hundredths of a percent, so they keep two decimals. */
+const KIBO_FINE = new Set(['energyRecharge', 'attackEnergyRecharge', 'autoEnergyRecharge']);
 
 const statValue = (field, value) => (PERCENT.has(field) ? percent(value, 1) : number(value));
-/** Energy to a tenth, rounded down: 99.96 is not yet the 100 a 星决技 needs. */
-const energyText = (energy) => number(Math.floor(energy * 10 + 1e-6) / 10, 1);
+/** Energy to a tenth, rounded down (floorTenth): 99.96 is not yet the full gauge a skill needs. */
+const energyText = (energy) => number(floorTenth(energy), 1);
 
 export function Inspector({ replay }) {
   const frameIndex = useFrameIndex(replay);
@@ -61,12 +63,18 @@ function MemberCard({ member, info, active, replay }) {
         <Meter icon="energy" label={t('replay.energy')} value={member.energy / 100} text={energyText(member.energy)} color="var(--maple-500)" />
         <Meter icon="heart" label={t('replay.hp')} value={1} text={number(p.maxHp)} color="#e48a7a" extra={p.shield > 0 ? p.shield / p.maxHp : 0} extraText={p.shield > 0 ? `+${number(p.shield)}` : null} />
         {info.kibo && (
-          <div className={styles.kibo} title={info.kibo.name}>
-            <Icon name="paw" size={14} />
-            <span className={styles.kiboName}>{info.kibo.name}</span>
-            <span className={styles.kiboDealt}>
-              <NumberText value={member.kiboDamage} format={(v) => number(v)} duration={260} />
-            </span>
+          <div className={styles.kiboBlock}>
+            <div className={styles.kibo} title={info.kibo.name}>
+              <Icon name="paw" size={14} />
+              <span className={styles.kiboName}>{info.kibo.name}</span>
+              <span className={styles.kiboDealt}>
+                <NumberText value={member.kiboDamage} format={(v) => number(v)} duration={260} />
+              </span>
+            </div>
+            {/* Its own energy, under its name: the signature move needs the gauge full. */}
+            {member.kibo?.maxEnergy && (
+              <Meter label={t('replay.kiboEnergy', { name: info.kibo.name })} value={member.kibo.energy / member.kibo.maxEnergy} text={energyText(member.kibo.energy)} color="var(--berry-500)" />
+            )}
           </div>
         )}
       </div>
@@ -117,7 +125,7 @@ function KiboSheet({ kibo, name }) {
         {fields.map((field) => (
           <div key={field}>
             <dt>{panelLabel(field)}</dt>
-            <dd>{statValue(field, sheet[field])}</dd>
+            <dd>{KIBO_FINE.has(field) ? percent(sheet[field], 2) : statValue(field, sheet[field])}</dd>
           </div>
         ))}
       </dl>
@@ -125,10 +133,11 @@ function KiboSheet({ kibo, name }) {
   );
 }
 
+/** A gauge with its icon; one without an icon keeps the place, so its track lines up with the rest. */
 function Meter({ icon, label, value, text, color, extra = 0, extraText }) {
   return (
     <div className={styles.meter} title={label}>
-      <Icon name={icon} size={14} />
+      {icon ? <Icon name={icon} size={14} /> : <span aria-hidden="true" />}
       <span className={styles.meterTrack}>
         <span className={styles.meterFill} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, background: color }} />
         {extra > 0 && <span className={styles.meterExtra} style={{ width: `${Math.min(1, extra) * 100}%` }} />}

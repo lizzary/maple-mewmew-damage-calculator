@@ -42,9 +42,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	ID: "rongrongyun", Name: "绒绒云", Rarity: "4星",
 	ActiveSkill: "风绒守护", CooldownMS: 24_000, JointStrike: jointStrike,
 	KiboElement: "wind", KiboSecondary: "wood", CastDurationMS: combat.FramesMS(226),
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 244, CooldownMS: 17_000, Priority: 5, GCDMS: 2_000, SelfGroup: 3, SelfMS: 17_000, PublicMS: 2_000}, // 504053
+		{Frames: 125, CooldownMS: 4_000, Priority: 1, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000},               // 505061
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"暖绒绒"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.3357, Attack: 0.6386, Defense: 1.9177, BreakPower: 1, Overlimit: 0.5224, CritRate: 0.1325, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.3357, Attack: 0.6386, Defense: 1.9177, BreakPower: 1, Overlimit: 0.5224, CritRate: 0.1325, CritDamage: 1.5,
+		EnergyPerSecond: 0.1869, AutoEnergyRecharge: 0.0008, AttackEnergyRecharge: 0.0008,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

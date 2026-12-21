@@ -61,7 +61,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("不许捣乱哦冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "不许捣乱哦", DurationMS: combat.FramesMS(eFrames), Healing: true, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "不许捣乱哦", DurationMS: combat.FramesMS(eFrames), Healing: true, KiboResponseFrame: 35, Apply: func(ctx combat.Context) {
 			c.stage, c.fromSkill = 0, c.tuning >= 2
 			ctx.Hit(combat.Hit{Name: "不许捣乱哦", Ratio: c.ratio("e", action)})
 			c.heal(ctx, "不许捣乱哦", action, c.ratio("eHeal", action))

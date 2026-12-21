@@ -56,9 +56,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "暗影爪袭·爪击", Count: clawHits, Percent: []float64{83.6, 100.3, 125.4, 150.5, 167.2}, ToughnessRatio: 0.135},
 		{Name: diveName, Count: 4, Percent: []float64{125.4, 150.5, 188.1, 225.7, 250.8}, ToughnessRatio: 0.202},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 124, CooldownMS: 8_000, Priority: 3, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000},               // 509002
+		{Frames: 244, CooldownMS: 17_000, Priority: 5, GCDMS: 2_000, SelfGroup: 3, SelfMS: 17_000, PublicMS: 2_000}, // 504053
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"影舞", "野性撕咬"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.6078, Attack: 1.4666, Defense: 0.5343, BreakPower: 1, Overlimit: 0.657, CritRate: 0.4408, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.6078, Attack: 1.4666, Defense: 0.5343, BreakPower: 1, Overlimit: 0.657, CritRate: 0.4408, CritDamage: 1.5,
+		EnergyPerSecond: 0.1191, AutoEnergyRecharge: 0.0007, AttackEnergyRecharge: 0.0007,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

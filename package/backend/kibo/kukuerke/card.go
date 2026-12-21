@@ -18,7 +18,8 @@ func newCard(int) combat.Attachment {
 
 func (c *card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	if sig.Kind == "markGain" && sig.Count > 0 {
-		ctx.RestoreKiboEnergy(float64(sig.Count)*markEnergy, 0)
+		// 510150201 监听搭档获印，510150202 共享给角色，两个奇波共享参数均为 0。
+		ctx.RestoreFixedTeamEnergy("", float64(sig.Count)*markEnergy)
 	}
 	if factor.OwnDamage(ctx, sig) && !sig.Periodic && sig.CritChance > 0 {
 		if c.random == nil {

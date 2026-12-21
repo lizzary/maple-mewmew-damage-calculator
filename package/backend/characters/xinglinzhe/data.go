@@ -73,7 +73,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{} // 星临者没有角色好感属性奖励。
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, AttackFrames: 50}, // 199001190
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, KiboEnergyGain: 5.1999, AttackFrames: 50}, // 199001190
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -88,17 +88,17 @@ var Definition = combat.Character{
 	ID:         "xinglinzhe", Name: "星临者", Role: "增幅", Element: "none", Elements: []string{"none"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: .67, ToughnessRatio: .1666},
-		"light2": {EnergyGain: 4 * .33, ToughnessRatio: 4 * .0812, Hits: 4},
-		"light3": {EnergyGain: 6 * .27, ToughnessRatio: 6 * .0666, Hits: 6},
-		"light4": {EnergyGain: 4 * .3799, ToughnessRatio: 4 * .0937, Hits: 4},
-		"light5": {EnergyGain: 5 * .2099, ToughnessRatio: 5 * .0533, Hits: 5},
-		"heavy":  {EnergyGain: 3 * .61, ToughnessRatio: 3 * .1527, Hits: 3},
+		"light1": {EnergyGain: .67, KiboEnergyGain: 2.5999, ToughnessRatio: .1666},
+		"light2": {EnergyGain: 4 * .33, KiboEnergyGain: 4 * 1.2699, ToughnessRatio: 4 * .0812, Hits: 4},
+		"light3": {EnergyGain: 6 * .27, KiboEnergyGain: 6 * 1.0399, ToughnessRatio: 6 * .0666, Hits: 6},
+		"light4": {EnergyGain: 4 * .3799, KiboEnergyGain: 4 * 1.46, ToughnessRatio: 4 * .0937, Hits: 4},
+		"light5": {EnergyGain: 5 * .2099, KiboEnergyGain: 5 * 0.8299, ToughnessRatio: 5 * .0533, Hits: 5},
+		"heavy":  {EnergyGain: 3 * .61, KiboEnergyGain: 3 * 2.38, ToughnessRatio: 3 * .1527, Hits: 3},
 		// 两种九连击的公测总倍率分别为 14%×9 和 15%×9，按满命中累加原生回能和削韧。
-		"derivedHeavy": {EnergyGain: 9 * .2199, ToughnessRatio: 9 * .0555, Hits: 9},
-		"e":            {EnergyGain: 9 * .2, ToughnessRatio: 9 * .05, Hits: 9},
+		"derivedHeavy": {EnergyGain: 9 * .2199, KiboEnergyGain: 9 * 0.87, ToughnessRatio: 9 * .0555, Hits: 9},
+		"e":            {EnergyGain: 9 * .2, KiboEnergyGain: 9 * 0.7799, ToughnessRatio: 9 * .05, Hits: 9},
 		// 199001075 属于 19900101 的突刺分支，两种起手均衔接这一击，不并入普通第二段。
-		"thrust": {EnergyGain: .73, ToughnessRatio: .1833},
+		"thrust": {EnergyGain: .73, KiboEnergyGain: 2.8599, ToughnessRatio: .1833},
 		"q":      {ToughnessRatio: 6 * .2083, Hits: 6},
 		"exit":   {},
 	},

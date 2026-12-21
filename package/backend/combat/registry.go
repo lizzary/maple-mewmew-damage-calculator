@@ -12,6 +12,7 @@ type Registry struct {
 	Kibo           map[string]Gear        `json:"kibo"`
 	FlashFactors   map[string]FlashFactor `json:"flashFactors"`
 	InitialFactors map[string]Factor      `json:"initialFactors"`
+	RegularFactors map[string]Factor      `json:"regularFactors"`
 	Items          map[string]Gear        `json:"items"`
 	Spirits        map[string]Gear        `json:"spirits"`
 }
@@ -39,11 +40,14 @@ type KiboJointStrike struct {
 }
 
 type Gear struct {
-	KiboSecondary string          `json:"kiboSecondary,omitempty"`
-	KiboElement   string          `json:"kiboElement,omitempty"`
-	Signature     []KiboHit       `json:"signature,omitempty"`
-	SourceBonuses []Stats         `json:"sourceBonuses,omitempty"`
-	JointStrike   KiboJointStrike `json:"jointStrike,omitzero"`
+	OrdinarySkills    []KiboSkillTiming `json:"-"`
+	JointStrikeFrames int               `json:"-"` // 响应型奇波的合击完整占用帧数
+	SignatureGroup    int               `json:"-"` // 与普通技能共用的 selfCDGroup
+	KiboSecondary     string            `json:"kiboSecondary,omitempty"`
+	KiboElement       string            `json:"kiboElement,omitempty"`
+	Signature         []KiboHit         `json:"signature,omitempty"`
+	SourceBonuses     []Stats           `json:"sourceBonuses,omitempty"`
+	JointStrike       KiboJointStrike   `json:"jointStrike,omitzero"`
 
 	KiboMaxEnergy      float64                             `json:"kiboMaxEnergy,omitempty"`     // zero defaults to 100
 	InitialCandidates  []string                            `json:"initialCandidates,omitempty"` // first is the species default
@@ -70,12 +74,29 @@ type Gear struct {
 	New                func(GearBuild) (Attachment, error) `json:"-"`
 }
 
+// KiboSkillTiming 仅供普通技能结束时的回能判定，不包含技能伤害。
+// Response 为空时由奇波自主发起，否则等待对应的角色动作通知。
+type KiboSkillTiming struct {
+	Response                           Action
+	InitialCooldownMS                  int
+	Frames, CooldownMS, Priority       int
+	SelfGroup, SelfMS, PublicMS, GCDMS int
+}
+
 // EffectiveKiboCooldownMS defaults an omitted kibo skill cooldown to five seconds.
 func (g Gear) EffectiveKiboCooldownMS() int {
 	if g.CooldownMS == 0 {
 		return 5000
 	}
 	return g.CooldownMS
+}
+
+// 普通伴战特技起手消耗整槽。公测已收录的所有特技 spCost 均为 100。
+func (g Gear) EffectiveKiboMaxEnergy() float64 {
+	if g.KiboMaxEnergy <= 0 {
+		return 100
+	}
+	return g.KiboMaxEnergy
 }
 
 // The player input "kibo" casts the signature move. Ordinary kibo skills
@@ -171,6 +192,9 @@ func (r Registry) Load(b Build) (Card, []Attachment, error) {
 		if k.New == nil {
 			return nil, nil, fmt.Errorf("未知卡片 %q", build.ID)
 		}
+		if v := build.InitialEnergy; v != nil && !(*v >= 0 && *v <= k.EffectiveKiboMaxEnergy()) {
+			return nil, nil, fmt.Errorf("初始奇波能量应为 0 至 %g", k.EffectiveKiboMaxEnergy())
+		}
 		loadFactor := func(kind, id string, choices []string, table map[string]Factor) error {
 			f, ok := table[id]
 			if !ok || f.New == nil {
@@ -196,9 +220,25 @@ func (r Registry) Load(b Build) (Card, []Attachment, error) {
 				return nil, nil, err
 			}
 		}
+		// 后天普通因子可自由选择，同一词条的不同品质互斥。
+		seen := make(map[string]bool)
+		for _, id := range build.Regular {
+			f, ok := r.RegularFactors[id]
+			if !ok || f.New == nil {
+				return nil, nil, fmt.Errorf("未知普通因子 %q", id)
+			}
+			if seen[f.Name] {
+				return nil, nil, fmt.Errorf("普通因子 %s 不可重复携带", f.Name)
+			}
+			seen[f.Name] = true
+			attachments = append(attachments, f.New())
+		}
 	}
 	if b.Spirit != nil {
 		g := *b.Spirit
+		if g.InitialEnergy != nil || len(g.Regular) != 0 {
+			return nil, nil, fmt.Errorf("奇波初始能量和普通因子仅适用于奇波")
+		}
 		if g.Potential != (KiboPotential{}) {
 			return nil, nil, fmt.Errorf("潜能仅适用于奇波")
 		}
@@ -230,6 +270,9 @@ func (r Registry) Load(b Build) (Card, []Attachment, error) {
 	}
 	equipped := make(map[string]bool, len(b.Items))
 	for _, g := range b.Items {
+		if g.InitialEnergy != nil || len(g.Regular) != 0 {
+			return nil, nil, fmt.Errorf("奇波初始能量和普通因子仅适用于奇波")
+		}
 		if g.Potential != (KiboPotential{}) {
 			return nil, nil, fmt.Errorf("潜能仅适用于奇波")
 		}

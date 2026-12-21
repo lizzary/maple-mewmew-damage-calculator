@@ -61,11 +61,16 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		key := fmt.Sprintf("light%d", c.stage%3+1)
 		frames := lightFrames[c.stage%len(lightFrames)]
 		name := fmt.Sprintf("灵感的火花·轻击%d", c.stage%3+1)
+		responseFrame := combat.Missing
 		var ratio float64
 		stage := c.enhancedStage + 1
 		if enhanced {
 			if stage == 1 && ctx.HasBuff("ruby.seventh") {
 				stage = 7
+			}
+			// 10300201 和 10300203 的强化首轨各广播一次搭档指令。
+			if stage == 1 || stage == 7 {
+				responseFrame = 17
 			}
 			key = "empowered"
 			frames = empoweredFrames[stage-1]
@@ -78,12 +83,15 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 				ratio *= 1.15
 			}
 		} else {
+			if c.stage%3 == 0 {
+				responseFrame = 12
+			}
 			ratio = c.ratio(key, a)
 			if c.stage == 2 && (c.ammo > 0 || ctx.HasBuff("ruby.unlimited")) {
 				frames = loadedThirdFrames
 			}
 		}
-		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), ResourceKey: key, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), ResourceKey: key, KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			if enhanced {
 				if !ctx.HasBuff("ruby.unlimited") {
 					c.ammo = max(0, c.ammo-1)
@@ -122,7 +130,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("e") > 0 {
 			return combat.Plan{}, fmt.Errorf("艺术的舞曲冷却还剩 %d ms", ctx.Cooldown("e"))
 		}
-		return combat.Plan{Name: "艺术的舞曲", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "艺术的舞曲", DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 31, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "艺术的舞曲", Ratio: c.ratio("e", a)})
 			c.consume(ctx, "fire")
 			c.prepare(true)

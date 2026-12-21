@@ -50,9 +50,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: centerFeatherName, Percent: fireDamagePerFeatherPercent, ToughnessRatio: 0.231},
 		{Count: feathers / 2, Percent: fireDamagePerFeatherPercent, ToughnessRatio: 0.231},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 120, CooldownMS: 17_000, Priority: 3, GCDMS: 2_000, SelfGroup: 3, SelfMS: 13_000, PublicMS: 2_000}, // 501006
+		{Frames: 190, CooldownMS: 4_000, Priority: 2, GCDMS: 2_000, SelfGroup: 1, SelfMS: 3_000, PublicMS: 2_000},   // 501041
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"先制之牙"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.4949, Attack: 1.1515, Defense: 0.378, BreakPower: 1, Overlimit: 0.4649, CritRate: 0.3461, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.4949, Attack: 1.1515, Defense: 0.378, BreakPower: 1, Overlimit: 0.4649, CritRate: 0.3461, CritDamage: 1.5,
+		EnergyPerSecond: 0.0843, AutoEnergyRecharge: 0.0003, AttackEnergyRecharge: 0.0003,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},

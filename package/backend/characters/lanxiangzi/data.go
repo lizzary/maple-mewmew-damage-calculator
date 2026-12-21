@@ -72,7 +72,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 101014059
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, KiboEnergyGain: 6.5, AttackFrames: 50}, // 101014059
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -88,24 +88,24 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	// 公测 3217420，10101401–04、10、12、13、22 与木棺技能 48014101–08。
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: 0.5699, ToughnessRatio: 0.1416},
-		"light2": {EnergyGain: 1.2597, ToughnessRatio: 0.3165, Hits: 3},
-		"light3": {EnergyGain: 1.35, ToughnessRatio: 0.333, Hits: 9},
-		"light4": {EnergyGain: 2.1196, ToughnessRatio: 0.5332, Hits: 4},
+		"light1": {EnergyGain: 0.5699, KiboEnergyGain: 2.21, ToughnessRatio: 0.1416},
+		"light2": {EnergyGain: 1.2597, KiboEnergyGain: 3 * 1.6499, ToughnessRatio: 0.3165, Hits: 3},
+		"light3": {EnergyGain: 1.35, KiboEnergyGain: 9 * 0.5799, ToughnessRatio: 0.333, Hits: 9},
+		"light4": {EnergyGain: 2.1196, KiboEnergyGain: 4 * 2.0799, ToughnessRatio: 0.5332, Hits: 4},
 		// 101014084/089/105 的 types 含 302。木棺砸地、魄影、魂影与冲击均带 300。
-		"heavy": {EnergyGain: 2.0293, ToughnessRatio: 0.4998, Hits: 7, Action: combat.E},
-		"e":     {EnergyGain: 2, ToughnessRatio: 0.5, Hits: 4, Action: combat.Light},
+		"heavy": {EnergyGain: 2.0293, KiboEnergyGain: 7 * 1.11, ToughnessRatio: 0.4998, Hits: 7, Action: combat.E},
+		"e":     {EnergyGain: 2, KiboEnergyGain: 4 * 1.95, ToughnessRatio: 0.5, Hits: 4, Action: combat.Light},
 		"q":     {ToughnessRatio: 2.1502, Hits: 13, Element: "dark"},
 		// 480141018/019 的落地伤害共四击，只有本次星决新召木棺才会发生。
-		"qIce": {EnergyGain: 4 * 2.3199, ToughnessRatio: 4 * .5791, Hits: 4, Action: combat.Light},
-		"exit": {EnergyGain: 3.97, ToughnessRatio: 0.9916},
+		"qIce": {EnergyGain: 4 * 2.3199, KiboEnergyGain: 4 * 9.0399, ToughnessRatio: 4 * .5791, Hits: 4, Action: combat.Light},
+		"exit": {EnergyGain: 3.97, KiboEnergyGain: 15.47, ToughnessRatio: 0.9916},
 		// 每轮按当前棺型取 480141023、010 或 015/016。三型另有两次冰冲击
 		// 480141014；二弦召唤时的 480141031 只在新建木棺时触发。
-		"coffin1":     {EnergyGain: 3 * .5099, ToughnessRatio: 3 * .1287, Hits: 3, Element: "dark", Action: combat.Light},
-		"coffin2":     {EnergyGain: 6 * .17, ToughnessRatio: 6 * .0429, Hits: 6, Element: "dark", Action: combat.Light},
+		"coffin1":     {EnergyGain: 3 * .5099, KiboEnergyGain: 3 * 2.0099, ToughnessRatio: 3 * .1287, Hits: 3, Element: "dark", Action: combat.Light},
+		"coffin2":     {EnergyGain: 6 * .17, KiboEnergyGain: 6 * 0.67, ToughnessRatio: 6 * .0429, Hits: 6, Element: "dark", Action: combat.Light},
 		"coffin3":     {ToughnessRatio: 12 * .0361, Hits: 12, Element: "dark", Action: combat.Light},
-		"shock":       {EnergyGain: .28, ToughnessRatio: .0722, Hits: 2, Action: combat.Light},
-		"summonShock": {EnergyGain: .28, ToughnessRatio: .0722, Hits: 2, Action: combat.Light},
+		"shock":       {EnergyGain: .28, KiboEnergyGain: 2 * 0.56, ToughnessRatio: .0722, Hits: 2, Action: combat.Light},
+		"summonShock": {EnergyGain: .28, KiboEnergyGain: 2 * 0.56, ToughnessRatio: .0722, Hits: 2, Action: combat.Light},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

@@ -160,6 +160,8 @@ export function CharacterDetail({ character }) {
               { key: 'name', label: t('codex.resourceKey') },
               { key: 'hits', label: t('glossary.resource.hits') },
               { key: 'energy', label: t('glossary.resource.energyGain') },
+              // What the same hits give each kibo, landed by the member on the field; left out as 0.
+              { key: 'kiboEnergy', label: t('glossary.resource.kiboEnergyGain') },
               { key: 'toughness', label: t('glossary.resource.toughnessRatio') },
             ]}
             rows={Object.entries(character.resources).map(([key, r]) => ({
@@ -168,9 +170,10 @@ export function CharacterDetail({ character }) {
                 name: <ResourceName character={character} resourceKey={key} element={r.element} />,
                 hits: number(r.hits ?? 1),
                 energy: isMissing(r.energyGain) ? t('common.missing') : trim(r.energyGain, 4),
+                kiboEnergy: isMissing(r.kiboEnergyGain) ? t('common.missing') : trim(r.kiboEnergyGain ?? 0, 4),
                 toughness: isMissing(r.toughnessRatio) ? t('common.missing') : trim(r.toughnessRatio, 4),
               },
-              missing: { energy: isMissing(r.energyGain), toughness: isMissing(r.toughnessRatio) },
+              missing: { energy: isMissing(r.energyGain), kiboEnergy: isMissing(r.kiboEnergyGain), toughness: isMissing(r.toughnessRatio) },
             }))}
           />
         </Section>

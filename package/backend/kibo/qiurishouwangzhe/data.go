@@ -47,9 +47,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "镰舞风暴·劈斩", Percent: []float64{325.8, 390.9, 488.6, 586.4, 651.5}, ToughnessRatio: 0.323},
 		{Name: "镰舞风暴·余波", Count: 3, Percent: scytheDamagePercent, ToughnessRatio: 0.162},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 106, CooldownMS: 17_000, Priority: 3, GCDMS: 2_000, SelfGroup: 3, SelfMS: 17_000, PublicMS: 2_000}, // 506033
+		{Frames: 100, CooldownMS: 5_000, Priority: 3, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000},               // 506002
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"心眼"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.655, Attack: 1.3548, Defense: 0.4788, BreakPower: 1, Overlimit: 0.5888, CritRate: 0.4072, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.655, Attack: 1.3548, Defense: 0.4788, BreakPower: 1, Overlimit: 0.5888, CritRate: 0.4072, CritDamage: 1.5,
+		EnergyPerSecond: 0.1067, AutoEnergyRecharge: 0.0005, AttackEnergyRecharge: 0.0005,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

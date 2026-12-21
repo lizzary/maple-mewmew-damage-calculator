@@ -67,11 +67,13 @@ type Event struct {
 }
 type Member struct {
 	DamageTotals
-	KiboID    string         `json:"kiboId,omitempty"`
-	ID        string         `json:"id"`
-	Energy    float64        `json:"energy"`
-	Damage    float64        `json:"damage"`
-	Cooldowns map[string]int `json:"cooldownsMs"`
+	KiboEnergy    float64        `json:"kiboEnergy"`
+	KiboMaxEnergy float64        `json:"kiboMaxEnergy,omitempty"`
+	KiboID        string         `json:"kiboId,omitempty"`
+	ID            string         `json:"id"`
+	Energy        float64        `json:"energy"`
+	Damage        float64        `json:"damage"`
+	Cooldowns     map[string]int `json:"cooldownsMs"`
 }
 type Result struct {
 	DamageTotals
@@ -93,12 +95,13 @@ type Result struct {
 
 type simulation struct {
 	scheduler
-	pendingUntil int // last scheduled direct companion impact, on the global clock
-	weatherMS    int
-	active       int
-	started      bool
-	actors       []*actor
-	marks        map[string]int
+	pendingUntil        int // last scheduled direct companion impact, on the global clock
+	ordinaryPublicUntil int // 普通奇波技能公共组 1
+	weatherMS           int
+	active              int
+	started             bool
+	actors              []*actor
+	marks               map[string]int
 	reactionState
 	buffs     []*effect
 	result    Result
@@ -109,6 +112,7 @@ type actor struct {
 	DamageTotals
 	kiboStats                 combat.Stats
 	kiboCard                  combat.Card
+	ordinary                  *ordinaryCycle
 	kiboEnergy, kiboMaxEnergy float64
 	*simulation
 	slot            int
@@ -190,11 +194,15 @@ func newSimulation(registry combat.Registry, req Request, recording bool) (*simu
 		if b.Kibo != nil {
 			a.kiboHP = 1
 			a.kibo = registry.Kibo[b.Kibo.ID]
+			if a.kibo.SignatureGroup != 0 {
+				a.enableOrdinaryCycle()
+			}
 			a.kiboStats = a.kibo.KiboStats(*b.Kibo)
 			a.kiboCard = a.kibo.Actions(*b.Kibo, gear...)
-			a.kiboMaxEnergy = a.kibo.KiboMaxEnergy
-			if a.kiboMaxEnergy <= 0 {
-				a.kiboMaxEnergy = 100
+			a.kiboMaxEnergy = a.kibo.EffectiveKiboMaxEnergy()
+			a.kiboEnergy = a.kiboMaxEnergy
+			if b.Kibo.InitialEnergy != nil {
+				a.kiboEnergy = *b.Kibo.InitialEnergy
 			}
 		}
 		s.actors = append(s.actors, a)
@@ -275,7 +283,8 @@ func (s *simulation) finish() Result {
 				cd[key] = left
 			}
 		}
-		s.result.Team = append(s.result.Team, Member{ID: a.build.ID, KiboID: a.kibo.ID, Energy: a.energy, Damage: a.damage, DamageTotals: a.DamageTotals, Cooldowns: cd})
+		s.result.Team = append(s.result.Team, Member{ID: a.build.ID, KiboID: a.kibo.ID, Energy: a.energy,
+			KiboEnergy: a.kiboEnergy, KiboMaxEnergy: a.kiboMaxEnergy, Damage: a.damage, DamageTotals: a.DamageTotals, Cooldowns: cd})
 	}
 	return s.result
 }
@@ -361,6 +370,9 @@ func (a *actor) perform(action combat.Action) error {
 		b := *p.During
 		b.DurationMS = p.DurationMS
 		a.grantBuff(b, combat.GlobalClock)
+	}
+	if a.ordinary != nil {
+		a.respondToAction(action, p)
 	}
 	a.advance(a.now + p.DurationMS)
 	if p.Name != "" {

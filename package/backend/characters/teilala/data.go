@@ -71,7 +71,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 108001208
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, KiboEnergyGain: 6.5, AttackFrames: 50}, // 108001208
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -88,20 +88,20 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		// 公测 10800101–05 的五段轻击共 25 次接触，整套削韧 184.09%。
-		"light1": {EnergyGain: 2 * .28, ToughnessRatio: 2 * .0708, Hits: 2},
-		"light2": {EnergyGain: 4 * .2599, ToughnessRatio: 4 * .0645, Hits: 4},
-		"light3": {EnergyGain: 7 * .2399, ToughnessRatio: 7 * .0595, Hits: 7},
-		"light4": {EnergyGain: 8 * .25, ToughnessRatio: 8 * .0625, Hits: 8},
-		"light5": {EnergyGain: 4 * .5299, ToughnessRatio: 4 * .1312, Hits: 4},
-		"heavy":  {EnergyGain: 5 * .43, ToughnessRatio: 5 * .1083, Hits: 5},
+		"light1": {EnergyGain: 2 * .28, KiboEnergyGain: 2 * 1.11, ToughnessRatio: 2 * .0708, Hits: 2},
+		"light2": {EnergyGain: 4 * .2599, KiboEnergyGain: 4 * 1.0099, ToughnessRatio: 4 * .0645, Hits: 4},
+		"light3": {EnergyGain: 7 * .2399, KiboEnergyGain: 7 * 0.93, ToughnessRatio: 7 * .0595, Hits: 7},
+		"light4": {EnergyGain: 8 * .25, KiboEnergyGain: 8 * 0.98, ToughnessRatio: 8 * .0625, Hits: 8},
+		"light5": {EnergyGain: 4 * .5299, KiboEnergyGain: 4 * 2.0499, ToughnessRatio: 4 * .1312, Hits: 4},
+		"heavy":  {EnergyGain: 5 * .43, KiboEnergyGain: 5 * 1.69, ToughnessRatio: 5 * .1083, Hits: 5},
 		// 10800110 满长按：连续戳刺 185/187 各六击，收尾 206 三击与 186 一击。
-		"derivedHeavy": {EnergyGain: 12 * .33, ToughnessRatio: 12 * .0833, Hits: 12},
-		"derivedEnd":   {EnergyGain: 4 * .56, ToughnessRatio: 4 * .1395, Hits: 4},
-		"e":            {EnergyGain: .31 * 9, ToughnessRatio: 9 * .0768, Hits: 9},
+		"derivedHeavy": {EnergyGain: 12 * .33, KiboEnergyGain: 12 * 1.2999, ToughnessRatio: 12 * .0833, Hits: 12},
+		"derivedEnd":   {EnergyGain: 4 * .56, KiboEnergyGain: 4 * 2.18, ToughnessRatio: 4 * .1395, Hits: 4},
+		"e":            {EnergyGain: .31 * 9, KiboEnergyGain: 9 * 1.2, ToughnessRatio: 9 * .0768, Hits: 9},
 		// 267 和 262 的有印、无印分支各自指向同一伤害元素 029 和 246，另有七次直接风伤。
 		"q":     {ToughnessRatio: .1296},
 		"qWind": {ToughnessRatio: .1296 * 8, Hits: 8, Element: "wind"},
-		"entry": {EnergyGain: .3499 * 9, ToughnessRatio: 9 * .087, Hits: 9},
+		"entry": {EnergyGain: .3499 * 9, KiboEnergyGain: 9 * 1.36, ToughnessRatio: 9 * .087, Hits: 9},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

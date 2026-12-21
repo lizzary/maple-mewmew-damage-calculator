@@ -72,7 +72,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 1.33, AttackFrames: 62}, // 112001251
+	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 1.33, KiboEnergyGain: 5.1999, AttackFrames: 62}, // 112001251
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -88,25 +88,25 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 770,
 	Resources: map[string]combat.Resource{
 		// 3217420 女仆的清扫五段普攻共 17 击。11200121 入场为 216、221、227 合计九击和 266 一击。
-		"light1": {EnergyGain: 1.83, ToughnessRatio: .4583},
-		"light2": {EnergyGain: 2 * .92, ToughnessRatio: 2 * .2291, Hits: 2},
-		"light3": {EnergyGain: 3 * .6999, ToughnessRatio: 3 * .175, Hits: 3},
-		"light4": {EnergyGain: 3 * .4, ToughnessRatio: 3 * .10, Hits: 3},
-		"light5": {EnergyGain: 8 * .27, ToughnessRatio: 8 * .0677, Hits: 8},
-		"heavy":  {EnergyGain: 5 * .6399, ToughnessRatio: 5 * .16, Hits: 5},
+		"light1": {EnergyGain: 1.83, KiboEnergyGain: 7.15, ToughnessRatio: .4583},
+		"light2": {EnergyGain: 2 * .92, KiboEnergyGain: 2 * 3.5799, ToughnessRatio: 2 * .2291, Hits: 2},
+		"light3": {EnergyGain: 3 * .6999, KiboEnergyGain: 3 * 2.73, ToughnessRatio: 3 * .175, Hits: 3},
+		"light4": {EnergyGain: 3 * .4, KiboEnergyGain: 3 * 1.5599, ToughnessRatio: 3 * .10, Hits: 3},
+		"light5": {EnergyGain: 8 * .27, KiboEnergyGain: 8 * 1.0599, ToughnessRatio: 8 * .0677, Hits: 8},
+		"heavy":  {EnergyGain: 5 * .6399, KiboEnergyGain: 5 * 2.5, ToughnessRatio: 5 * .16, Hits: 5},
 		// 11200141 释放段逐击调用，无 301 标签。二型第三击 263 → 304，
 		// 三型末两击 196 → 270。只有 11200110 蓄力九击带 301。
-		"heavy2":       {EnergyGain: .91, ToughnessRatio: .2266, Untagged: true},
-		"heavy2Break":  {EnergyGain: .91, ToughnessRatio: .6256, Untagged: true},
-		"heavy3Charge": {EnergyGain: 9 * .36, ToughnessRatio: 9 * .0903, Hits: 9},
-		"heavy3":       {EnergyGain: .36, ToughnessRatio: .0903, Untagged: true},
-		"heavy3Break":  {EnergyGain: .36, ToughnessRatio: .3896, Untagged: true},
-		"e":            {EnergyGain: 6 * .4799, ToughnessRatio: 6 * .1194, Hits: 6},
+		"heavy2":       {EnergyGain: .91, KiboEnergyGain: 3.5399, ToughnessRatio: .2266, Untagged: true},
+		"heavy2Break":  {EnergyGain: .91, KiboEnergyGain: 3.5399, ToughnessRatio: .6256, Untagged: true},
+		"heavy3Charge": {EnergyGain: 9 * .36, KiboEnergyGain: 9 * 1.4099, ToughnessRatio: 9 * .0903, Hits: 9},
+		"heavy3":       {EnergyGain: .36, KiboEnergyGain: 1.4099, ToughnessRatio: .0903, Untagged: true},
+		"heavy3Break":  {EnergyGain: .36, KiboEnergyGain: 1.4099, ToughnessRatio: .3896, Untagged: true},
+		"e":            {EnergyGain: 6 * .4799, KiboEnergyGain: 6 * 1.86, ToughnessRatio: 6 * .1194, Hits: 6},
 		// 11200113 的两个 245% 元素每消耗一枚印记替换一击（265 → 261）。
 		"qTriple": {ToughnessRatio: 3 * .2175, Hits: 3},
 		"q":       {ToughnessRatio: .2175},
 		"qBreak":  {ToughnessRatio: 1.2293},
-		"entry":   {EnergyGain: 10 * .40, ToughnessRatio: 10 * .0991, Hits: 10},
+		"entry":   {EnergyGain: 10 * .40, KiboEnergyGain: 10 * 1.5499, ToughnessRatio: 10 * .0991, Hits: 10},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

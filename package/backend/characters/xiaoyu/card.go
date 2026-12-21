@@ -114,7 +114,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if bonded {
 			frames = bondedEFrames
 		}
-		return combat.Plan{Name: "落花影", DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "落花影", DurationMS: combat.FramesMS(frames), KiboResponseFrame: 15, Apply: func(ctx combat.Context) {
 			ctx.Hit(combat.Hit{Name: "落花影", Ratio: c.ratio("e", combat.E)})
 			burstMarks(ctx, "light", 1)
 			ctx.SetCooldown("e", skillCooldownMS)
@@ -177,7 +177,7 @@ func (c *card) light(bonded, sameForm bool) combat.Plan {
 		stage = c.nextLight
 	}
 	name := fmt.Sprintf("%s第%d段", prefix, stage)
-	return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("%s%d", table, stage), DurationMS: combat.FramesMS(frames[stage-1]), Apply: func(ctx combat.Context) {
+	return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("%s%d", table, stage), DurationMS: combat.FramesMS(frames[stage-1]), KiboResponseFrame: 3, Apply: func(ctx combat.Context) {
 		ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(bases[stage-1], c.levels["light"])})
 		c.previous, c.comboBonded, c.afterFinisher = combat.Light, bonded, stage == len(bases)
 		if c.afterFinisher {

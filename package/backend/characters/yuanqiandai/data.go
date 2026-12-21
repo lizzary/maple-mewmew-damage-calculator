@@ -103,7 +103,7 @@ func skillTable() map[string][]float64 {
 var skills = skillTable()
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 104001172
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, KiboEnergyGain: 6.5, AttackFrames: 50}, // 104001172
 
 	ID: "yuanqiandai", Name: "源千代", Role: "爆发", Element: "dark", Elements: []string{"dark"},
 	Levels: levels, Skills: skills, BreakPower: 560, Ascensions: ascensions, Favorability: favorabilityBonus,
@@ -119,24 +119,24 @@ var Definition = combat.Character{
 	Resources: map[string]combat.Resource{
 		// 10400101–05 的本体和鬼手（586–592、608–615 等）均带 300 标签。
 		// 连击、协同逐击调用，表内为单次 recoverSP 与 weakBreakDamageRate，鬼手不回能。
-		"light1":       {EnergyGain: .67, ToughnessRatio: .1666},
-		"light2":       {EnergyGain: .4199, ToughnessRatio: .1055},
-		"light3a":      {EnergyGain: .31, ToughnessRatio: .0777},
-		"light3b":      {EnergyGain: .31, ToughnessRatio: .0777},
-		"light3c":      {EnergyGain: .33, ToughnessRatio: .0833},
-		"light3d":      {EnergyGain: .25, ToughnessRatio: .0616},
-		"light4":       {EnergyGain: .20, ToughnessRatio: .051},
-		"light5":       {EnergyGain: .46, ToughnessRatio: .1152},
+		"light1":       {EnergyGain: .67, KiboEnergyGain: 2.5999, ToughnessRatio: .1666},
+		"light2":       {EnergyGain: .4199, KiboEnergyGain: 1.6499, ToughnessRatio: .1055},
+		"light3a":      {EnergyGain: .31, KiboEnergyGain: 1.21, ToughnessRatio: .0777},
+		"light3b":      {EnergyGain: .31, KiboEnergyGain: 1.21, ToughnessRatio: .0777},
+		"light3c":      {EnergyGain: .33, KiboEnergyGain: 1.2999, ToughnessRatio: .0833},
+		"light3d":      {EnergyGain: .25, KiboEnergyGain: 0.9599, ToughnessRatio: .0616},
+		"light4":       {EnergyGain: .20, KiboEnergyGain: 0.8, ToughnessRatio: .051},
+		"light5":       {EnergyGain: .46, KiboEnergyGain: 1.7999, ToughnessRatio: .1152},
 		"lightGhost3a": {ToughnessRatio: .2916},
 		"lightGhost3b": {ToughnessRatio: .30},
 		"lightGhost3c": {ToughnessRatio: .2083},
 		"lightGhost3d": {ToughnessRatio: .1194},
 		"lightGhost4":  {ToughnessRatio: .1361},
 		"lightGhost5":  {ToughnessRatio: .2555},
-		"heavy":        {EnergyGain: 9 * .6899, ToughnessRatio: 9 * .1731, Hits: 9},
-		"e":            {EnergyGain: 7 * .3799, ToughnessRatio: 7 * .0952, Hits: 7},
+		"heavy":        {EnergyGain: 9 * .6899, KiboEnergyGain: 9 * 2.7, ToughnessRatio: 9 * .1731, Hits: 9},
+		"e":            {EnergyGain: 7 * .3799, KiboEnergyGain: 7 * 1.49, ToughnessRatio: 7 * .0952, Hits: 7},
 		"q":            {ToughnessRatio: 7 * .3702, Hits: 7},
-		"entry":        {EnergyGain: 9 * .4699, ToughnessRatio: 9 * .1185, Hits: 9},
+		"entry":        {EnergyGain: 9 * .4699, KiboEnergyGain: 9 * 1.85, ToughnessRatio: 9 * .1185, Hits: 9},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

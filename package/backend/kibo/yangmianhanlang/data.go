@@ -60,9 +60,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "十字强袭·抓击", Count: 3, Percent: []float64{108.6, 130.3, 162.9, 195.5, 217.2}, ToughnessRatio: 0.108},
 		{Name: "十字强袭·吼叫", Count: 5, Percent: sandDamagePercent, ToughnessRatio: 0.081},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 186, CooldownMS: 17_000, Priority: 3, GCDMS: 2_000, SelfGroup: 3, SelfMS: 17_000, PublicMS: 2_000}, // 506083
+		{Frames: 96, CooldownMS: 4_000, Priority: 1, GCDMS: 2_000, SelfGroup: 1, SelfMS: 4_000, PublicMS: 2_000},    // 506051
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{clawName},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.5678, Attack: 1.3548, Defense: 0.4788, BreakPower: 1, Overlimit: 0.5888, CritRate: 0.4072, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.5678, Attack: 1.3548, Defense: 0.4788, BreakPower: 1, Overlimit: 0.5888, CritRate: 0.4072, CritDamage: 1.5,
+		EnergyPerSecond: 0.1067, AutoEnergyRecharge: 0.0003, AttackEnergyRecharge: 0.0003,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

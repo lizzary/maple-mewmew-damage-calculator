@@ -78,7 +78,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 2, AttackFrames: 50}, // 111001214
+	JointStrike: combat.JointStrikeHit{BasePercent: 900, EnergyGain: 2, KiboEnergyGain: 7.8, AttackFrames: 50}, // 111001214
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -94,32 +94,32 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 770,
 	Resources: map[string]combat.Resource{
 		// 3217420 疾风投羽的四段本体，追击另走 11100105 的三条子技能。
-		"light1":     {EnergyGain: 2 * .3499, ToughnessRatio: 2 * .0875, Hits: 2},
-		"light2":     {EnergyGain: 6 * .23, ToughnessRatio: 6 * .0583, Hits: 6},
-		"light3":     {EnergyGain: 5 * .33, ToughnessRatio: 5 * .0816, Hits: 5},
-		"light4":     {EnergyGain: 5 * .2899, ToughnessRatio: 5 * .0733, Hits: 5},
-		"chase1":     {EnergyGain: .23, ToughnessRatio: .0566},
-		"chase1Tail": {EnergyGain: 4 * .23, ToughnessRatio: 4 * .0566, Hits: 4},
+		"light1":     {EnergyGain: 2 * .3499, KiboEnergyGain: 2 * 1.37, ToughnessRatio: 2 * .0875, Hits: 2},
+		"light2":     {EnergyGain: 6 * .23, KiboEnergyGain: 6 * 0.91, ToughnessRatio: 6 * .0583, Hits: 6},
+		"light3":     {EnergyGain: 5 * .33, KiboEnergyGain: 5 * 1.2699, ToughnessRatio: 5 * .0816, Hits: 5},
+		"light4":     {EnergyGain: 5 * .2899, KiboEnergyGain: 5 * 1.1399, ToughnessRatio: 5 * .0733, Hits: 5},
+		"chase1":     {EnergyGain: .23, KiboEnergyGain: 0.8799, ToughnessRatio: .0566},
+		"chase1Tail": {EnergyGain: 4 * .23, KiboEnergyGain: 4 * 0.8799, ToughnessRatio: 4 * .0566, Hits: 4},
 		// 追击二段：221×3、502、280×7。第四击有印记改用 503。
-		"chase2":      {EnergyGain: .2199, ToughnessRatio: .056},
-		"chase2Break": {EnergyGain: .2199, ToughnessRatio: .4835},
-		"chase2Tail":  {EnergyGain: 7 * .2199, ToughnessRatio: 7 * .056, Hits: 7},
+		"chase2":      {EnergyGain: .2199, KiboEnergyGain: 0.87, ToughnessRatio: .056},
+		"chase2Break": {EnergyGain: .2199, KiboEnergyGain: 0.87, ToughnessRatio: .4835},
+		"chase2Tail":  {EnergyGain: 7 * .2199, KiboEnergyGain: 7 * 0.87, ToughnessRatio: 7 * .056, Hits: 7},
 		// Wiki 标注了三段首击 505→506。原生 17719172559860000 第 29 帧
 		// 另查 337，触发 burst 的轨道在 32/39/45 帧以 250 替换 222。
-		"chase3":          {EnergyGain: .5299, ToughnessRatio: .1312},
-		"chase3Break":     {EnergyGain: .5299, ToughnessRatio: .2595},
-		"chase3Tail":      {EnergyGain: 3 * .5299, ToughnessRatio: 3 * .1312, Hits: 3},
-		"chase3BreakTail": {EnergyGain: 3 * .5299, ToughnessRatio: 3 * .2595, Hits: 3},
-		"heavy":           {EnergyGain: 6 * .4399, ToughnessRatio: 6 * .1111, Hits: 6},
-		"e":               {EnergyGain: 6 * .56, ToughnessRatio: 6 * .1388, Hits: 6},
+		"chase3":          {EnergyGain: .5299, KiboEnergyGain: 2.0499, ToughnessRatio: .1312},
+		"chase3Break":     {EnergyGain: .5299, KiboEnergyGain: 2.0499, ToughnessRatio: .2595},
+		"chase3Tail":      {EnergyGain: 3 * .5299, KiboEnergyGain: 3 * 2.0499, ToughnessRatio: 3 * .1312, Hits: 3},
+		"chase3BreakTail": {EnergyGain: 3 * .5299, KiboEnergyGain: 3 * 2.0499, ToughnessRatio: 3 * .2595, Hits: 3},
+		"heavy":           {EnergyGain: 6 * .4399, KiboEnergyGain: 6 * 1.73, ToughnessRatio: 6 * .1111, Hits: 6},
+		"e":               {EnergyGain: 6 * .56, KiboEnergyGain: 6 * 2.17, ToughnessRatio: 6 * .1388, Hits: 6},
 		// 11100113 第五击 333 → 334。
 		"q":           {ToughnessRatio: 4 * .25, Hits: 4},
 		"qFifth":      {ToughnessRatio: .25},
 		"qFifthBreak": {ToughnessRatio: 1.7321},
 		"qTail":       {ToughnessRatio: 3 * .25, Hits: 3},
 		// 111001041 为不带 315 标签的入场子弹，其余六击 327–329 带 315 标签。
-		"entryArrow": {EnergyGain: .6299, ToughnessRatio: .1583, Untagged: true},
-		"entry":      {EnergyGain: 6 * .6299, ToughnessRatio: 6 * .1583, Hits: 6},
+		"entryArrow": {EnergyGain: .6299, KiboEnergyGain: 2.47, ToughnessRatio: .1583, Untagged: true},
+		"entry":      {EnergyGain: 6 * .6299, KiboEnergyGain: 6 * 2.47, ToughnessRatio: 6 * .1583, Hits: 6},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

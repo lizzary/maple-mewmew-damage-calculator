@@ -100,7 +100,8 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		stage := c.lightStage%4 + 1
 		key := fmt.Sprintf("light%d", stage)
 		name := fmt.Sprintf("湮魂·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{12, 12, 0, 0}[stage-1]
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(lightFrames[stage-1]), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.lightStage = stage
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, a)})
 			if stage == 4 {
@@ -117,7 +118,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ctx.Cooldown("e") > 0 {
 			return combat.Plan{}, fmt.Errorf("幽寒柩冷却还剩 %d ms", ctx.Cooldown("e"))
 		}
-		return combat.Plan{Name: "幽寒柩", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "幽寒柩", ResourceKey: combat.ManualResource, DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 29, Apply: func(ctx combat.Context) {
 			c.lightStage = 0
 			ratio, marks := c.ratio("e", a), 1
 			if c.tuning >= 1 {

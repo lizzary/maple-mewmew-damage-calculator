@@ -85,7 +85,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, AttackFrames: 65}, // 199008041
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, KiboEnergyGain: 5.1999, AttackFrames: 65}, // 199008041
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -101,20 +101,20 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	// 公测 3217420，19900801–04 基础普攻。第三段取四击蓄力和两击爆炸。
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: 4 * .23, ToughnessRatio: 4 * .0583, Hits: 4},
-		"light2": {EnergyGain: 6 * .23, ToughnessRatio: 6 * .0583, Hits: 6},
-		"light3": {EnergyGain: 6 * .18, ToughnessRatio: 6 * .0444, Hits: 6},
-		"light4": {EnergyGain: 9 * .2399, ToughnessRatio: 9 * .0611, Hits: 9},
+		"light1": {EnergyGain: 4 * .23, KiboEnergyGain: 4 * 0.91, ToughnessRatio: 4 * .0583, Hits: 4},
+		"light2": {EnergyGain: 6 * .23, KiboEnergyGain: 6 * 0.91, ToughnessRatio: 6 * .0583, Hits: 6},
+		"light3": {EnergyGain: 6 * .18, KiboEnergyGain: 6 * 0.6899, ToughnessRatio: 6 * .0444, Hits: 6},
+		"light4": {EnergyGain: 9 * .2399, KiboEnergyGain: 9 * 0.9499, ToughnessRatio: 9 * .0611, Hits: 9},
 		// 199008007 重击按一级 30% / 6% 折算五次接触，199008030 旋风二段七击。
 		// 重击和二段旋风逐击结算。连击 302/403 与二弦爆炸 412 的真伤均不削韧。
-		"heavyHit": {EnergyGain: .43, ToughnessRatio: .1083},
+		"heavyHit": {EnergyGain: .43, KiboEnergyGain: 1.69, ToughnessRatio: .1083},
 		"e":        {},
-		"spinHit":  {EnergyGain: .7599, ToughnessRatio: .1904},
+		"spinHit":  {EnergyGain: .7599, KiboEnergyGain: 2.97, ToughnessRatio: .1904},
 		// 199008039/040 首次七击，199008038 留场法阵每秒一击，均带标签 303。
 		"q":      {ToughnessRatio: 7 * .2261, Hits: 7},
 		"qField": {ToughnessRatio: .1583, Action: combat.Q},
 		// 199008029 连续弹体，固定木桩按一级 50% / 每击 5% 折算十次接触。
-		"exit": {EnergyGain: 10 * .2, ToughnessRatio: 10 * .05, Hits: 10},
+		"exit": {EnergyGain: 10 * .2, KiboEnergyGain: 10 * 0.7799, ToughnessRatio: 10 * .05, Hits: 10},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

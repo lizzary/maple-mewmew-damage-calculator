@@ -15,6 +15,8 @@ const KIND_ICON = { damage: 'light', buff: 'sparkle', mark: 'reaction', heal: 'h
 const FILTERS = ['all', 'damage', 'buff', 'mark', 'heal', 'action'];
 /** What happens to the dummy: its health or toughness refills, it breaks and stands up. */
 const DUMMY_EVENTS = new Set(['hpReset', 'toughnessBreak', 'toughnessBreakEnd', 'toughnessReset']);
+/** What happens to a member's kibo: its energy gauge fills, ready for its signature move once off cooldown. */
+const KIBO_EVENTS = new Set(['kiboEnergyFull']);
 
 export function EventLog({ replay }) {
   const [kind, setKind] = useState('all');
@@ -130,7 +132,7 @@ function LogRow({ row, replay, axis, top, current, past, onPick }) {
         <span className={styles.dot} />
         <span className={styles.whoName}>{member?.name ?? ''}</span>
       </span>
-      <span className={styles.kind}>{row.kind === 'mark' ? <ElementIcon element={row.element} size={13} title={false} /> : <Icon name={DUMMY_EVENTS.has(row.subtype) ? 'dummy' : KIND_ICON[row.kind]} size={13} />}</span>
+      <span className={styles.kind}>{row.kind === 'mark' ? <ElementIcon element={row.element} size={13} title={false} /> : <Icon name={DUMMY_EVENTS.has(row.subtype) ? 'dummy' : KIBO_EVENTS.has(row.subtype) ? 'paw' : KIND_ICON[row.kind]} size={13} />}</span>
       <span className={styles.text}>{describe(row, replay)}</span>
       <span className={styles.value}>{value(row)}</span>
     </button>
@@ -166,6 +168,7 @@ function describe(row, replay) {
       if (row.subtype === 'switch') return t('replay.event.switch', { name: replay.memberAt[row.position]?.name ?? '' });
       return t(row.subtype === 'kibo' ? 'replay.event.kibo' : 'replay.event.action', { name: row.name });
     default:
+      if (KIBO_EVENTS.has(row.subtype)) return t(`replay.event.${row.subtype}`, { name: replay.memberAt[row.position]?.kibo?.name ?? t('replay.kiboHit') });
       return DUMMY_EVENTS.has(row.subtype) ? t(`replay.event.${row.subtype}`) : row.name;
   }
 }

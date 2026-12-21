@@ -74,7 +74,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.17, AttackFrames: 50}, // 108002106
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.17, KiboEnergyGain: 8.4499, AttackFrames: 50}, // 108002106
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -91,13 +91,13 @@ var Definition = combat.Character{
 	// 公测 3217420，10800201–03、10、12、13。智慧之灵撞击与勇气之灵
 	//（108002099–102）均不削韧。Q 仅本体 108002041 计一次。
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: 2 * .37, ToughnessRatio: 2 * .0916, Hits: 2},
-		"light2": {EnergyGain: 2 * .4799, ToughnessRatio: 2 * .1208, Hits: 2},
-		"light3": {EnergyGain: 10 * .2899, ToughnessRatio: 10 * .0725, Hits: 10},
+		"light1": {EnergyGain: 2 * .37, KiboEnergyGain: 2 * 1.4299, ToughnessRatio: 2 * .0916, Hits: 2},
+		"light2": {EnergyGain: 2 * .4799, KiboEnergyGain: 2 * 1.8899, ToughnessRatio: 2 * .1208, Hits: 2},
+		"light3": {EnergyGain: 10 * .2899, KiboEnergyGain: 10 * 1.1299, ToughnessRatio: 10 * .0725, Hits: 10},
 		// 默认满蓄和四弦直接三蓄均走 108002135/253/249 的 4 + 1 + 4 击。
-		"heavy":      {EnergyGain: 9 * .7599, ToughnessRatio: 9 * .1898, Hits: 9},
-		"heavyStart": {EnergyGain: 5 * .7599, ToughnessRatio: 5 * .1898, Hits: 5},
-		"heavyTail":  {EnergyGain: 4 * .7599, ToughnessRatio: 4 * .1898, Hits: 4},
+		"heavy":      {EnergyGain: 9 * .7599, KiboEnergyGain: 9 * 2.96, ToughnessRatio: 9 * .1898, Hits: 9},
+		"heavyStart": {EnergyGain: 5 * .7599, KiboEnergyGain: 5 * 2.96, ToughnessRatio: 5 * .1898, Hits: 5},
+		"heavyTail":  {EnergyGain: 4 * .7599, KiboEnergyGain: 4 * 2.96, ToughnessRatio: 4 * .1898, Hits: 4},
 		"e":          {},
 		"q":          {ToughnessRatio: 1.9416, Untagged: true}, // 108002041 标 310，无 303。
 		"exit":       {},

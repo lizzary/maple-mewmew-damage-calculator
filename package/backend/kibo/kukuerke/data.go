@@ -47,9 +47,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "与风共舞·风暴", Count: 28, Percent: []float64{48.7, 58.4, 73, 87.6, 97.3}, ToughnessRatio: 0.058},
 		{Name: "与风共舞·爆发", Count: 4, Percent: []float64{85.1, 102.2, 127.7, 153.3, 170.3}, ToughnessRatio: 0.101},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 110, CooldownMS: 26_000, Priority: 2, GCDMS: 2_000, SelfGroup: 4, SelfMS: 26_000, PublicMS: 2_000}, // 504033
+		{Frames: 125, CooldownMS: 4_000, Priority: 4, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000},               // 502011
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"钢尾", "聚能花纹"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.9513, Attack: 1.0756, Defense: 1.3118, BreakPower: 1, Overlimit: 0.6446, CritRate: 0.2881, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.9513, Attack: 1.0756, Defense: 1.3118, BreakPower: 1, Overlimit: 0.6446, CritRate: 0.2881, CritDamage: 1.5,
+		EnergyPerSecond: 0.1169, AutoEnergyRecharge: 0.0005, AttackEnergyRecharge: 0.0005,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},
@@ -66,6 +73,7 @@ var Definition = combat.NewKibo(combat.Gear{
 		"woundPerSecondPercent":     {woundPercent},
 		"woundSeconds":              {woundSeconds},
 		"woundMaxStacks":            {woundMaxStacks},
-		"kiboEnergyPerMark":         {markEnergy},
+		"teamEnergyPerMark":         {markEnergy},
+		"kiboEnergyPerMark":         {0},
 	},
 }, newCard)

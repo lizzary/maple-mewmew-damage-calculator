@@ -47,9 +47,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	Signature: []combat.KiboHit{
 		{Percent: explosionPercent, ToughnessRatio: 1.212},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 120, CooldownMS: 17_000, Priority: 3, GCDMS: 2_000, SelfGroup: 3, SelfMS: 13_000, PublicMS: 2_000}, // 501006
+		{Frames: 117, CooldownMS: 4_000, Priority: 1, GCDMS: 2_000, SelfGroup: 1, SelfMS: 3_000, PublicMS: 2_000},   // 501011
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"聚能花纹"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.7438, Attack: 1.1786, Defense: 1.1146, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.2928, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.7438, Attack: 1.1786, Defense: 1.1146, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.2928, CritDamage: 1.5,
+		EnergyPerSecond: 0.1771, AutoEnergyRecharge: 0.0008, AttackEnergyRecharge: 0.0008,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},
@@ -63,6 +70,7 @@ var Definition = combat.NewKibo(combat.Gear{
 		"extraFireVulnerabilityPer100OverlimitPercent": extraFireVulnerabilityPer100OverlimitPercent,
 		"extraFireVulnerabilityCapPercent":             extraFireVulnerabilityCapPercent,
 		"durationMs":                                   {durationMS},
-		"kiboEnergyPerMarkGain":                        {markEnergy},
+		"teamEnergyPerMark":                            {markEnergy},
+		"kiboEnergyPerMarkGain":                        {0},
 	},
 }, newCard)

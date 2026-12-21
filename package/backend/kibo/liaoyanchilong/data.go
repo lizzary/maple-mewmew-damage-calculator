@@ -56,9 +56,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "龙炎降世·余烬", Count: 2, Percent: impactFollowUpPercent, ToughnessRatio: 0.061},
 		{Name: "龙炎降世·余烬", Count: 3, Percent: []float64{90.5, 108.6, 135.7, 162.9, 181}, ToughnessRatio: 0.081},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 266, CooldownMS: 17_000, Priority: 3, SelfGroup: 3, SelfMS: 13_000, PublicMS: 2_000},              // 501015
+		{Frames: 122, CooldownMS: 10_000, Priority: 2, GCDMS: 2_000, SelfGroup: 2, SelfMS: 8_000, PublicMS: 2_000}, // 501026
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"龙族血脉", "龙炎"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.5082, Attack: 1.4463, Defense: 0.5242, BreakPower: 1, Overlimit: 1.3712, CritRate: 0.343, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.5082, Attack: 1.4463, Defense: 0.5242, BreakPower: 1, Overlimit: 1.3712, CritRate: 0.343, CritDamage: 1.5,
+		EnergyPerSecond: 0.1169, AutoEnergyRecharge: 0.0004, AttackEnergyRecharge: 0.0004,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},

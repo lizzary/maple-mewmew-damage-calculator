@@ -29,7 +29,8 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 	case combat.Light:
 		stage := c.stage%len(lightFrames) + 1
 		name := fmt.Sprintf("涟漪之舞·轻击%d", stage)
-		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{0, combat.Missing, 0}[stage-1]
+		return combat.Plan{Name: name, ResourceKey: fmt.Sprintf("light%d", stage), DurationMS: combat.FramesMS(lightFrames[stage-1]), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.stage = stage
 			c.fastHeavy = stage == len(lightFrames)
 			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightStageRatio[stage-1], c.levels[string(action)])})
@@ -67,7 +68,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if remaining := ctx.Cooldown("e"); remaining > 0 {
 			return combat.Plan{}, fmt.Errorf("洑流之源下次充能还需 %d ms", remaining)
 		}
-		return combat.Plan{Name: "洑流之源", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "洑流之源", DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 27, Apply: func(ctx combat.Context) {
 			c.stage, c.fastHeavy = 0, true
 			ctx.Hit(combat.Hit{Name: "洑流之源", Ratio: c.ratio("e", action)})
 			recharge := combat.SkillCooldown(ctx, 24000)

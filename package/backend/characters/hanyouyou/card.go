@@ -40,7 +40,8 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 	case combat.Light:
 		stage := c.lightStage%5 + 1
 		name := fmt.Sprintf("鸢回影·轻击%d", stage)
-		return combat.Plan{Name: name, DurationMS: combat.FramesMS(lightFrames[stage-1]), ResourceKey: fmt.Sprintf("light%d", stage), Apply: func(ctx combat.Context) {
+		responseFrame := [...]int{0, 21, 0, 0, 0}[stage-1]
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(lightFrames[stage-1]), ResourceKey: fmt.Sprintf("light%d", stage), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = stage, false
 			ctx.Hit(combat.Hit{Name: name, Ratio: progression.Ratio(lightStageRatio[stage-1], c.levels[string(a)])})
 			if c.tuning >= 4 && stage == 5 && ctx.HasBuff("hanyouyou.scorch") {
@@ -85,7 +86,7 @@ func (c *card) Plan(ctx combat.Context, a combat.Action) (combat.Plan, error) {
 		if ms := ctx.Cooldown("e"); ms > 0 {
 			return combat.Plan{}, fmt.Errorf("花照夜冷却还剩 %d ms", ms)
 		}
-		return combat.Plan{Name: "花照夜", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "花照夜", DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 61, Apply: func(ctx combat.Context) {
 			c.lightStage, c.secondHeavy = 0, false
 			c.extraMark = true
 			ratio := c.ratio("e", a)

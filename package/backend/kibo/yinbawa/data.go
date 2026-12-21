@@ -48,9 +48,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	ActiveSkill: "风暴音域", CooldownMS: 24_000, JointStrike: jointStrike,
 	KiboElement: "wind", KiboSecondary: "thunder", CastDurationMS: combat.FramesMS(410),
 	// 风暴音域只治疗、回能和加印。音霸跃按合击命中元素结算雷伤。
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 99, CooldownMS: 17_000, Priority: 2, GCDMS: 2_000, SelfGroup: 3, SelfMS: 17_000, PublicMS: 2_000}, // 504032
+		{Frames: 90, CooldownMS: 4_000, Priority: 1, GCDMS: 2_000, SelfGroup: 1, SelfMS: 1_600, PublicMS: 2_000},   // 507041
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"演奏家"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.0347, Attack: 0.8773, Defense: 1.667, BreakPower: 1, Overlimit: 0.5224, CritRate: 0.1668, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.0347, Attack: 0.8773, Defense: 1.667, BreakPower: 1, Overlimit: 0.5224, CritRate: 0.1668, CritDamage: 1.5,
+		EnergyPerSecond: 0.3071, AutoEnergyRecharge: 0.0008, AttackEnergyRecharge: 0.0008,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

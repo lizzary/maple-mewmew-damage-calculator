@@ -71,7 +71,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.23, AttackFrames: 48}, // 102001138
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2.23, KiboEnergyGain: 8.71, AttackFrames: 48}, // 102001138
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -88,13 +88,13 @@ var Definition = combat.Character{
 	BreakPower: 375,
 	// 公测 3217420，10200101–05、10、12、13 同目标命中数。骑士加护只施加守护。
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: .6297, ToughnessRatio: .1581, Hits: 3},
-		"light2": {EnergyGain: 1.12, ToughnessRatio: .2748, Hits: 4},
-		"light3": {EnergyGain: 1.3194, ToughnessRatio: .333, Hits: 6},
-		"light4": {EnergyGain: 1.4, ToughnessRatio: .35, Hits: 5},
-		"light5": {EnergyGain: 2.75, ToughnessRatio: .683, Hits: 5},
-		"heavy":  {EnergyGain: 2.45, ToughnessRatio: .6165, Hits: 5},
-		"e":      {EnergyGain: 3.10, ToughnessRatio: .775, Hits: 5},
+		"light1": {EnergyGain: .6297, KiboEnergyGain: 3 * 0.8199, ToughnessRatio: .1581, Hits: 3},
+		"light2": {EnergyGain: 1.12, KiboEnergyGain: 4 * 1.07, ToughnessRatio: .2748, Hits: 4},
+		"light3": {EnergyGain: 1.3194, KiboEnergyGain: 6 * 0.87, ToughnessRatio: .333, Hits: 6},
+		"light4": {EnergyGain: 1.4, KiboEnergyGain: 5 * 1.09, ToughnessRatio: .35, Hits: 5},
+		"light5": {EnergyGain: 2.75, KiboEnergyGain: 5 * 2.13, ToughnessRatio: .683, Hits: 5},
+		"heavy":  {EnergyGain: 2.45, KiboEnergyGain: 5 * 1.9199, ToughnessRatio: .6165, Hits: 5},
+		"e":      {EnergyGain: 3.10, KiboEnergyGain: 5 * 2.42, ToughnessRatio: .775, Hits: 5},
 		"q":      {ToughnessRatio: 2.2992, Hits: 12},
 		"exit":   {},
 	},

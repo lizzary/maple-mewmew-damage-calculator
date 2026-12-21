@@ -29,13 +29,14 @@ import (
 	"maple/kibo"
 	"maple/kibo/factor/flash"
 	"maple/kibo/factor/initial"
+	"maple/kibo/factor/regular"
 	"maple/spirits"
 )
 
 func Default() combat.Registry {
 	r := combat.Registry{
 		Characters: map[string]combat.Character{}, Kibo: kibo.Catalog(),
-		FlashFactors: flash.Catalog(), InitialFactors: initial.Catalog(),
+		FlashFactors: flash.Catalog(), InitialFactors: initial.Catalog(), RegularFactors: regular.Catalog(),
 		Items: items.Catalog(), Spirits: spirits.Catalog(),
 	}
 	for _, d := range []combat.Character{

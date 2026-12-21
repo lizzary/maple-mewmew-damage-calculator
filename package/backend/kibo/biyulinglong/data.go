@@ -42,6 +42,11 @@ var jointStrike = combat.NewKiboJointStrike("灵龙扫尾", 56,
 var Definition = combat.NewKibo(combat.Gear{
 	ID: "biyulinglong", Name: "碧羽灵龙", Rarity: "6星",
 	ActiveSkill: "碧灵激流", CooldownMS: 24_000, JointStrike: jointStrike,
+	SignatureGroup: 50_000, // 50002616，与两招普通技能共用
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 105, CooldownMS: 26_000, Priority: 4, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000}, // 502074
+		{Frames: 165, CooldownMS: 10_000, Priority: 4, GCDMS: 2_000, SelfGroup: 50_000, SelfMS: 2_000}, // 502032
+	},
 	KiboElement: "water", KiboSecondary: "wood", CastDurationMS: combat.FramesMS(234),
 	Signature: []combat.KiboHit{
 		{Name: "碧灵激流·激流", Percent: torrentPercent, ToughnessRatio: 0.115},
@@ -50,7 +55,10 @@ var Definition = combat.NewKibo(combat.Gear{
 	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"心眼", "龙族血脉"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.6467, Attack: 1.4463, Defense: 0.7151, BreakPower: 1, Overlimit: 0.7194, CritRate: 0.4347, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.6467, Attack: 1.4463, Defense: 0.7151, BreakPower: 1, Overlimit: 0.7194, CritRate: 0.4347, CritDamage: 1.5,
+		EnergyPerSecond: 0.2046, AutoEnergyRecharge: 0.0005, AttackEnergyRecharge: 0.0005,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, Overlimit: 48, OverlimitCritRate: 0.05},

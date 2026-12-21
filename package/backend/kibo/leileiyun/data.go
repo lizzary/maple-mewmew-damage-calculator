@@ -50,9 +50,16 @@ var Definition = combat.NewKibo(combat.Gear{
 	Signature: []combat.KiboHit{
 		{Count: maxTicks, Percent: thunderDamagePerTickPercent},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 135, CooldownMS: 10_000, Priority: 2, GCDMS: 2_000, SelfGroup: 2, SelfMS: 4_000, PublicMS: 2_000}, // 507042
+		{Frames: 135, CooldownMS: 14_000, Priority: 2, GCDMS: 2_000, SelfGroup: 2, SelfMS: 5_600, PublicMS: 2_000}, // 507052
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"蓄变电芯"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 1.0817, Attack: 0.552, Defense: 2.3538, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.1275, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 1.0817, Attack: 0.552, Defense: 2.3538, BreakPower: 1, Overlimit: 0.4949, CritRate: 0.1275, CritDamage: 1.5,
+		EnergyPerSecond: 0.1771, AutoEnergyRecharge: 0.0008, AttackEnergyRecharge: 0.0008,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

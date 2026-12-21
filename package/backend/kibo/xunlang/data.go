@@ -47,9 +47,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		// 每枚风刃在 3 秒内接触 6 次，按直伤统一在收招时结算。
 		{Count: blades * (durationMS / tickMS), Percent: windDamagePerTickPercent, ToughnessRatio: 0.058},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 105, CooldownMS: 5_000, Priority: 3, GCDMS: 2_000, SelfGroup: 1, SelfMS: 4_000, PublicMS: 2_000}, // 504001
+		{Frames: 160, CooldownMS: 8_000, Priority: 4, GCDMS: 2_000, SelfGroup: 1, SelfMS: 4_000, PublicMS: 2_000}, // 504004
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"猎手嗅觉"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.5496, Attack: 1.304, Defense: 0.4536, BreakPower: 1, Overlimit: 0.5578, CritRate: 0.3919, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.5496, Attack: 1.304, Defense: 0.4536, BreakPower: 1, Overlimit: 0.5578, CritRate: 0.3919, CritDamage: 1.5,
+		EnergyPerSecond: 0.1011, AutoEnergyRecharge: 0.0003, AttackEnergyRecharge: 0.0003,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

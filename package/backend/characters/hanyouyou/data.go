@@ -65,7 +65,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, AttackFrames: 50}, // 101003131
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.33, KiboEnergyGain: 5.1999, AttackFrames: 50}, // 101003131
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -81,21 +81,21 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
 		// 公测 10100301，末两段各按球与三次爆弹结算（156/182、157/179）。
-		"light1": {EnergyGain: .6, ToughnessRatio: .15},
-		"light2": {EnergyGain: 2 * .6299, ToughnessRatio: 2 * .1583, Hits: 2},
-		"light3": {EnergyGain: 3 * .36, ToughnessRatio: 3 * .0888, Hits: 3},
-		"light4": {EnergyGain: 4 * .43, ToughnessRatio: 4 * .1062, Hits: 4},
-		"light5": {EnergyGain: 4 * .7099, ToughnessRatio: 4 * .177, Hits: 4},
+		"light1": {EnergyGain: .6, KiboEnergyGain: 2.3399, ToughnessRatio: .15},
+		"light2": {EnergyGain: 2 * .6299, KiboEnergyGain: 2 * 2.47, ToughnessRatio: 2 * .1583, Hits: 2},
+		"light3": {EnergyGain: 3 * .36, KiboEnergyGain: 3 * 1.3899, ToughnessRatio: 3 * .0888, Hits: 3},
+		"light4": {EnergyGain: 4 * .43, KiboEnergyGain: 4 * 1.6599, ToughnessRatio: 4 * .1062, Hits: 4},
+		"light5": {EnergyGain: 4 * .7099, KiboEnergyGain: 4 * 2.7599, ToughnessRatio: 4 * .177, Hits: 4},
 		// 066 球与 105 追击有重击标签；104 追击和 017 踢球仅有 22、31。
-		"heavy":        {EnergyGain: .5099, ToughnessRatio: .127},
-		"heavyFollow":  {EnergyGain: 3 * .5099, ToughnessRatio: 3 * .127, Hits: 3, Untagged: true},
-		"heavyIgnite":  {EnergyGain: 5 * .4099, ToughnessRatio: 5 * .1016, Hits: 5},
-		"heavy2":       {EnergyGain: .3899, ToughnessRatio: .0986, Untagged: true},
-		"heavy2Follow": {EnergyGain: 5 * .3899, ToughnessRatio: 5 * .0986, Hits: 5},
-		"heavy2Ignite": {EnergyGain: 5 * .4699, ToughnessRatio: 5 * .1183, Hits: 5},
-		"e":            {EnergyGain: 7 * .4799, ToughnessRatio: 7 * .119, Hits: 7},
+		"heavy":        {EnergyGain: .5099, KiboEnergyGain: 1.98, ToughnessRatio: .127},
+		"heavyFollow":  {EnergyGain: 3 * .5099, KiboEnergyGain: 3 * 1.98, ToughnessRatio: 3 * .127, Hits: 3, Untagged: true},
+		"heavyIgnite":  {EnergyGain: 5 * .4099, KiboEnergyGain: 5 * 1.59, ToughnessRatio: 5 * .1016, Hits: 5},
+		"heavy2":       {EnergyGain: .3899, KiboEnergyGain: 1.5399, ToughnessRatio: .0986, Untagged: true},
+		"heavy2Follow": {EnergyGain: 5 * .3899, KiboEnergyGain: 5 * 1.5399, ToughnessRatio: 5 * .0986, Hits: 5},
+		"heavy2Ignite": {EnergyGain: 5 * .4699, KiboEnergyGain: 5 * 1.85, ToughnessRatio: 5 * .1183, Hits: 5},
+		"e":            {EnergyGain: 7 * .4799, KiboEnergyGain: 7 * 1.86, ToughnessRatio: 7 * .119, Hits: 7},
 		"q":            {ToughnessRatio: 7 * .2869, Hits: 7},
-		"exit":         {EnergyGain: 5 * .93, ToughnessRatio: 5 * .2333, Hits: 5, Element: "wood"},
+		"exit":         {EnergyGain: 5 * .93, KiboEnergyGain: 5 * 3.64, ToughnessRatio: 5 * .2333, Hits: 5, Element: "wood"},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}

@@ -69,7 +69,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2, AttackFrames: 60}, // 101010060
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 2, KiboEnergyGain: 7.8, AttackFrames: 60}, // 101010060
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -92,22 +92,22 @@ var Definition = combat.Character{
 	// 公测 3217420 的 10101001–05、10、12、13、21、42。用各伤害元素的
 	// recoverSP 和 weakBreakDamageRate 逐击核算，结缘形态单独选表。
 	Resources: map[string]combat.Resource{
-		"light1": {EnergyGain: .67, ToughnessRatio: .1666},
-		"light2": {EnergyGain: 4 * .2899, ToughnessRatio: 4 * .0729, Hits: 4},
+		"light1": {EnergyGain: .67, KiboEnergyGain: 2.5999, ToughnessRatio: .1666},
+		"light2": {EnergyGain: 4 * .2899, KiboEnergyGain: 4 * 1.1399, ToughnessRatio: 4 * .0729, Hits: 4},
 		// 101010091 按接触计；固定木桩全中按一级剩余倍率 (358−20−50−80−128) / 8 推得 10 次。
-		"light3":       {EnergyGain: 10 * .1599, ToughnessRatio: 10 * .0391, Hits: 10},
-		"light4":       {EnergyGain: 4 * .25, ToughnessRatio: 4 * .0625, Hits: 4},
-		"light5":       {EnergyGain: 8 * .15, ToughnessRatio: 8 * .0385, Hits: 8},
-		"bondedLight1": {EnergyGain: 9 * .27, ToughnessRatio: 9 * .0666, Hits: 9},
-		"bondedLight2": {EnergyGain: 12 * .2099, ToughnessRatio: 12 * .052, Hits: 12},
-		"bondedLight3": {EnergyGain: 5 * .27, ToughnessRatio: 5 * .0666, Hits: 5},
-		"heavy":        {EnergyGain: 7 * .36, ToughnessRatio: 7 * .0892, Hits: 7},
-		"bondedHeavy":  {EnergyGain: 5 * .43, ToughnessRatio: 5 * .1066, Hits: 5},
+		"light3":       {EnergyGain: 10 * .1599, KiboEnergyGain: 10 * 0.61, ToughnessRatio: 10 * .0391, Hits: 10},
+		"light4":       {EnergyGain: 4 * .25, KiboEnergyGain: 4 * 0.98, ToughnessRatio: 4 * .0625, Hits: 4},
+		"light5":       {EnergyGain: 8 * .15, KiboEnergyGain: 8 * 0.6, ToughnessRatio: 8 * .0385, Hits: 8},
+		"bondedLight1": {EnergyGain: 9 * .27, KiboEnergyGain: 9 * 1.0399, ToughnessRatio: 9 * .0666, Hits: 9},
+		"bondedLight2": {EnergyGain: 12 * .2099, KiboEnergyGain: 12 * 0.81, ToughnessRatio: 12 * .052, Hits: 12},
+		"bondedLight3": {EnergyGain: 5 * .27, KiboEnergyGain: 5 * 1.0399, ToughnessRatio: 5 * .0666, Hits: 5},
+		"heavy":        {EnergyGain: 7 * .36, KiboEnergyGain: 7 * 1.3899, ToughnessRatio: 7 * .0892, Hits: 7},
+		"bondedHeavy":  {EnergyGain: 5 * .43, KiboEnergyGain: 5 * 1.6599, ToughnessRatio: 5 * .1066, Hits: 5},
 		// 101010130/157 两段弹体按实际接触计，木桩用一级 160% / 每击 20% 折算。
-		"specialHeavy":  {EnergyGain: 8 * .37, ToughnessRatio: 8 * .0927, Hits: 8},
-		"bondedSpecial": {EnergyGain: 12 * .17, ToughnessRatio: 12 * .0416, Hits: 12},
-		"entry":         {EnergyGain: 8 * .4, ToughnessRatio: 8 * .0989, Hits: 8},
-		"e":             {EnergyGain: 2.88, ToughnessRatio: .716, Hits: 8},
+		"specialHeavy":  {EnergyGain: 8 * .37, KiboEnergyGain: 8 * 1.45, ToughnessRatio: 8 * .0927, Hits: 8},
+		"bondedSpecial": {EnergyGain: 12 * .17, KiboEnergyGain: 12 * 0.6499, ToughnessRatio: 12 * .0416, Hits: 12},
+		"entry":         {EnergyGain: 8 * .4, KiboEnergyGain: 8 * 1.5399, ToughnessRatio: 8 * .0989, Hits: 8},
+		"e":             {EnergyGain: 2.88, KiboEnergyGain: 8 * 1.3999, ToughnessRatio: .716, Hits: 8},
 		"q":             {ToughnessRatio: 2.2908, Hits: 12},
 	},
 	New: func(b combat.Build) combat.Card {

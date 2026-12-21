@@ -40,10 +40,12 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		name := fmt.Sprintf("流水贯石·轻击%d", stage)
 		key := fmt.Sprintf("light%d", stage)
 		frames := lightFrames[stage-1]
+		responseFrame := [...]int{0, 0, 8, 0, 0, 0}[stage-1]
 		if stage == 5 && c.shortcut {
 			frames -= light5StartFrame
+			responseFrame = combat.Missing // 从第 8 帧进入，已错过起手广播。
 		}
-		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(frames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, ResourceKey: key, DurationMS: combat.FramesMS(frames), KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.lightStage, c.shortcut = stage, false
 			ctx.Hit(combat.Hit{Name: name, Ratio: c.ratio(key, action)})
 			if stage == 6 {
@@ -96,14 +98,16 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		}}, nil
 	case combat.E, combat.Q:
 		var stop combat.TimeStop
+		responseFrame := 11
 		name, frames := "旋光", eFrames
 		if action == combat.Q {
 			name, frames = "恒世之枪", qFrames
 			stop = qTimeStop
+			responseFrame = combat.Missing
 		} else if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("旋光冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), TimeStop: stop, Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: name, DurationMS: combat.FramesMS(frames), TimeStop: stop, KiboResponseFrame: responseFrame, Apply: func(ctx combat.Context) {
 			c.lightStage, c.shortcut = 0, false
 			ctx.Hit(combat.Hit{Name: name, Element: "light", Ratio: c.ratio(string(action), action)})
 			c.courage(ctx)

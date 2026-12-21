@@ -74,7 +74,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.8999, AttackFrames: 57}, // 103002037
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.8999, KiboEnergyGain: 7.4099, AttackFrames: 57}, // 103002037
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -90,15 +90,15 @@ var Definition = combat.Character{
 	Levels: levels, Skills: skills, BreakPower: 560,
 	Resources: map[string]combat.Resource{
 		// 公测 10300201–04，强化连射 139/140 均每击 6.48%，十二段合计 42 击。
-		"light1":        {EnergyGain: .5, ToughnessRatio: .125},
-		"light2":        {EnergyGain: .7699, ToughnessRatio: .1916},
-		"light3":        {EnergyGain: 2 * .6299, ToughnessRatio: 2 * .1583, Hits: 2},
-		"empowered":     {EnergyGain: 3 * .2599, ToughnessRatio: 3 * .0648, Hits: 3},
-		"empoweredLate": {EnergyGain: 4 * .2599, ToughnessRatio: 4 * .0648, Hits: 4},
+		"light1":        {EnergyGain: .5, KiboEnergyGain: 1.95, ToughnessRatio: .125},
+		"light2":        {EnergyGain: .7699, KiboEnergyGain: 2.99, ToughnessRatio: .1916},
+		"light3":        {EnergyGain: 2 * .6299, KiboEnergyGain: 2 * 2.47, ToughnessRatio: 2 * .1583, Hits: 2},
+		"empowered":     {EnergyGain: 3 * .2599, KiboEnergyGain: 3 * 1.0099, ToughnessRatio: 3 * .0648, Hits: 3},
+		"empoweredLate": {EnergyGain: 4 * .2599, KiboEnergyGain: 4 * 1.0099, ToughnessRatio: 4 * .0648, Hits: 4},
 		"heavy":         {},
-		"e":             {EnergyGain: 7 * .3, ToughnessRatio: 7 * .0761, Hits: 7},
+		"e":             {EnergyGain: 7 * .3, KiboEnergyGain: 7 * 1.19, ToughnessRatio: 7 * .0761, Hits: 7},
 		"q":             {ToughnessRatio: 25 * .1096, Hits: 25},
-		"entry":         {EnergyGain: 5 * .5299, ToughnessRatio: 5 * .1333, Hits: 5},
+		"entry":         {EnergyGain: 5 * .5299, KiboEnergyGain: 5 * 2.0799, ToughnessRatio: 5 * .1333, Hits: 5},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, skillLevels: ascensions[b.Ascension].SkillLevels}

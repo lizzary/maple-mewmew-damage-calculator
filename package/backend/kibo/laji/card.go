@@ -12,7 +12,8 @@ func (c card) OnEvent(ctx combat.Context, sig combat.Signal) {
 	switch sig.Kind {
 	case "markGain":
 		if sig.Count > 0 {
-			ctx.RestoreKiboEnergy(float64(sig.Count)*markEnergy, 0)
+			// 510150202 目标为搭档，shareType=2，仅共享给角色。
+			ctx.RestoreFixedTeamEnergy("", float64(sig.Count)*markEnergy)
 		}
 	case "hit":
 		if sig.Slot == ctx.Slot() && sig.Kibo && sig.Action == combat.Kibo && sig.KiboContact == 1 && sig.Damage > 0 {

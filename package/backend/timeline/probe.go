@@ -41,8 +41,10 @@ type CursorState struct {
 }
 
 type CursorMember struct {
-	Energy    float64             `json:"energy"`
-	Cooldowns map[string]Cooldown `json:"cooldowns"`
+	KiboEnergy    float64             `json:"kiboEnergy"`
+	KiboMaxEnergy float64             `json:"kiboMaxEnergy,omitempty"`
+	Energy        float64             `json:"energy"`
+	Cooldowns     map[string]Cooldown `json:"cooldowns"`
 }
 
 // Option is one candidate input at the cursor and what it would perform.
@@ -101,7 +103,8 @@ func Probe(registry combat.Registry, req ProbeRequest) (ProbeResult, error) {
 	}
 	lead := at.actors[at.active]
 	for _, a := range at.actors {
-		state.Team = append(state.Team, CursorMember{Energy: a.energy, Cooldowns: a.cooldownWindows()})
+		state.Team = append(state.Team, CursorMember{Energy: a.energy, KiboEnergy: a.kiboEnergy,
+			KiboMaxEnergy: a.kiboMaxEnergy, Cooldowns: a.cooldownWindows()})
 	}
 	out.Cursor = state
 	candidates := []Input{{Action: combat.Light}, {Action: combat.Heavy}, {Action: combat.E}, {Action: combat.Q}, {Action: combat.Kibo}}

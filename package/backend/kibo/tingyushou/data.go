@@ -45,9 +45,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "雷霆闪击·雷击", Percent: []float64{230.2, 276.3, 345.3, 414.4, 460.4}, ToughnessRatio: 0.323},
 		{Name: "雷霆闪击·雷击", Count: 3, Percent: []float64{191.9, 230.2, 287.8, 345.3, 383.7}, ToughnessRatio: 0.269},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 90, CooldownMS: 4_000, Priority: 1, GCDMS: 2_000, SelfGroup: 1, SelfMS: 1_600, PublicMS: 2_000},                             // 507041
+		{Frames: 140, CooldownMS: 17_000, InitialCooldownMS: 8_000, Priority: 3, GCDMS: 2_000, SelfGroup: 3, SelfMS: 6_800, PublicMS: 2_000}, // 507043
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"元素亲和"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.7931, Attack: 1.2705, Defense: 1.2384, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.3156, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.7931, Attack: 1.2705, Defense: 1.2384, BreakPower: 1, Overlimit: 0.5499, CritRate: 0.3156, CritDamage: 1.5,
+		EnergyPerSecond: 0.1967, AutoEnergyRecharge: 0.0002, AttackEnergyRecharge: 0.0002,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

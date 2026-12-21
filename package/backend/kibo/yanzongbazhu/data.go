@@ -51,9 +51,16 @@ var Definition = combat.NewKibo(combat.Gear{
 		{Name: "烈焰滚滚·滚动", Count: 19, Percent: fireDamagePerRollHitPercent, ToughnessRatio: 0.202},
 		{Name: "烈焰滚滚·跳砸", Count: 4, Percent: []float64{205.9, 247.1, 308.9, 370.6, 411.8}, ToughnessRatio: 0.151},
 	},
+	OrdinarySkills: []combat.KiboSkillTiming{
+		{Frames: 251, CooldownMS: 26_000, Priority: 4, SelfGroup: 4, SelfMS: 20_000, PublicMS: 2_000},             // 501016
+		{Frames: 117, CooldownMS: 4_000, Priority: 1, GCDMS: 2_000, SelfGroup: 1, SelfMS: 3_000, PublicMS: 2_000}, // 501021
+	},
 	InitialCandidates: initialCandidates, FlashCandidates: flashCandidates,
 	Traits: []string{"引火体质"},
-	Levels: combat.KiboLevels(combat.Stats{HP: 0.9033, Attack: 1.2889, Defense: 0.8418, BreakPower: 1.5, Overlimit: 0.5609, CritRate: 0.3201, CritDamage: 1.5}),
+	Levels: combat.KiboLevels(combat.Stats{
+		HP: 0.9033, Attack: 1.2889, Defense: 0.8418, BreakPower: 1.5, Overlimit: 0.5609, CritRate: 0.3201, CritDamage: 1.5,
+		EnergyPerSecond: 0.2007, AutoEnergyRecharge: 0.0002, AttackEnergyRecharge: 0.0002,
+	}),
 	SourceBonuses: []combat.Stats{
 		2: {HPFlat: 1600, AttackFlat: 50, DefenseFlat: 42},
 		3: {HPFlat: 3200, AttackFlat: 100, DefenseFlat: 84, BreakPower: 3, CritRate: 0.0455},

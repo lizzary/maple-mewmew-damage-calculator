@@ -91,7 +91,7 @@ func (c *card) Plan(ctx combat.Context, action combat.Action) (combat.Plan, erro
 		if left := ctx.Cooldown("e"); left > 0 {
 			return combat.Plan{}, fmt.Errorf("迅风箭冷却还剩 %d ms", left)
 		}
-		return combat.Plan{Name: "迅风箭", DurationMS: combat.FramesMS(eFrames), Apply: func(ctx combat.Context) {
+		return combat.Plan{Name: "迅风箭", DurationMS: combat.FramesMS(eFrames), KiboResponseFrame: 27, Apply: func(ctx combat.Context) {
 			c.stage = 0
 			ratio := c.ratio("e", action)
 			if c.tuning >= 1 {

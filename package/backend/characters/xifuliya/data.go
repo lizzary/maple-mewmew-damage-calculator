@@ -77,7 +77,7 @@ var ascensions = []combat.Ascension{
 var favorabilityBonus = combat.FavorabilityBonus{HP: 110, Attack: 18}
 
 var Definition = combat.Character{
-	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, AttackFrames: 50}, // 107001148
+	JointStrike: combat.JointStrikeHit{BasePercent: 40, EnergyGain: 1.6699, KiboEnergyGain: 6.5, AttackFrames: 50}, // 107001148
 
 	Favorability: favorabilityBonus,
 	Tunings: []combat.Tuning{
@@ -92,22 +92,22 @@ var Definition = combat.Character{
 	ID:         "xifuliya", Name: "西芙莉雅", Role: "猛攻", Element: "wind", Elements: []string{"wind", "wood"},
 	Levels: levels, Skills: skills, BreakPower: 375,
 	Resources: map[string]combat.Resource{
-		"light1":     {EnergyGain: .67, ToughnessRatio: .1666},
-		"light2":     {EnergyGain: .3799 * 2, ToughnessRatio: .0958 * 2, Hits: 2},
-		"light3":     {EnergyGain: .67 * 3, ToughnessRatio: .1666 * 3, Hits: 3},
-		"movingShot": {EnergyGain: 1.2, ToughnessRatio: .3, Action: combat.Light},
+		"light1":     {EnergyGain: .67, KiboEnergyGain: 2.5999, ToughnessRatio: .1666},
+		"light2":     {EnergyGain: .3799 * 2, KiboEnergyGain: 2 * 1.5, ToughnessRatio: .0958 * 2, Hits: 2},
+		"light3":     {EnergyGain: .67 * 3, KiboEnergyGain: 3 * 2.5999, ToughnessRatio: .1666 * 3, Hits: 3},
+		"movingShot": {EnergyGain: 1.2, KiboEnergyGain: 4.6799, ToughnessRatio: .3, Action: combat.Light},
 		// 露米 107001099/137/138 及绽放 285 没有本体的普通攻击或重击标签。
 		"lumiLight": {ToughnessRatio: .1833 * 3, Hits: 3, Untagged: true},
 		"lumiHeavy": {ToughnessRatio: .10 * 5, Hits: 5, Untagged: true},
 		"lumiE":     {ToughnessRatio: .10 * 5, Hits: 5, Untagged: true},
-		"heavy":     {EnergyGain: .6299 * 2, ToughnessRatio: .1583 * 2, Hits: 2},
-		"bloom":     {EnergyGain: .6299, ToughnessRatio: .1583, Element: "wood", Untagged: true},
+		"heavy":     {EnergyGain: .6299 * 2, KiboEnergyGain: 2 * 2.47, ToughnessRatio: .1583 * 2, Hits: 2},
+		"bloom":     {EnergyGain: .6299, KiboEnergyGain: 2.47, ToughnessRatio: .1583, Element: "wood", Untagged: true},
 		// 10700142 木段首击可先引爆，风段 188 按五箭全中。
-		"eWood": {EnergyGain: .43, ToughnessRatio: .1083, Element: "wood"},
-		"eWind": {EnergyGain: .43 * 5, ToughnessRatio: .1083 * 5, Hits: 5},
+		"eWood": {EnergyGain: .43, KiboEnergyGain: 1.69, ToughnessRatio: .1083, Element: "wood"},
+		"eWind": {EnergyGain: .43 * 5, KiboEnergyGain: 5 * 1.69, ToughnessRatio: .1083 * 5, Hits: 5},
 		"q":     {ToughnessRatio: .1416 * 6, Hits: 6},
 		// 入场第 60 帧分三轨发射 1+3+1 支箭，按每支均命中木桩且落地范围覆盖木桩估算上限。
-		"entry": {EnergyGain: .3499 * entryArrows * 2, ToughnessRatio: .0883 * entryArrows * 2, Hits: entryArrows * 2},
+		"entry": {EnergyGain: .3499 * entryArrows * 2, KiboEnergyGain: 1.3799 * entryArrows * 2, ToughnessRatio: .0883 * entryArrows * 2, Hits: entryArrows * 2},
 	},
 	New: func(b combat.Build) combat.Card {
 		return &card{tuning: b.Tuning, levels: ascensions[b.Ascension].SkillLevels}
